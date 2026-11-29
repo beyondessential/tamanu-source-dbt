@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  - name: int__lab_request_status_dates
+    description: >-
+      One row per lab request that was not deleted or entered in error, with when it was placed,
+      collected and published, when it closed (published or cancelled), and the minutes between
+      those steps. Shared by metric__lab_order and metric__lab_test, so the two agree on which
+      requests count and when each one closed.
+    config:
+      tags:
+        - clinical
+      meta:
+        owner: bes-maui
+        domain: clinical
+        pii: false
+        classification: internal
+    columns:
+      - name: lab_request_id
+        description: The lab request.
+      - name: visit_occurrence_id
+        description: The encounter the request was raised in.
+      - name: requested_datetime
+        description: When the request was placed.
+      - name: collected_datetime
+        description: When the sample was collected, as recorded. NULL when not recorded.
+      - name: published_datetime
+        description: >
+          When the request was published: its recorded date, else for a published request the
+          logged_at of its earliest change-log entry leaving it published (BL-021).
+      - name: is_completed
+        description: Whether the request reached 'published'.
+      - name: request_status
+        description: The request's lifecycle status as recorded. NULL when not recorded.
+      - name: reason_for_cancellation
+        description: Why a cancelled request was cancelled, as recorded.
+      - name: lab_test_category_id
+        description: The request's category (reference data id).
+      - name: closed_datetime
+        description: >-
+          When the request closed: its publication for a published request, its cancellation for
+          a cancelled one, each as recorded. A cancellation is the earliest change-log entry
+          leaving the request cancelled, timed by its logged_at. NULL for any other status, and
+          for a cancelled request the change log holds no such entry for.
+      - name: turnaround__minutes
+        description: >-
+          Whole minutes from the request being placed to its publication. NULL unless published,
+          and NULL when the publication is recorded before the request.
+      - name: request_to_collection__minutes
+        description: >-
+          Whole minutes from the request being placed to its sample being collected. NULL when no
+          collection is recorded, or it is recorded before the request.
+      - name: collection_to_published__minutes
+        description: >-
+          Whole minutes from the sample being collected to the request's publication. NULL unless
+          published with a collection recorded at or before the publication.
