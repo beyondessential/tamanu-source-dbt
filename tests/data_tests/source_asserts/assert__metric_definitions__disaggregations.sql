@@ -133,6 +133,12 @@ where trim(t.d) not in (
         -- applied downstream rather than registered here.
         'lab_order',
         'lab_order_code',
+        -- lab_test's test type, as code and as readable label, and the panel it was ordered in,
+        -- each as recorded and ungrouped ('Not in a panel' for a test ordered on its own)
+        'lab_test',
+        'lab_test_code',
+        'lab_test_panel',
+        'lab_test_panel_code',
         -- lab_order's and imaging_request's request lifecycle status and, for a cancelled
         -- request, its reason, as recorded
         'request_status',
