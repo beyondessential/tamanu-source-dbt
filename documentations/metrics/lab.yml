@@ -1,4 +1,4 @@
-# Laboratory metrics: lab orders placed, counted by panel.
+# Laboratory metrics: lab orders placed, counted by panel, and lab tests placed, counted per test.
 #
 # Part of the canonical registry of `metric__` indicators and `der__` derived elements:
 # every documentations/metrics/*.yml file is merged by metric_id.
@@ -14,11 +14,14 @@ metrics:
   description: >-
     Laboratory orders placed, whether or not they were completed. One row per request raised
     from a panel, labelled with the panel however many tests it holds, and one row per test on
-    a request raised without one -- so a panel counts once rather than once per test.
+    a request raised without one -- so a panel counts once rather than once per test. Each line
+    runs from the request being placed (period_start) to the request being published or
+    cancelled (period_end), and carries its request's id so requests can be counted distinctly.
   numerator_description: >-
-    Lab order lines placed, counted on the date the request was placed, excluding requests
-    marked deleted or entered-in-error -- cancelled, invalidated, rejected and
-    sample-not-collected requests are counted, each having been genuinely ordered
+    Lab order lines placed, counted on the date the request was placed (period_start), or on the
+    date it was published or cancelled (period_end), excluding requests marked deleted or
+    entered-in-error -- cancelled, invalidated, rejected and sample-not-collected requests are
+    counted, each having been genuinely ordered
   denominator_description: null
   data_source: tamanu
   definition_source: BES
@@ -32,7 +35,12 @@ metrics:
     the encounter as it now stands, since Tamanu updates encounter_type and location in place.
     visit_detail_concept_id and visit_detail_concept_name carry the OMOP Visit concept of that
     segment. Panel and test
-    identities are emitted as recorded and ungrouped.
+    identities are emitted as recorded and ungrouped. A cancellation is timed by the earliest
+    change-log entry leaving the request cancelled, at the time the change was logged rather
+    than when it reached central, so a cancelled order can be counted on the day it was
+    cancelled; a cancellation the change log holds no entry for has no period_end. A published
+    request with no recorded publication date, as Tamanu's automatic publisher leaves it, is
+    timed by its earliest change-log entry leaving it published.
   unit: count
   subject_grain: lab_order
   disaggregations:
@@ -54,3 +62,50 @@ metrics:
   owner: bes-maui
   status: approved
   spec_path: specs/dbt-model/metric__lab_order.md
+
+- metric_id: lab_test
+  kind: metric
+  name: Lab tests
+  description: >-
+    Laboratory tests placed, whether or not they were completed. One row per test on a request,
+    including each test inside a panel -- so a panel of three tests counts three times. Each test
+    runs from its request being placed (period_start) to the request being published or
+    cancelled (period_end), and carries its request's id so requests can be counted distinctly.
+  numerator_description: >-
+    Lab tests placed, counted on the date the request was placed (period_start), or on the date
+    it was published or cancelled (period_end), excluding requests marked deleted or
+    entered-in-error -- tests on cancelled, invalidated, rejected and sample-not-collected
+    requests are counted, each having been genuinely ordered
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    No external indicator anchor defines a lab-test count concept. This is a BES composition
+    over Tamanu's own laboratory workflow (MAUI-7145), the test-level companion to lab_order:
+    the same requests, request-level context and setting attribution, counted per test, so
+    laboratory workload is measured alongside ordering activity. The panel each test was
+    ordered in is carried, and test and panel identities are emitted as recorded and
+    ungrouped.
+  unit: count
+  subject_grain: lab_test
+  disaggregations:
+  - facility_id
+  - encounter_type
+  - visit_detail_concept_id
+  - visit_detail_concept_name
+  - sex
+  - is_completed
+  - request_status
+  - cancellation_reason
+  - department
+  - location_group_name
+  - lab_test
+  - lab_test_code
+  - lab_test_panel
+  - lab_test_panel_code
+  - lab_test_category
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__lab_test.md
