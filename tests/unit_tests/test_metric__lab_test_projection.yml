@@ -1,0 +1,100 @@
+version: 2
+
+unit_tests:
+  - name: ac_015_metric__lab_test_projection
+    model: metric__lab_test
+    description: >
+      specs/dbt-model/metric__lab_test.md BL-001 to BL-008. One row per test, inside a panel or
+      not, carrying its request's period and context:
+        r1  published, holds panel request p1 (tests t1, t2) and an individual test t3 -> three
+            rows; t1 and t2 name the panel, t3 reads 'Not in a panel'. period_end is the
+            publication, and the request's three turnarounds ride on every row
+        r2  cancelled -> period_end is the cancellation time the lifecycle model resolved (here
+            its fallback to the request's last update; the fallback itself is tested in
+            test_int__lab_request_status_dates_rules)
+        r3  deleted -> absent from the lifecycle model, so its test t5 must not surface
+        r4  pending, placed at 16:00 after the encounter moved to admission -> attributed to the
+            admission segment, open; its test t6 names a panel request whose panel is missing,
+            so the panel reads 'Not recorded'
+    given:
+      - input: ref('int__lab_request_status_dates')
+        format: sql
+        rows: |
+          select 'r1' as lab_request_id, 'e1' as visit_occurrence_id, '2026-03-01 08:00:00'::timestamp as requested_datetime, '2026-03-01 08:30:00'::timestamp as collected_datetime, '2026-03-01 11:30:00'::timestamp as published_datetime, true as is_completed, 'published'::varchar as request_status, null::varchar as reason_for_cancellation, 'cat1'::varchar as lab_test_category_id, '2026-03-01 11:30:00'::timestamp as closed_datetime, 210::numeric as turnaround__minutes, 30::numeric as request_to_collection__minutes, 180::numeric as collection_to_published__minutes
+          union all select 'r2', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', 'clinical', 'cat1', '2026-03-01 10:45:00'::timestamp, null::numeric, null::numeric, null::numeric
+          union all select 'r4', 'e1', '2026-03-01 16:00:00'::timestamp, null::timestamp, null::timestamp, false, 'results_pending', null, null, null::timestamp, null::numeric, null::numeric, null::numeric
+
+      - input: ref('lab_tests')
+        format: sql
+        rows: |
+          select 't1' as id, 'r1' as lab_request_id, 'ltt1' as lab_test_type_id
+          union all select 't2', 'r1', 'ltt2'
+          union all select 't3', 'r1', 'ltt3'
+          union all select 't4', 'r2', 'ltt1'
+          union all select 't5', 'r3', 'ltt1'
+          union all select 't6', 'r4', 'ltt_missing'
+
+      # Resolved as int__lab_test_panel_attribution would; its own rules are tested there.
+      - input: ref('int__lab_test_panel_attribution')
+        format: sql
+        rows: |
+          select 't1' as lab_test_id, 'r1' as lab_request_id, 'p1' as lab_test_panel_request_id, 'panel1' as lab_test_panel_id, 'recorded' as panel_attribution
+          union all select 't2', 'r1', 'p1', 'panel1', 'recorded'
+          union all select 't3', 'r1', null::varchar, null::varchar, null::varchar
+          union all select 't4', 'r2', null::varchar, null::varchar, null::varchar
+          union all select 't5', 'r3', null::varchar, null::varchar, null::varchar
+          union all select 't6', 'r4', 'p4', 'panel_missing', 'recorded'
+
+      - input: ref('lab_test_panels')
+        format: sql
+        rows: |
+          select 'panel1' as id, 'FBC' as code, 'Full Blood Count' as name
+
+      - input: ref('lab_test_types')
+        format: sql
+        rows: |
+          select 'ltt1' as id, 'HB' as code, 'Haemoglobin' as name
+          union all select 'ltt2', 'WCC', 'White Cell Count'
+          union all select 'ltt3', 'GLU', 'Glucose'
+
+      - input: ref('reference_data')
+        format: sql
+        rows: |
+          select 'cat1' as id, 'HAEM' as code, 'Haematology' as name, 'labTestCategory' as type
+
+      - input: ref('clinical__visit_detail')
+        format: sql
+        rows: |
+          select 'seg1' as visit_detail_id, 'e1' as visit_occurrence_id, 'p1' as person_id, 9202 as visit_detail_concept_id, 'Outpatient Visit' as visit_detail_concept_name, '2026-03-01 07:00:00'::timestamp as visit_detail_start_datetime, '2026-03-01 14:00:00'::timestamp as visit_detail_end_datetime, 'loc1' as care_site_id, 'dept_dental' as department_id, 'clinic' as visit_detail_source_value
+          union all select 'seg2', 'e1', 'p1', 9201, 'Inpatient Visit', '2026-03-01 14:00:00'::timestamp, null::timestamp, 'loc_ward', 'dept_ward', 'admission'
+
+      - input: ref('departments')
+        format: sql
+        rows: |
+          select 'dept_dental' as id, 'DENTAL' as code, 'Dental' as name, 'fac1' as facility_id, 'current' as visibility_status
+          union all select 'dept_ward', 'WARD', 'Ward', 'fac2', 'current'
+
+      - input: ref('location_groups')
+        format: sql
+        rows: |
+          select 'lg1' as id, 'LG1' as code, 'Clinic A' as name, 'fac1' as facility_id, 'current' as visibility_status
+
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'loc1' as id, 'LOC1' as code, 'Clinic room' as name, null::int as max_occupancy, 'lg1' as location_group_id, 'fac1' as facility_id, 'current' as visibility_status
+          union all select 'loc_ward', 'WARD', 'Ward bed', null::int, null::varchar, 'fac2', 'current'
+
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'p1' as person_id, 'MRN1' as person_source_value, null::int as gender_concept_id, 'female' as gender_source_value, 1996 as year_of_birth, 1 as month_of_birth, 1 as day_of_birth, null::timestamp as birth_datetime, null::varchar as ethnicity_source_value, null::varchar as location_id
+
+    expect:
+      format: sql
+      rows: |
+        select 'lab_test' as metric_id, null::text as variant_id, 't1' as subject_id, '2026-03-01 08:00:00'::timestamp as period_start, '2026-03-01 11:30:00'::timestamp as period_end, 'minute' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac1' as facility_id, 'clinic' as encounter_type, 9202 as visit_detail_concept_id, 'Outpatient Visit' as visit_detail_concept_name, 'female' as sex, true as is_completed, 'published' as request_status, 'Not specified' as cancellation_reason, 'Dental' as department, 'Clinic A' as location_group_name, 'HB' as lab_test_code, 'Haemoglobin' as lab_test, 'FBC' as lab_test_panel_code, 'Full Blood Count' as lab_test_panel, 'Haematology' as lab_test_category, 30 as age_years, 210::numeric as turnaround__minutes, 'r1' as lab_request_id, 30::numeric as request_to_collection__minutes, 180::numeric as collection_to_published__minutes
+        union all select 'lab_test', null::text, 't2', '2026-03-01 08:00:00'::timestamp, '2026-03-01 11:30:00'::timestamp, 'minute', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'female', true, 'published', 'Not specified', 'Dental', 'Clinic A', 'WCC', 'White Cell Count', 'FBC', 'Full Blood Count', 'Haematology', 30, 210::numeric, 'r1', 30::numeric, 180::numeric
+        union all select 'lab_test', null::text, 't3', '2026-03-01 08:00:00'::timestamp, '2026-03-01 11:30:00'::timestamp, 'minute', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'female', true, 'published', 'Not specified', 'Dental', 'Clinic A', 'GLU', 'Glucose', 'Not in a panel', 'Not in a panel', 'Haematology', 30, 210::numeric, 'r1', 30::numeric, 180::numeric
+        union all select 'lab_test', null::text, 't4', '2026-03-01 10:00:00'::timestamp, '2026-03-01 10:45:00'::timestamp, 'minute', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'female', false, 'cancelled', 'clinical', 'Dental', 'Clinic A', 'HB', 'Haemoglobin', 'Not in a panel', 'Not in a panel', 'Haematology', 30, null::numeric, 'r2', null::numeric, null::numeric
+        union all select 'lab_test', null::text, 't6', '2026-03-01 16:00:00'::timestamp, null::timestamp, 'minute', 1::numeric, null::boolean, 'fac2', 'admission', 9201, 'Inpatient Visit', 'female', false, 'results_pending', 'Not specified', 'Ward', 'Not recorded', 'Not recorded', 'Not recorded', 'Not recorded', 'Not recorded', 'Not recorded', 30, null::numeric, 'r4', null::numeric, null::numeric
