@@ -67,7 +67,7 @@ episode_months as (
         greatest(date_trunc('month', e.episode_start_datetime), timestamp '{{ spine_start }}'),
         b.last_month::timestamp,
         interval '1 month'
-    ) as m (month_start)
+    ) m (month_start)
 ),
 
 -- BL-004: the state as at the month end is the latest history entry logged before the next
@@ -85,8 +85,8 @@ as_at_month_end as (
     from episode_months em
     left join status_history sh
         on
-            em.episode_id = sh.episode_id
-            and sh.logged_at < em.next_month_start
+        sh.episode_id = em.episode_id
+        and sh.logged_at < em.next_month_start
     order by em.episode_id asc, em.month_start asc, sh.logged_at_utc desc, sh.change_number desc
 ),
 

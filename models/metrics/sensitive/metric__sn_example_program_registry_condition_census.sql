@@ -71,8 +71,8 @@ category_as_at as (
     from held h
     inner join condition_change_logs cl
         on
-            h.registration_condition_id = cl.id
-            and cl.logged_at < h.next_month_start
+        cl.id = h.registration_condition_id
+        and cl.logged_at < h.next_month_start
     order by h.registration_condition_id asc, h.period_start asc, cl.logged_at_utc desc
 ),
 
@@ -96,10 +96,10 @@ categorised as (
     from held h
     left join category_as_at as_at
         on
-            h.registration_condition_id = as_at.registration_condition_id
-            and h.period_start = as_at.period_start
+        as_at.registration_condition_id = h.registration_condition_id
+        and as_at.period_start = h.period_start
     left join category_first_logged first_logged
-        on h.registration_condition_id = first_logged.registration_condition_id
+        on first_logged.registration_condition_id = h.registration_condition_id
 )
 
 select
