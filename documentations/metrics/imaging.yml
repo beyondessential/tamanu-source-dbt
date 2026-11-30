@@ -13,9 +13,13 @@ metrics:
   name: Imaging requests
   description: >-
     Diagnostic imaging requests raised on a patient, in any encounter setting. One row per
-    request, from the moment it is raised to the moment it is marked complete.
+    request, running from the request being raised (period_start) to the request being
+    completed or cancelled (period_end), and carrying its request's id so requests can be
+    counted distinctly.
   numerator_description: >-
-    Recorded imaging requests, counted on the requested date
+    Recorded imaging requests, counted on the requested date (period_start), or on the date
+    it was completed or cancelled (period_end), excluding requests marked deleted or
+    entered-in-error
   denominator_description: null
   data_source: tamanu
   definition_source: BES
@@ -29,8 +33,13 @@ metrics:
     whole-visit type, so a consumer scopes to one setting, or none, from this single view,
     the same approach metric__procedure takes for procedures. Outpatient imaging is
     encounter_type 'clinic' and inpatient is 'admission'. ed_imaging_request reports the
-    emergency phase (OMOP 9203) over these same rows, so the two must never be summed.
-    Pending alignment with the deploying country's national HMIS definition.
+    emergency phase (OMOP 9203) over these same rows, so the two must never be summed. A
+    cancellation is timed by the earliest change-log entry leaving the request cancelled, at
+    the time the change was logged rather than when it reached central, so a cancelled
+    request can be counted on the day it was cancelled; a cancellation the change log holds
+    no entry for has no period_end. Body areas are carried both comma-joined (imaging_area)
+    and as an array (imaging_areas), so a consumer can count each area. Pending alignment
+    with the deploying country's national HMIS definition.
   unit: count
   subject_grain: imaging_request
   disaggregations:
@@ -40,10 +49,14 @@ metrics:
   - visit_detail_concept_name
   - sex
   - is_completed
+  - request_status
+  - cancellation_reason
+  - priority
   - imaging_type
   - imaging_type_code
   - imaging_area
   - department
+  - location_group_name
   variant_of: null
   owner: bes-maui
   status: draft
