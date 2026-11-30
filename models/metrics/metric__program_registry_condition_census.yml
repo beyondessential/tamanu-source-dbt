@@ -117,7 +117,7 @@ models:
         description: "{{ doc('metric__program_registry_condition_census__condition_category_code') }}"
         data_tests:
           # AC-012 (BL-007): a condition no longer held never appears
-          - not_accepted_values:
+          - dbt_utils.not_accepted_values:
               name: ac_012_metric__program_registry_condition_census_excluded_categories
               arguments:
                 values: ['disproven', 'resolved', 'recordedInError']
