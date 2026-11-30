@@ -5,7 +5,8 @@ models:
     description: >-
       D5 metric view for the lab_order indicator registered in documentations/metrics/lab.yml:
       lab_order. One row per lab request raised from a panel, labelled with the panel however
-      many tests it holds, and one row per lab test on a request raised without one. The
+      many tests it holds, and one row per lab test on a request raised without one, each running
+      from its request being placed to the request being published or cancelled. The
       generic counterpart to metric__ed_lab_order, carrying the segment's OMOP Visit concept
       rather than scoping to a single setting.
     config:
@@ -33,10 +34,10 @@ models:
               - subject_id
           config:
             severity: error
-      # EXPECTED TO WARN wherever lab entry is backdated: a request recorded as published
-      # before it was placed. period_end is the publication as recorded, emitted rather than
-      # repaired, so the row count on this warning going to zero is what a cleaned deployment
-      # looks like. It cannot fail a build.
+      # EXPECTED TO WARN wherever lab entry is backdated: a request recorded as published, or
+      # cancelled, before it was placed. period_end is the publication or cancellation as
+      # recorded, emitted rather than repaired (BL-017), so the row count on this warning going
+      # to zero is what a cleaned deployment looks like. It cannot fail a build.
       - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
           name: ac_metric__lab_order_period_end_after_start
           arguments:
@@ -44,13 +45,13 @@ models:
             column_B: period_start
             or_equal: true
             row_condition: period_end is not null
-      # BL-006: the period closes exactly when the request published. Warns on a request whose
-      # status is 'published' but which carries no publication date -- period_end is then NULL
-      # while is_completed is true, which is a recording gap worth surfacing rather than hiding.
+      # BL-017: the period closes exactly when the request is published or cancelled. Warns on a
+      # published request with neither a publication date nor a published change-log entry, and
+      # on a cancelled one with no cancellation time -- a recording gap worth surfacing.
       - dbt_utils.expression_is_true:
-          name: ac_metric__lab_order_period_end_only_when_completed
+          name: ac_metric__lab_order_period_end_only_when_closed
           arguments:
-            expression: "(period_end is not null) = is_completed"
+            expression: "(period_end is not null) = (is_completed or request_status = 'cancelled')"
     columns:
       - name: metric_id
         data_type: text
@@ -89,7 +90,12 @@ models:
               name: ac_metric__lab_order_period_start_not_null
       - name: period_end
         data_type: timestamp without time zone
-        description: When the request published. NULL until then.
+        description: >-
+          When the request closed: its publication for a published request, its cancellation for
+          a cancelled one. NULL for a request still open or ended any other way (for example
+          rejected, invalidated or sample not collected). Emitted as recorded, so it can fall
+          before period_start where the request was entered late. Request-level, so every line of
+          a request shares it.
       - name: period_granularity
         data_type: text
         description: Constant 'minute'.
@@ -159,10 +165,29 @@ models:
           Whether the request reached 'published'. At order-line grain a row can cover several
           tests, so the test's own completion timestamp cannot describe it. Does NOT mean the
           results still stand: a request published and later invalidated reads true here. Nor
-          does it separate a cancelled line from a pending one -- both are false.
+          does it separate a cancelled line from a pending one -- both are false; request_status
+          does.
         data_tests:
           - not_null:
               name: ac_metric__lab_order_is_completed_not_null
+      - name: request_status
+        data_type: text
+        description: >-
+          The request's lifecycle status as recorded in Tamanu (for example reception_pending,
+          results_pending, published, cancelled, invalidated). Never NULL -- falls back to
+          'Not recorded'. A consumer groups these into its own labels.
+        data_tests:
+          - not_null:
+              name: ac_metric__lab_order_request_status_not_null
+      - name: cancellation_reason
+        data_type: text
+        description: >-
+          Why the request was cancelled, as recorded. Never NULL -- falls back to
+          'Not specified'. Only a cancelled request is expected to carry a reason, so a consumer
+          scopes to request_status = 'cancelled' first.
+        data_tests:
+          - not_null:
+              name: ac_metric__lab_order_cancellation_reason_not_null
       - name: is_panel
         data_type: boolean
         description: >-
@@ -178,6 +203,14 @@ models:
         data_tests:
           - not_null:
               name: ac_metric__lab_order_department_not_null
+      - name: location_group_name
+        data_type: text
+        description: >-
+          The area: the location group of the segment's own location when the order was placed.
+          Never NULL -- falls back to 'Not recorded'.
+        data_tests:
+          - not_null:
+              name: ac_metric__lab_order_location_group_name_not_null
       - name: lab_order_code
         data_type: text
         description: >-
@@ -206,3 +239,43 @@ models:
         description: >-
           Age in whole years at the order. Not banded -- the classification is the consumer's.
           A measure, not a dimension: absent from the registry's disaggregations.
+      - name: turnaround__minutes
+        data_type: numeric
+        description: >-
+          Whole minutes from the request being placed to its publication. NULL for a request that is
+          not published, and for one recorded as published before it was placed. A measure,
+          not a dimension: absent from the registry's disaggregations. A consumer sums it and
+          divides by the count of rows where it is not NULL, since an average taken per group
+          would be an average of averages.
+      - name: lab_request_id
+        data_type: character varying(255)
+        description: >-
+          The lab request this line belongs to. A request raised without a panel yields one line
+          per test, so a consumer counts requests with a distinct count over this column. Not a
+          grouping dimension.
+        data_tests:
+          - not_null:
+              name: ac_metric__lab_order_lab_request_id_not_null
+      - name: request_to_collection__minutes
+        data_type: numeric
+        description: >-
+          Whole minutes from the request being placed to its sample being collected. NULL when
+          no collection is recorded, and for one recorded before the request was placed. A
+          measure, not a dimension: absent from the registry's disaggregations.
+        data_tests:
+          - dbt_utils.accepted_range:
+              name: ac_metric__lab_order_request_to_collection_non_negative
+              arguments:
+                min_value: 0
+      - name: collection_to_published__minutes
+        data_type: numeric
+        description: >-
+          Whole minutes from the sample being collected to the request's publication, for a
+          published request with a collection recorded. NULL otherwise, and for a publication
+          recorded before the collection. A measure, not a dimension: absent from the registry's
+          disaggregations.
+        data_tests:
+          - dbt_utils.accepted_range:
+              name: ac_metric__lab_order_collection_to_published_non_negative
+              arguments:
+                min_value: 0
