@@ -1,0 +1,114 @@
+unit_tests:
+  - name: test_metric__imaging_request_closure_and_areas
+    model: metric__imaging_request
+    description: >
+      BL-017, BL-018, BL-019 (specs/dbt-model/metric__imaging_request.md, MAUI-7145). Change-log
+      times are already deployment-local, as the base gives them.
+        c1   cancelled, two cancelled changes and an earlier pending one -> closes at the
+             EARLIEST cancelled change's logged_at (11:15), not the pending one nor the later
+             cancelled one
+        c2   cancelled, only a pending change -> open: no fallback
+        c3   cancelled, no change-log row at all -> open: no fallback
+        c4   cancelled, cancellation logged before the request was raised -> still closes at
+             that time (09:00), shown as recorded
+        c5   in progress, with a cancelled change in its history (reopened) -> open: only a
+             request now cancelled takes a cancellation time
+        c6   completed, with a result and a cancelled change in its history -> closes at its
+             result (12:00), with turnaround from it
+        c7   pending, with a result -> open: a stray result is not a completion
+      Areas: c1 has two structured areas, emitted alphabetically both comma-joined and as an
+      array; c6 has one; the rest have none and read 'Not recorded' and {'Not recorded'}. c2's
+      area link points at no reference data, so it is skipped in both columns alike.
+      imaging_request_id is the request on every row.
+    given:
+      - input: ref('clinical__procedure_occurrence')
+        format: sql
+        rows: |
+          select 'c1' as procedure_occurrence_id, 'p1' as person_id, '2026-03-01'::date as procedure_date, '2026-03-01 10:00:00'::timestamp as procedure_datetime, 32817 as procedure_type_concept_id, 'imaging request' as procedure_type_source_value, 'u1' as provider_id, 'e1' as visit_occurrence_id, 'vd1' as visit_detail_id, null::varchar as location_id, 'xRay' as procedure_source_value, 'X-Ray' as procedure_source_name, false as is_completed
+          union all select 'c2', 'p1', '2026-03-01'::date, '2026-03-01 10:00:00'::timestamp, 32817, 'imaging request', 'u1', 'e1', 'vd1', null::varchar, 'xRay', 'X-Ray', false
+          union all select 'c3', 'p1', '2026-03-01'::date, '2026-03-01 10:00:00'::timestamp, 32817, 'imaging request', 'u1', 'e1', 'vd1', null::varchar, 'xRay', 'X-Ray', false
+          union all select 'c4', 'p1', '2026-03-01'::date, '2026-03-01 10:00:00'::timestamp, 32817, 'imaging request', 'u1', 'e1', 'vd1', null::varchar, 'xRay', 'X-Ray', false
+          union all select 'c5', 'p1', '2026-03-01'::date, '2026-03-01 10:00:00'::timestamp, 32817, 'imaging request', 'u1', 'e1', 'vd1', null::varchar, 'xRay', 'X-Ray', false
+          union all select 'c6', 'p1', '2026-03-01'::date, '2026-03-01 10:00:00'::timestamp, 32817, 'imaging request', 'u1', 'e1', 'vd1', null::varchar, 'xRay', 'X-Ray', true
+          union all select 'c7', 'p1', '2026-03-01'::date, '2026-03-01 10:00:00'::timestamp, 32817, 'imaging request', 'u1', 'e1', 'vd1', null::varchar, 'xRay', 'X-Ray', false
+
+      - input: ref('imaging_requests')
+        format: sql
+        rows: |
+          select 'c1' as id, 'cancelled' as status, 'routine' as priority, 'duplicate'::varchar as reason_for_cancellation
+          union all select 'c2', 'cancelled', 'routine', null::varchar
+          union all select 'c3', 'cancelled', 'routine', null::varchar
+          union all select 'c4', 'cancelled', 'routine', null::varchar
+          union all select 'c5', 'in_progress', 'routine', null::varchar
+          union all select 'c6', 'completed', 'routine', null::varchar
+          union all select 'c7', 'pending', 'routine', null::varchar
+
+      - input: ref('imaging_requests_change_logs')
+        format: sql
+        rows: |
+          select 'c1' as imaging_request_id, '2026-03-01 11:15:00'::timestamp as logged_at, '{"status": "cancelled"}'::jsonb as record_data
+          union all select 'c1', '2026-03-01 11:45:00'::timestamp, '{"status": "cancelled"}'::jsonb
+          union all select 'c1', '2026-03-01 10:10:00'::timestamp, '{"status": "pending"}'::jsonb
+          union all select 'c2', '2026-03-01 10:10:00'::timestamp, '{"status": "pending"}'::jsonb
+          union all select 'c4', '2026-03-01 09:00:00'::timestamp, '{"status": "cancelled"}'::jsonb
+          union all select 'c5', '2026-03-01 10:30:00'::timestamp, '{"status": "cancelled"}'::jsonb
+          union all select 'c5', '2026-03-01 10:45:00'::timestamp, '{"status": "in_progress"}'::jsonb
+          union all select 'c6', '2026-03-01 10:30:00'::timestamp, '{"status": "cancelled"}'::jsonb
+
+      - input: ref('imaging_results')
+        format: sql
+        rows: |
+          select 'res6' as id, '2026-03-01 12:00:00'::timestamp as datetime, 'c6' as imaging_request_id
+          union all select 'res7', '2026-03-01 12:30:00'::timestamp, 'c7'
+
+      - input: ref('imaging_request_areas')
+        format: sql
+        rows: |
+          select 'a1' as id, 'c1' as imaging_request_id, 'rd_head' as area_id
+          union all select 'a2', 'c1', 'rd_chest'
+          union all select 'a3', 'c6', 'rd_chest'
+          union all select 'a4', 'c2', 'rd_missing'
+
+      - input: ref('reference_data')
+        format: sql
+        rows: |
+          select 'rd_head' as id, 'Head' as name
+          union all select 'rd_chest', 'Chest'
+
+      - input: ref('notes')
+        format: sql
+        rows: "select null::varchar as id, null::timestamp as datetime, null::timestamp as created_datetime, null::varchar as content, null::varchar as note_type, null::varchar as record_type, null::varchar as record_id, null::varchar as updated_note_id limit 0"
+
+      - input: ref('clinical__visit_detail')
+        format: sql
+        rows: |
+          select 'vd1' as visit_detail_id, 'e1' as visit_occurrence_id, 'p1' as person_id, 9202 as visit_detail_concept_id, 'Outpatient Visit' as visit_detail_concept_name, '2026-03-01'::date as visit_detail_start_date, '2026-03-01 09:00:00'::timestamp as visit_detail_start_datetime, null::date as visit_detail_end_date, null::timestamp as visit_detail_end_datetime, 'loc1' as care_site_id, null::varchar as department_id, 'prov1' as provider_id, 'clinic' as visit_detail_source_value, null::varchar as preceding_visit_detail_id
+
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'p1' as person_id, 'MRN1' as person_source_value, null::int as gender_concept_id, 'female' as gender_source_value, 1996 as year_of_birth, 1 as month_of_birth, 1 as day_of_birth, null::timestamp as birth_datetime, null::varchar as ethnicity_source_value, null::varchar as location_id
+
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'loc1' as id, 'LOC1' as code, 'Location 1' as name, null::int as max_occupancy, null::varchar as location_group_id, 'fac1' as facility_id, 'current' as visibility_status
+
+      - input: ref('location_groups')
+        format: sql
+        rows: "select null::varchar as id, null::varchar as code, null::varchar as name, null::varchar as facility_id, null::varchar as visibility_status limit 0"
+
+      - input: ref('departments')
+        format: sql
+        rows: "select null::varchar as id, null::varchar as code, null::varchar as name, null::varchar as facility_id, null::varchar as visibility_status limit 0"
+
+    expect:
+      format: sql
+      rows: |
+        select 'imaging_request' as metric_id, null::text as variant_id, 'c1' as subject_id, '2026-03-01 10:00:00'::timestamp as period_start, '2026-03-01 11:15:00'::timestamp as period_end, 'minute' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac1' as facility_id, 'clinic' as encounter_type, 9202 as visit_detail_concept_id, 'Outpatient Visit' as visit_detail_concept_name, 'female' as sex, false as is_completed, 'cancelled' as request_status, 'duplicate' as cancellation_reason, 'routine' as priority, 'xRay' as imaging_type_code, 'X-Ray' as imaging_type, 'Chest, Head' as imaging_area, array['Chest', 'Head']::text[] as imaging_areas, 30 as age_years, 'Not recorded' as department, 'Not recorded' as location_group_name, null::numeric as turnaround__minutes, 'c1' as imaging_request_id
+        union all select 'imaging_request', null::text, 'c2', '2026-03-01 10:00:00'::timestamp, null::timestamp, 'minute', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'female', false, 'cancelled', 'Not specified', 'routine', 'xRay', 'X-Ray', 'Not recorded', array['Not recorded']::text[], 30, 'Not recorded', 'Not recorded', null::numeric, 'c2'
+        union all select 'imaging_request', null::text, 'c3', '2026-03-01 10:00:00'::timestamp, null::timestamp, 'minute', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'female', false, 'cancelled', 'Not specified', 'routine', 'xRay', 'X-Ray', 'Not recorded', array['Not recorded']::text[], 30, 'Not recorded', 'Not recorded', null::numeric, 'c3'
+        union all select 'imaging_request', null::text, 'c4', '2026-03-01 10:00:00'::timestamp, '2026-03-01 09:00:00'::timestamp, 'minute', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'female', false, 'cancelled', 'Not specified', 'routine', 'xRay', 'X-Ray', 'Not recorded', array['Not recorded']::text[], 30, 'Not recorded', 'Not recorded', null::numeric, 'c4'
+        union all select 'imaging_request', null::text, 'c5', '2026-03-01 10:00:00'::timestamp, null::timestamp, 'minute', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'female', false, 'in_progress', 'Not specified', 'routine', 'xRay', 'X-Ray', 'Not recorded', array['Not recorded']::text[], 30, 'Not recorded', 'Not recorded', null::numeric, 'c5'
+        union all select 'imaging_request', null::text, 'c6', '2026-03-01 10:00:00'::timestamp, '2026-03-01 12:00:00'::timestamp, 'minute', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'female', true, 'completed', 'Not specified', 'routine', 'xRay', 'X-Ray', 'Chest', array['Chest']::text[], 30, 'Not recorded', 'Not recorded', 120::numeric, 'c6'
+        union all select 'imaging_request', null::text, 'c7', '2026-03-01 10:00:00'::timestamp, null::timestamp, 'minute', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'female', false, 'pending', 'Not specified', 'routine', 'xRay', 'X-Ray', 'Not recorded', array['Not recorded']::text[], 30, 'Not recorded', 'Not recorded', null::numeric, 'c7'
