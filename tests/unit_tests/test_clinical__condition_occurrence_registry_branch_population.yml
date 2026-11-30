@@ -60,4 +60,4 @@ unit_tests:
     expect:
       format: sql
       rows: |
-        select 'cond_001' as condition_occurrence_id, 'pat_001' as person_id, '2024-02-01'::date as condition_start_date, '2024-02-01 10:00:00'::timestamp as condition_start_datetime, null::date as condition_end_date, null::timestamp as condition_end_datetime, 'program registry condition' as condition_type_source_value, 'confirmed' as condition_status_source_value, null::boolean as is_primary, 'usr_001' as provider_id, null::text as visit_occurrence_id, 'B20' as condition_source_value, 'HIV disease' as condition_source_name
+        select 'cond_001' as condition_occurrence_id, 'pat_001' as person_id, '2024-02-01'::date as condition_start_date, '2024-02-01 10:00:00'::timestamp as condition_start_datetime, null::date as condition_end_date, null::timestamp as condition_end_datetime, 'program registry condition' as condition_type_source_value, 'confirmed' as condition_status_source_value, null::boolean as is_primary, 'usr_001' as provider_id, null::text as visit_occurrence_id, 'B20' as condition_source_value, 'HIV disease' as condition_source_name, null::text as diagnosis_id
