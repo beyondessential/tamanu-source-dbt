@@ -121,6 +121,16 @@ where trim(d) not in (
         -- applied downstream rather than registered here.
         'lab_order',
         'lab_order_code',
+        -- lab_test's test type, as code and as readable label, and the panel it was ordered in,
+        -- each as recorded and ungrouped ('Not in a panel' for a test ordered on its own)
+        'lab_test',
+        'lab_test_code',
+        'lab_test_panel',
+        'lab_test_panel_code',
+        -- lab_order's and lab_test's request lifecycle status and, for a cancelled request, its
+        -- reason, as recorded
+        'request_status',
+        'cancellation_reason',
         -- lab_test's request-level category (e.g. Haematology), as recorded
         'lab_test_category',
         -- lab_test's panel flag: whether the test arrived as part of a bundled panel order, so

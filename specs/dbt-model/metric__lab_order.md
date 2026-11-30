@@ -11,12 +11,13 @@
 | **Status** | `draft` |
 | **Owner** | Maui team |
 | **Repo** | `tamanu-source-dbt` |
-| **Linear issue** | MAUI-6837 |
+| **Linear issue** | MAUI-6837, MAUI-7145 |
 | **Created** | 2026-09-23 |
 
 Canonical definition for `lab_order`: one row per lab request raised from a panel, labelled
 with the panel however many tests it holds, and one row per lab test on a request raised
-without one. The generic counterpart to `metric__ed_lab_order`, carrying the segment's OMOP
+without one, each running from its request being placed to the request being published or
+cancelled. The generic counterpart to `metric__ed_lab_order`, carrying the segment's OMOP
 Visit concept rather than scoping to a single setting. **No outpatient or inpatient siblings** -- see BL-001.
 
 ## Purpose
@@ -39,10 +40,10 @@ predecessor carried are no longer expressible and are deliberately absent:
   row. `clinical__measurement` is not joined at all.
 - **Positivity.** It was a classification over the result, so it goes with it.
 - **Turnaround from the test's own completion.** Completion is per test; at order-line grain
-  the only completion a row can carry is the request's publication (BL-006), which is what
-  `period_end` reports.
+  the only completion a row can carry is the request's publication (BL-006).
 
-A consumer needing results or positivity needs a per-test metric, which this is not.
+A consumer counting tests reads `metric__lab_test`, which shares this model's requests,
+context and closing rule at test grain; neither carries results or positivity.
 
 **Who reads it.** The Tupaia laboratory dashboard, via a data table over this view in
 `tupaia-data-product`. Not yet built as of this spec.
@@ -77,7 +78,7 @@ timestamps. Collapsing them onto the panel request would leave no single status 
 
 ## Output schema
 
-D5 wide format, plus eleven disaggregation columns and one measure.
+D5 wide format, plus fourteen disaggregation columns, four measures and the request id.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -85,7 +86,7 @@ D5 wide format, plus eleven disaggregation columns and one measure.
 | `variant_id` | text | NULL -- this is the standard definition |
 | `subject_id` | varchar(255) | `lab_requests.id` on a panel line, `lab_tests.id` on a single. `not_null` |
 | `period_start` | timestamp | Request placed (BL-002) |
-| `period_end` | timestamp | Request published. NULL until then (BL-006) |
+| `period_end` | timestamp | Request published or cancelled; NULL otherwise (BL-017) |
 | `period_granularity` | text | Constant `'minute'` |
 | `value_numeric` | numeric | Always `1`. Additive, so a data table sums it |
 | `value_boolean` | boolean | NULL -- this metric's value is the count in `value_numeric` |
@@ -95,12 +96,19 @@ D5 wide format, plus eleven disaggregation columns and one measure.
 | `visit_detail_concept_name` | text | Its OMOP name, e.g. Outpatient Visit (BL-013) |
 | `sex` | varchar(255) | `clinical__person.gender_source_value` |
 | `is_completed` | boolean | The request published (BL-006). Never NULL |
+| `request_status` | text | The request's lifecycle status as recorded (BL-014). Never NULL: `'Not recorded'` when absent |
+| `cancellation_reason` | text | Why a cancelled request was cancelled, as recorded (BL-014). Never NULL: `'Not specified'` when absent |
 | `is_panel` | boolean | Whether the line is a panel or a single test (BL-002, BL-003). Never NULL |
 | `department` | text | The resolved segment's own department, resolved to a name (BL-010). Never NULL |
+| `location_group_name` | text | The area: the location group of the resolved segment's own location (BL-015). Never NULL: `'Not recorded'` when absent |
 | `lab_order_code` | text | Panel code on a panel line, test type code on a single (BL-007). Never NULL |
 | `lab_order` | text | Panel name on a panel line, test type name on a single (BL-007). Never NULL |
 | `lab_test_category` | text | The request's category, as recorded (BL-008). Never NULL |
 | `age_years` | integer | Age in whole years at the order, unbanded (BL-011). A measure, not a dimension |
+| `turnaround__minutes` | numeric | Minutes from request to publication, for a published request; NULL otherwise (BL-016) |
+| `lab_request_id` | varchar(255) | The line's request, for a distinct count of requests (BL-020). `not_null` |
+| `request_to_collection__minutes` | numeric | Minutes from request to sample collection (BL-019) |
+| `collection_to_published__minutes` | numeric | Minutes from sample collection to publication, for a published request (BL-019) |
 
 ## Data tables
 
@@ -128,7 +136,7 @@ dbt's. This model therefore carries no `data_table_*` meta.
 - **BL-002 (the panel rule, and the reporting period):** a request raised from a panel is one
   order line, labelled with the panel, however many tests it holds. `is_panel` is true on
   those rows. `period_start` is `lab_requests.requested_datetime`; `period_end` is the
-  request's publication (BL-006). Both are request-level, which is coherent here because a
+  request's closing time (BL-017). Both are request-level, which is coherent here because a
   line never spans more than one request (see Grain).
 
 - **BL-003 (single-test lines):** a request raised without a panel is one order line per
@@ -160,8 +168,8 @@ dbt's. This model therefore carries no `data_table_*` meta.
 
   It does **not** mean the results still stand: a request published and later invalidated,
   cancelled or rejected reads `is_completed` true. Nor does it separate a cancelled line from a
-  pending one -- both are false. The request's lifecycle status is not emitted, matching
-  `metric__ed_lab_order`; see OQ-011.
+  pending one -- both are false. The request's lifecycle status was not emitted at first,
+  matching `metric__ed_lab_order`; BL-014 now carries it.
 
 - **BL-007 (order identity, as recorded):** `lab_order` and `lab_order_code` are the panel's
   name and code on a panel line and the test type's on a single. Emitted raw and ungrouped --
@@ -230,35 +238,95 @@ dbt's. This model therefore carries no `data_table_*` meta.
   them does so at the data-table layer. Flagged rather than assumed -- see OQ-004.
 - **BL-013 (visit concept):** `visit_detail_concept_id` and `visit_detail_concept_name` are the resolved segment's OMOP Visit concept and its name, as `clinical__visit_detail` carries them.
 
+- **BL-014 (request status and cancellation reason):** `request_status` is
+  `lab_requests.status` as recorded and `cancellation_reason` is
+  `lab_requests.reason_for_cancellation`, both request-level, so every line of a request shares
+  them. Emitted raw: grouping statuses into the labels a card shows (requested, cancelled,
+  results pending, published) is the consumer's choice. Coalesced to `'Not recorded'` and
+  `'Not specified'` so an array filter cannot drop a row. Only a cancelled request is expected
+  to carry a reason. This reverses the omission in BL-006 and resolves OQ-011: `is_completed`
+  keeps its meaning, and a consumer needing delivered results, or a cancelled line told apart
+  from a pending one, reads `request_status` (MAUI-7028).
+
+- **BL-015 (area):** `location_group_name` is the location group of the same segment's own
+  location (BL-010), not the encounter's current one, coalesced to `'Not recorded'`. It is the
+  "area" the laboratory dashboard splits by (MAUI-7028).
+
+- **BL-016 (turnaround):** `turnaround__minutes` is the whole minutes from `requested_datetime`
+  to `published_datetime`, for a request that reached `published`. This is request-level, which
+  is the only turnaround coherent at order-line grain (see Purpose: the per-test turnaround
+  stays absent), so every line of a request shares it. NULL while a request is pending or
+  cancelled, and NULL where the publication is recorded before the request -- a recording
+  error, not a negative duration. A measure, not a dimension, so it is absent from the
+  registry's disaggregations.
+
+- **BL-017 (period end is the request closing):** `period_end` is the publication time (BL-021)
+  for a published request, the cancellation time (BL-018) for a request whose status is `cancelled`,
+  each as recorded even where it precedes `requested_datetime`, and NULL for every other request.
+
+- **BL-018 (cancellation time):** a cancelled request's cancellation time is the earliest
+  `logged_at` of its `lab_requests_change_logs` rows whose `record_data` status is `cancelled`,
+  in deployment-local time as `requested_datetime` is, and NULL when it has none. Nothing stands
+  in for a missing entry: Tamanu does not sync a row's `created_at` or `updated_at`, so on
+  central they time the row's arrival, while `logged_at` is written where the change happened
+  and copied verbatim.
+
+  **Caveats.** A change made on a mobile device is logged when it reaches central, so it is
+  timed at central. A request cancelled before change logging began on its deployment has no
+  entry, so no cancellation time and no `period_end`; the AC-007 warning counts those.
+
+- **BL-019 (collection turnarounds):** `request_to_collection__minutes` is the whole minutes
+  from `requested_datetime` to `collected_datetime` where collection is at or after the request,
+  and `collection_to_published__minutes` the whole minutes from `collected_datetime` to
+  `published_datetime` for a published request where publication is at or after collection.
+
+- **BL-020 (request id):** `lab_request_id` is the line's request, carried so a consumer counts
+  requests with a distinct count over it, and is not a disaggregation.
+
+- **BL-021 (publication time):** a published request's publication time is its recorded
+  `published_datetime`, else the earliest `logged_at` of its change-log rows whose status is
+  `published`, and it is what BL-016, BL-017 and BL-019 read as `published_datetime`.
+
+  **Why the fallback.** Tamanu's automatic lab result publisher publishes a request without
+  recording `published_date`, so the requests it published would otherwise have no publication
+  time; their change-log entry, made by the System user, is when Tamanu actually published
+  them, so a backlog it works through shows as busy days.
+
 ## Acceptance criteria
 
-| ID | Criterion | Implements | Test type |
+| ID | Criterion | Implements | Test |
 |---|---|---|---|
-| AC | One row per `(metric_id, subject_id)` | grain | `dbt_utils.unique_combination_of_columns` (`error`) |
-| AC | `metric_id` is `not_null` and always `lab_order` | BL-001 | `not_null` + `accepted_values` |
-| AC | Every `metric_id` exists in `metric_definitions.metric_id` | BL-001 | `relationships` (`error`) |
-| AC | `subject_id` is `not_null` | grain | `not_null` |
-| AC | `period_start` is `not_null` | BL-002 | `not_null` |
-| AC | `period_end`, where present, is at or after `period_start` -- **warns** on a request recorded as published before it was placed, by design | BL-002 | `dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B` (warn) |
-| AC | `period_end` is populated if and only if `is_completed` -- **warns** on a published request with no publication date | BL-006 | `dbt_utils.expression_is_true` (warn) |
-| AC | `period_granularity` is `not_null` and always `'minute'` | BL-002 | `not_null` + `accepted_values` |
-| AC | `value_numeric` is `not_null` and always `1` | BL-001 | `not_null` + `accepted_values` |
-| AC | `facility_id`, `encounter_type`, `department` are `not_null` | BL-010 | `not_null` |
-| AC | `is_completed` and `is_panel` are `not_null` | BL-002, BL-003, BL-006 | `not_null` |
-| AC | `lab_order`, `lab_order_code`, `lab_test_category` are `not_null` | BL-007, BL-008 | `not_null` |
-| AC | A panel request with three tests yields ONE row labelled with the panel; a non-panel request with two tests yields one row each labelled with the test type | BL-002, BL-003 | dbt unit test `test_metric__lab_order_grain` |
-| AC | A cancelled request is included with `is_completed` false; deleted and entered-in-error are excluded | BL-005, BL-006 | dbt unit test `test_metric__lab_order_grain` |
-| AC | A request with no status is included, not dropped by the status filter, and reads `is_completed` false | BL-005, BL-006 | dbt unit test `test_metric__lab_order_edge_cases` |
-| AC | A panel request with no tests still yields its one line, labelled with the panel | BL-002, BL-003 | dbt unit test `test_metric__lab_order_edge_cases` |
-| AC | A panel request whose panel row is missing yields one line labelled `'Not recorded'`, not dropped and not NULL | BL-002, BL-007 | dbt unit test `test_metric__lab_order_edge_cases` |
-| AC | Setting, department and facility come from the segment active at the order, with the first-segment clamp | BL-010 | dbt unit test `test_metric__lab_order_segment_attribution` |
+| AC-001 | One row per `(metric_id, subject_id)` | grain | `ac_metric__lab_order_grain` (`error`) |
+| AC-002 | `metric_id` is `not_null` and always `lab_order` | BL-001 | `not_null` + `accepted_values` |
+| AC-003 | Every `metric_id` exists in `metric_definitions.metric_id` | BL-001 | `relationships` (`error`) |
+| AC-004 | `subject_id` is `not_null` | grain | `not_null` |
+| AC-005 | `period_start` is `not_null` | BL-002 | `not_null` |
+| AC-006 | `period_end`, where present, is at or after `period_start` -- **warns** on a request recorded as published or cancelled before it was placed, by design | BL-002, BL-017 | `ac_metric__lab_order_period_end_after_start` (warn) |
+| AC-007 | `period_end` is populated if and only if the request is published or cancelled -- **warns** on a published request with neither a publication date nor a published change-log entry, and on a cancelled one with no cancellation time | BL-017 | `ac_metric__lab_order_period_end_only_when_closed` (warn) |
+| AC-008 | `period_granularity` is `not_null` and always `'minute'` | BL-002 | `not_null` + `accepted_values` |
+| AC-009 | `value_numeric` is `not_null` and always `1` | BL-001 | `not_null` + `accepted_values` |
+| AC-010 | `facility_id`, `encounter_type`, `department`, `location_group_name` are `not_null` | BL-010, BL-015 | `not_null` |
+| AC-011 | `is_completed`, `is_panel`, `request_status` and `cancellation_reason` are `not_null` | BL-002, BL-003, BL-006, BL-014 | `not_null` |
+| AC-012 | `lab_order`, `lab_order_code`, `lab_test_category` are `not_null` | BL-007, BL-008 | `not_null` |
+| AC-013 | A panel request with three tests yields ONE row labelled with the panel; a non-panel request with two tests yields one row each labelled with the test type | BL-002, BL-003 | unit test `test_metric__lab_order_grain` |
+| AC-014 | A cancelled request is included with `is_completed` false and `period_end` at its cancellation; the tests of a deleted or entered-in-error request do not surface; every line carries its request's `lab_request_id` and turnarounds | BL-005, BL-006, BL-017, BL-019, BL-020 | unit test `test_metric__lab_order_grain` |
+| AC-015 | A request with no status reads `request_status` `'Not recorded'` and `is_completed` false | BL-005, BL-006, BL-014 | unit test `test_metric__lab_order_edge_cases` |
+| AC-016 | A panel request with no tests still yields its one line, labelled with the panel | BL-002, BL-003 | unit test `test_metric__lab_order_edge_cases` |
+| AC-017 | A panel request whose panel row is missing yields one line labelled `'Not recorded'`, not dropped and not NULL | BL-002, BL-007 | unit test `test_metric__lab_order_edge_cases` |
+| AC-018 | Setting, department and facility come from the segment active at the order, with the first-segment clamp | BL-010 | unit test `test_metric__lab_order_segment_attribution` |
+| AC-019 | Deleted and entered-in-error requests are dropped and a request with no status kept; a request closes at its publication -- its recorded date, else the `logged_at` of its earliest change-log entry leaving it published -- or at the `logged_at` of its earliest change-log entry leaving it cancelled, and a cancelled request with no such entry stays open, with no fallback to the request's own times; a cancellation before the request still closes it at that time; each turnaround is NULL where its two times are out of order | BL-005, BL-016 to BL-019, BL-021 | unit test `test_int__lab_request_status_dates_rules` |
+| AC-020 | `lab_request_id` is `not_null` | BL-020 | `ac_metric__lab_order_lab_request_id_not_null` |
+| AC-021 | `request_to_collection__minutes` and `collection_to_published__minutes` are never negative | BL-019 | `ac_metric__lab_order_request_to_collection_non_negative`, `ac_metric__lab_order_collection_to_published_non_negative` |
 
 ## Registry entry
 
 One active row in `documentations/metrics/lab.yml` -- `lab_order`, `kind: metric`,
 `subject_grain: lab_order`, `status: draft`, `spec_path` pointing here, with
-`disaggregations: facility_id, encounter_type, visit_detail_concept_id, visit_detail_concept_name, sex, is_completed, is_panel,
-department, lab_order, lab_order_code, lab_test_category`.
+`disaggregations: facility_id, encounter_type, visit_detail_concept_id, visit_detail_concept_name, sex, is_completed,
+request_status, cancellation_reason, is_panel, department, location_group_name, lab_order, lab_order_code, lab_test_category`.
+`lab_request_id` is not a disaggregation: a consumer only takes a distinct count over it
+(BL-020). The numerator counts lines on `period_start`, or on `period_end` for a consumer
+counting publications or cancellations on their own dates.
 
 Regenerate `macros/metric_definitions.sql` with
 `python scripts/generate_metric_definitions_macro.py` and commit it -- CI fails on drift.
@@ -267,13 +335,16 @@ Regenerate `macros/metric_definitions.sql` with
 `assert__metric_definitions__disaggregations` by this change. The first three are also
 `metric__ed_lab_order`'s columns, which were not in the allowlist on main, so that metric warned
 on them until now. `facility_id`, `encounter_type`, `sex`, `is_completed` and `department` are already admitted
-by earlier metrics.
+by earlier metrics. `request_status` and `cancellation_reason` are allowlisted by MAUI-7145;
+`location_group_name` is already admitted (encounter's).
 
 ## Dependencies
 
 | Ref | Layer | Role |
 |---|---|---|
-| `lab_requests` | `bases/` | The order: timestamps, status, category, panel link, encounter (BL-002, BL-003, BL-005, BL-006) |
+| `int__lab_request_status_dates` | `intermediate/` | Each live request with its status, category, panel link, encounter, closing time and turnarounds, shared with `metric__lab_test` (BL-002, BL-003, BL-005, BL-006, BL-016 to BL-019, BL-021) |
+| `lab_requests` | `bases/` | The order: timestamps, status, category, panel link and encounter, via `int__lab_request_status_dates` |
+| `lab_requests_change_logs` | `bases/` | The request's change-log entries, whose earliest `cancelled` one times the cancellation and whose earliest `published` one stands in for a missing publication date, via `int__lab_request_status_dates` (BL-018, BL-021) |
 | `lab_tests` | `bases/` | The single-test lines (BL-003) |
 | `lab_test_types` | `bases/` | Test name and code on a single-test line (BL-007) |
 | `lab_test_panel_requests` | `bases/` | Links a panel request to its panel (BL-002, BL-007) |
@@ -281,6 +352,7 @@ by earlier metrics.
 | `reference_data` | `bases/` | Category name for `lab_requests.lab_test_category_id` (BL-008) |
 | `departments` | `bases/` | Name of the resolved segment's `department_id` (BL-010) |
 | `locations` | `bases/` | Facility id of the resolved segment's `care_site_id` (BL-010) |
+| `location_groups` | `bases/` | Name of the resolved segment's location group (BL-015) |
 | `clinical__visit_detail` | `clinical/` | The segment active at the order: `visit_detail_concept_id` and `visit_detail_concept_name`, `visit_detail_source_value` for `encounter_type`, plus its own `care_site_id`, `department_id` and `person_id` (BL-010) |
 | `clinical__person` | `clinical/` | Sex and birth date (BL-011) |
 | `visit_detail__active_segment` | macro | The as-of segment resolution and first-segment clamp (BL-010) |
@@ -295,21 +367,25 @@ by earlier metrics.
 **What a consumer must do:**
 
 1. **Aggregate.** Sum `value_numeric`; `count(distinct subject_id)` is equally valid. A panel
-   counts once.
-2. **Know what a row is.** A panel line covers several tests, so this metric counts *ordering
+   counts once. Count requests with `count(distinct lab_request_id)` (BL-020).
+2. **Pick the date.** Orders placed group on `period_start`. Publications group on `period_end`
+   where `is_completed`, and cancellations on `period_end` where `request_status = 'cancelled'`
+   (BL-017).
+3. **Know what a row is.** A panel line covers several tests, so this metric counts *ordering
    activity*, not tests performed. `is_panel` separates the two kinds of line.
-3. **Not read `is_completed` as "results still stand."** A request published and later
+4. **Not read `is_completed` as "results still stand."** A request published and later
    withdrawn still reads completed, and a cancelled line reads the same as a pending one
-   (BL-006).
-4. **Not expect results or positivity here.** Neither exists at this grain (BL-009).
-5. **Band `age_years` and group `lab_order` / `lab_test_category` itself**, if wanted -- none
+   (BL-006); `request_status` tells them apart (BL-014).
+5. **Not expect results or positivity here.** Neither exists at this grain (BL-009).
+6. **Band `age_years` and group `lab_order` / `lab_test_category` itself**, if wanted -- none
    is emitted grouped (BL-007, BL-008, BL-011).
-6. **Decide on sensitive test types** (BL-012) -- this model does not filter them.
+7. **Decide on sensitive test types** (BL-012) -- this model does not filter them.
 
 ## Related
 
 | Artefact | Relationship |
 |---|---|
+| `metric__lab_test` | The same requests at test grain: shares `int__lab_request_status_dates`, the segment macro and the panel rule, so a test and its order line agree on request, setting and period |
 | `metric__ed_lab_order` | The ED-scoped sibling this model mirrors: same panel rule, same completion rule, same segment macro, scoped to OMOP 9203 instead of carrying the concept |
 | `metric__procedure` / `metric__imaging_request` | The one-metric-across-settings shape this model follows (BL-001). They read the segment off `clinical__procedure_occurrence`'s `visit_detail_id`; a lab order calls the macro directly (BL-010) |
 | `metric__encounter_diagnosis` | Keeps `ipd_`/`opd_` variants because a diagnosis's window can span two settings (BL-001), and sets the raw-and-ungrouped convention for recorded values (BL-007, BL-008) |
@@ -320,15 +396,15 @@ by earlier metrics.
 
 - **OQ-003 (results and positivity have no home):** the original card asked Queen of Sheba and
   Tokelau for a results breakdown, and Tokelau for a positivity rate. Neither is expressible at
-  order-line grain (BL-009). If those cards are still wanted, a per-test metric is needed
-  alongside this one. Outstanding with Juliana.
+  order-line grain (BL-009). `metric__lab_test` now gives the per-test grain but carries no
+  result yet. Outstanding with Juliana.
 - **OQ-004 (sensitive test types):** include, exclude, or include while suppressing the
   `lab_order` disaggregation. A low-volume facility plus a named panel can be revealing even in
   aggregate.
 - **OQ-006 (the intent rule's existing exceptions):** BL-004's principle is not applied to
   imaging requests or prescriptions, which sit in the clinical layer today. Either grandfathered
   and documented, or unwound.
-- **OQ-011 (withdrawn requests read as completed):** `is_completed` is the request reaching
+- **OQ-011 (withdrawn requests read as completed) -- resolved by BL-014:** `is_completed` is the request reaching
   `published`, so a request published and later invalidated still reads completed, and a
   cancelled line is indistinguishable from a pending one. The request's status is not emitted,
   matching `metric__ed_lab_order`, so a consumer has no way to exclude them. If a "delivered
@@ -338,6 +414,7 @@ by earlier metrics.
 
 | Date | Change |
 |---|---|
+| 2026-11-29 | `period_end` is the request closing, published or cancelled, with the cancellation timed by the `logged_at` of the request's earliest cancelled change-log entry, with no fallback, a publication with no recorded date timed by its earliest published change-log entry, each shown as recorded (BL-017, BL-018, BL-021); `lab_request_id` and the two collection turnarounds added (BL-019, BL-020); request-level logic moved into `int__lab_request_status_dates`, shared with the new `metric__lab_test`. Acceptance criteria numbered. Backported to this version branch, which also gains `request_status` and `cancellation_reason` (BL-014), `location_group_name` (BL-015) and `turnaround__minutes` (BL-016), first added on later versions by MAUI-7028, so the lab metrics carry the same columns as there. The panel rule keeps this version's one-panel-per-request structure (MAUI-7145) |
 | 2026-10-03 | `encounter_setting` retired: a consumer scopes a setting on `visit_detail_concept_id` and labels it with `visit_detail_concept_name` |
 | 2026-09-30 | Renamed to `metric__lab_order` and moved to order-line grain: a panel is one row however many tests it holds, mirroring `metric__ed_lab_order` (Juliana). Completion becomes the request's publication, since a row can span several tests. `result`, `turnaround__minutes`, the per-test identity columns and `is_panel_request` dropped; `lab_order`, `lab_order_code` and `is_panel` added. Segment resolution uses the shared `visit_detail__active_segment` macro, and columns match `metric__ed_lab_order`: no `request_status` or `lab_request_id`, `published_datetime` carried through both branches, `subject_grain` aligned with `ed_lab_order`, and the spec brought back into line with the code (MAUI-6837) |
 | 2026-09-28 | Aligned with the procedure and imaging families: `encounter_setting` in place of the raw OMOP concept, no per-setting siblings, and setting/department/facility attributed to the segment active at the order rather than the encounter as it now stands. (MAUI-6837) |
