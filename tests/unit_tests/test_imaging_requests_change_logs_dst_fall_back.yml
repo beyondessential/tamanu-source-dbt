@@ -1,0 +1,50 @@
+unit_tests:
+  # Australia/Sydney falls back at 03:00 AEDT on 2026-04-05 (16:00 UTC on the 4th), repeating
+  # 02:00-03:00 local. A change at 15:40 UTC is 02:40 AEDT and a later one at 16:20 UTC is
+  # 02:20 AEST, so the local logged_at puts the later change first. Every fixture below uses that
+  # pair (MAUI-7018).
+  - name: test_imaging_requests_change_logs_dst_fall_back
+    model: imaging_requests_change_logs
+    description: >
+      Two changes inside a DST fall-back's repeated hour convert to local logged_at values that
+      reverse their order, while the sort-only logged_at_utc and record_updated_at_utc keep the
+      true order. A change logged after the request was flagged deleted, and a change to a test
+      patient's request, are dropped.
+    overrides:
+      macros:
+        is_incremental: false
+      vars:
+        timezone: Australia/Sydney
+        test_patient: pat_test
+    given:
+      - input: source('logs__tamanu', 'changes')
+        format: sql
+        rows: |
+          select '00000000-0000-0000-0000-000000000001' as id, 'imaging_requests' as table_name, 'ir_001' as record_id, '2026-04-04 15:40:00+00'::timestamptz as logged_at, '2026-04-04 15:40:00+00'::timestamptz as record_updated_at, null::timestamptz as record_deleted_at, 'usr_001' as updated_by_user_id, '{"status": "pending"}'::jsonb as record_data, 100::bigint as updated_at_sync_tick
+          union all
+          select '00000000-0000-0000-0000-000000000002', 'imaging_requests', 'ir_001', '2026-04-04 16:20:00+00'::timestamptz, '2026-04-04 16:20:00+00'::timestamptz, null::timestamptz, 'usr_002', '{"status": "cancelled"}'::jsonb, 200::bigint
+          union all
+          select '00000000-0000-0000-0000-000000000003', 'imaging_requests', 'ir_001', '2026-04-04 16:30:00+00'::timestamptz, '2026-04-04 16:30:00+00'::timestamptz, '2026-04-04 16:30:00+00'::timestamptz, 'usr_002', '{"status": "deleted"}'::jsonb, 300::bigint
+          union all
+          select '00000000-0000-0000-0000-000000000004', 'imaging_requests', 'ir_002', '2026-04-04 15:40:00+00'::timestamptz, '2026-04-04 15:40:00+00'::timestamptz, null::timestamptz, 'usr_001', '{"status": "cancelled"}'::jsonb, 100::bigint
+
+      - input: source('tamanu', 'imaging_requests')
+        format: sql
+        rows: |
+          select 'ir_001' as id, 'enc_001' as encounter_id, null::timestamptz as deleted_at
+          union all
+          select 'ir_002', 'enc_002', null::timestamptz
+
+      - input: source('tamanu', 'encounters')
+        format: sql
+        rows: |
+          select 'enc_001' as id, 'pat_001' as patient_id, null::timestamptz as deleted_at
+          union all
+          select 'enc_002', 'pat_test', null::timestamptz
+
+    expect:
+      format: sql
+      rows: |
+        select '00000000-0000-0000-0000-000000000001' as changelog_id, 'ir_001' as imaging_request_id, '2026-04-05 02:40:00'::timestamp as logged_at, '2026-04-05 02:40:00'::timestamp as record_updated_at, '2026-04-04 15:40:00'::timestamp as logged_at_utc, '2026-04-04 15:40:00'::timestamp as record_updated_at_utc, 'usr_001' as updated_by_user_id, 100::bigint as updated_at_sync_tick, '{"status": "pending"}'::jsonb as record_data
+        union all
+        select '00000000-0000-0000-0000-000000000002', 'ir_001', '2026-04-05 02:20:00'::timestamp, '2026-04-05 02:20:00'::timestamp, '2026-04-04 16:20:00'::timestamp, '2026-04-04 16:20:00'::timestamp, 'usr_002', 200::bigint, '{"status": "cancelled"}'::jsonb
