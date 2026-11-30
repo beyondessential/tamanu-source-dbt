@@ -81,6 +81,8 @@ D5 wide format, plus eleven disaggregation columns and one measure attribute.
 | `diagnosis_code` | varchar(255) | Reference-data code as recorded, never NULL (BL-007, AC-010) |
 | `diagnosis` | varchar(255) | Readable name as recorded, never NULL (BL-007, AC-010) |
 | `diagnosis_certainty` | varchar(255) | Certainty as recorded, never NULL (BL-007, AC-010) |
+| `diagnosis_id` | varchar(255) | The diagnosis's reference-data id (BL-011) |
+| `patient_location_id` | varchar(255) | The patient's home village id. Nullable (BL-012) |
 | `is_primary` | boolean | Principal-diagnosis flag. Nullable -- not every encounter ranks its diagnoses |
 | `diagnosis__icd10_chapter` | text | ICD-10 chapter of `diagnosis_code` (BL-006). Never NULL (AC-012) |
 | `diagnosis__icd10_block` | text | ICD-10 block of `diagnosis_code` (BL-006). Never NULL (AC-012) |
@@ -180,6 +182,13 @@ diagnosis are left to that layer. This model therefore carries no `data_table_*`
   `analytics`, `view` otherwise, set on the `metrics:` block in `dbt_project.yml` (shared with
   every model under `models/metrics/`).
 - **BL-010 (visit concept):** `visit_concept_id` and `visit_concept_name` are the encounter's OMOP Visit concept and its name, as `clinical__visit_occurrence` carries them.
+- **BL-011 (diagnosis id):** `diagnosis_id` is the diagnosis's reference-data id, as
+  `clinical__condition_occurrence` carries it. A deployment maps diagnoses to its own grouping
+  on the id, since a code can repeat across code systems; the grouping itself stays the
+  consumer's (BL-006).
+- **BL-012 (home village):** `patient_location_id` is the patient's home village, from
+  `clinical__person.location_id`, so a consumer can count diagnoses by area of residence. It
+  is NULL where the patient has no village; the consumer labels that gap.
 
 ## Acceptance criteria
 
@@ -197,6 +206,7 @@ diagnosis are left to that layer. This model therefore carries no `data_table_*`
 | AC-010 | `diagnosis_code`, `diagnosis` and `diagnosis_certainty` are `not_null` | BL-007 | `not_null` |
 | AC-011 | `encounter_type` is `not_null` | BL-005 | `not_null` |
 | AC-012 | `diagnosis__icd10_chapter` and `diagnosis__icd10_block` are `not_null`, group an ICD-10 code to its chapter and block, and read `'Not recorded'` with no code and `'Unclassified'` for a code outside ICD-10 | BL-006 | `not_null` + unit test `ac_012_metric__encounter_diagnosis_icd10` |
+| AC-013 | `diagnosis_id` is `not_null` | BL-011 | `not_null` |
 
 ## Registry entry
 

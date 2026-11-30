@@ -52,6 +52,81 @@ metrics:
   owner: bes-maui
   status: approved
   spec_path: specs/dbt-model/metric__program_registry_enrolment.md
+
+- metric_id: program_registry_census
+  kind: metric
+  name: Patients on a program registry (month-end census)
+  description: >-
+    Patients on a Tamanu program registry at the end of each complete month, with the clinical status
+    they held at that month end. One row per enrolment per month in which it was active at the month
+    end.
+  numerator_description: >-
+    Patient program registrations, excluding those recorded in error, whose registration status as at
+    the month end was active, read from the registration's change history. An enrolment created
+    before Tamanu 2.33.0 has its earliest recorded state carried back to its enrolment month; one
+    removed before 2.33.0 with nothing logged since is not counted in any month
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    The caseload a programme manager asks for -- how many patients are on the register now, and how
+    that has moved -- is a stock at a point in time, which the enrolment metric's spans can only
+    answer for one date at a time and only with the clinical status held now. The census reads the
+    registration and clinical status as at each month end, so the status mix over time is a group-by
+    rather than a reconstruction. Registry-agnostic for the same reason as the enrolment metric: the
+    programme-specific part is the status list, which is a disaggregation.
+  unit: count
+  subject_grain: episode-month
+  disaggregations:
+  - registry_code
+  - clinical_status_code
+  - state_basis
+  - is_new_enrolment
+  - currently_at_type
+  - currently_at_id
+  - facility_id
+  - sex
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__program_registry_census.md
+
+- metric_id: program_registry_condition_census
+  kind: metric
+  name: Registry conditions held at month end
+  description: >-
+    Program registry conditions held at the end of each complete month by patients on the registry at
+    that month end. One row per registration condition per month.
+  numerator_description: >-
+    Patient program registration conditions recorded before the month ended and not deleted by then,
+    whose category as at the month end was not disproven, resolved or recorded in error, on an
+    enrolment counted in program_registry_census that month
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    A registry's condition list carries the clinical split a programme reports on -- ARF against RHD
+    and its severity, type 1 against type 2 diabetes, acute against chronic hepatitis B. Emitting the
+    condition as a disaggregation over the census population lets every registry report it without a
+    model that pivots its own list into columns.
+  unit: count
+  subject_grain: registration condition-month
+  disaggregations:
+  - registry_code
+  - condition_code
+  - condition_category_code
+  - category_basis
+  - currently_at_type
+  - currently_at_id
+  - facility_id
+  - sex
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__program_registry_condition_census.md
+
 - metric_id: program_registry_status_change
   kind: metric
   name: Program registry status changes

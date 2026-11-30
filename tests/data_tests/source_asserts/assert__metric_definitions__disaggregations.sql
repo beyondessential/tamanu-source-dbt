@@ -74,6 +74,15 @@ where trim(t.d) not in (
         -- recorded as a deactivation or inferred from the change log. Grouped by a service
         -- auditing a retention figure, so it is part of the contract rather than incidental.
         'episode_end_source',
+        -- program_registry_census's month-end provenance and entry flag: how the state at a
+        -- month end was read, and whether the month is the one the enrolment began in.
+        'state_basis',
+        'is_new_enrolment',
+        -- program_registry_condition_census's condition, its category as at the month end, and
+        -- how that category was read.
+        'condition_code',
+        'condition_category_code',
+        'category_basis',
         -- who_dak_hiv_dsd_retention_*: whole months since the client's DSD model started, so a
         -- consumer selects Annex C's 12/24/36/48/60-month cohort rather than the model carrying
         -- five near-identical metrics.
@@ -108,6 +117,9 @@ where trim(t.d) not in (
         -- grouping is applied downstream over diagnosis_code rather than registered here.
         'diagnosis_code',
         'diagnosis',
+        -- diagnosis's reference-data id, the key a deployment's own diagnosis grouping (such
+        -- as surveillance syndromes) is mapped on, since a code can repeat across code systems
+        'diagnosis_id',
         -- diagnosis's certainty -- confirmed, suspected and the rest of the deployment's
         -- list. Disproven and in-error diagnoses never reach the metric.
         'diagnosis_certainty',

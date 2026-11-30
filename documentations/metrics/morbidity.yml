@@ -42,6 +42,8 @@ metrics:
   - diagnosis_code
   - diagnosis
   - diagnosis_certainty
+  - diagnosis_id
+  - patient_location_id
   - is_primary
   - diagnosis__icd10_chapter
   - diagnosis__icd10_block
