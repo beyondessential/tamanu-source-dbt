@@ -11,7 +11,7 @@
 | **Status** | `draft` |
 | **Owner** | Maui team |
 | **Repo** | `tamanu-source-dbt` |
-| **Linear issue** | MAUI-6806, MAUI-7122 |
+| **Linear issue** | MAUI-6806, MAUI-7122, MAUI-7145 |
 
 Canonical definition for `imaging_request`: one row per imaging request, in any encounter
 setting. The direct imaging-request counterpart to `metric__procedure` -- modelled on its
@@ -36,13 +36,16 @@ reads as `triage`, not `admission`.
 
 **Answers three standing questions about imaging, in any setting:**
 
-1. **By modality / area** -- `imaging_type` and `imaging_area`.
+1. **By modality / area** -- `imaging_type`, and `imaging_area` (comma-joined) or
+   `imaging_areas` (an array, to count each area) (BL-018).
 2. **By setting** -- `encounter_type`, so a consumer scopes to one setting from this
    single view.
 3. **By status, priority and cancellation reason** -- `request_status`, `priority` and
    `cancellation_reason`, so a card splits requests by priority, counts cancelled ones by
    reason and counts completed ones (MAUI-7122).
 4. **Turnaround time** -- `turnaround__minutes`, request to completion (BL-016).
+5. **When requests closed** -- `period_end` is the completion or the cancellation, so a card
+   counts completed and cancelled requests on the day each happened (BL-017).
 
 **Who reads it.** Any Tupaia dashboard needing imaging-request volume across every
 setting, or split by setting, via a data table over this view in `tupaia-data-product`, once
@@ -72,7 +75,8 @@ attribution here decides *disaggregation*, not identity.
 
 ## Output schema
 
-D5 wide format, plus fourteen disaggregation columns and two measures.
+D5 wide format, plus fourteen disaggregation columns, two measures, the `imaging_areas` array
+and the `imaging_request_id` key.
 `encounter_type` is among them, since this metric applies no setting restriction.
 
 | Column | Type | Notes |
@@ -81,7 +85,7 @@ D5 wide format, plus fourteen disaggregation columns and two measures.
 | `variant_id` | text | NULL -- this is the standard definition |
 | `subject_id` | varchar(255) | Imaging request id. `not_null` |
 | `period_start` | timestamp | Request raised (BL-002) |
-| `period_end` | timestamp | Marked complete. NULL while pending, in progress, or cancelled (BL-002) |
+| `period_end` | timestamp | Closed: the earliest result for a completed request, the earliest cancelled change-log entry for a cancelled one. NULL while pending or in progress, and for a cancellation with no such entry (BL-002, BL-017) |
 | `period_granularity` | text | Constant `'minute'` |
 | `value_numeric` | numeric | Always `1`. Additive, so a data table sums it |
 | `value_boolean` | boolean | NULL -- this metric's value is the count in `value_numeric` |
@@ -97,10 +101,12 @@ D5 wide format, plus fourteen disaggregation columns and two measures.
 | `imaging_type` | text | Readable modality label, falling back to `imaging_type_code` then `'Not recorded'` (BL-007). Never NULL |
 | `imaging_type_code` | text | Tamanu's raw imaging-type value, or `'Not recorded'` (BL-007). Never NULL |
 | `imaging_area` | text | Comma-joined body area/study area, or `'Not recorded'` (BL-007). Never NULL |
+| `imaging_areas` | text[] | The same areas as an array, one element per area, or `{'Not recorded'}` (BL-018). Never NULL or empty |
 | `age_years` | integer | Age in whole years at the request, unbanded (BL-008). A measure, not a dimension |
 | `department` | text | The department of the segment the request was raised in, resolved to a name (BL-011). Never NULL |
 | `location_group_name` | text | The area: the location group of the resolved segment's own location (BL-015). Never NULL: `'Not recorded'` when absent |
 | `turnaround__minutes` | numeric | Minutes from request to completion, for a completed request; NULL otherwise (BL-016) |
+| `imaging_request_id` | varchar(255) | The request, for a distinct count once rows are split (BL-019). `not_null` |
 
 ## Data tables
 
@@ -125,7 +131,9 @@ yet built as of this spec.
   request (a real, if rare, data anomaly on a live replica; the AC checking `period_end >=
   period_start` is `warn`-severity data quality, not a hard invariant this model enforces).
   Rows whose Tamanu status is `deleted` or `entered_in_error` are excluded upstream, in
-  `clinical__procedure_occurrence`'s own BL-002, not re-filtered here (BL-010).
+  `clinical__procedure_occurrence`'s own BL-002, not re-filtered here (BL-010), and so are
+  requests with a `deleted_at`, which `bases/imaging_requests` drops. A cancelled request's
+  `period_end` is its cancellation (BL-017).
 
 - **BL-003 (the setting the request was raised in):** `encounter_type` is the
   `clinical__visit_detail` segment active at the request's own timestamp, reached through
@@ -226,6 +234,29 @@ yet built as of this spec.
   surfaces, rather than a negative duration. A measure: a consumer sums it and divides by the
   count of rows where it is not NULL, never averaging per-group averages (MAUI-7122).
 
+- **BL-017 (cancellation time):** a cancelled request's `period_end` is the `logged_at` of
+  its earliest `imaging_requests_change_logs` entry whose `record_data ->> 'status'` is
+  `'cancelled'` -- when the change happened, on the server it happened on. Tamanu stores no
+  cancellation date, and the request's own `created_at`/`updated_at` are per-server, so on
+  central they record when the row arrived by sync, not the event. No fallback: a cancelled
+  request the change log holds no cancelled entry for has a NULL `period_end`. Only a request
+  whose current status is `cancelled` takes a cancellation time, so a request cancelled and
+  later reopened is timed by its current status alone. `period_end` is emitted as recorded,
+  so a cancellation logged before `period_start` is surfaced by the
+  `period_end_at_or_after_start` warning rather than repaired (MAUI-7145).
+
+- **BL-018 (areas as an array):** `imaging_areas` carries the same areas as `imaging_area`
+  (BL-007) as a `text[]`, one element per area: the structured area names in alphabetical
+  order, else each current area note in the order recorded, else `{'Not recorded'}`.
+  `array_to_string(imaging_areas, ', ')` equals `imaging_area`. `imaging_area` is unchanged,
+  since data tables filter it whole (`imaging_area = ANY(...)`); a consumer that counts per
+  area unnests `imaging_areas` instead. Not a registry disaggregation (MAUI-7145).
+
+- **BL-019 (request id):** `imaging_request_id` is the request's id -- the same value as
+  `subject_id` -- so a consumer that splits a request into several rows (one per element of
+  `imaging_areas`) can still count requests with a distinct count. A key, not a grouping
+  dimension (MAUI-7145).
+
 ## Acceptance criteria
 
 | ID | Criterion | Implements | Test type |
@@ -249,7 +280,10 @@ yet built as of this spec.
 | AC | `cancellation_reason` is `not_null` | BL-013 | `not_null` |
 | AC | `priority` is `not_null` | BL-014 | `not_null` |
 | AC | `location_group_name` is `not_null` | BL-015 | `not_null` |
-| AC | `period_end` is populated only where `is_completed` | BL-002 | `dbt_utils.expression_is_true` |
+| AC | `period_end` is populated only where `is_completed` or `request_status = 'cancelled'` | BL-002, BL-017 | `dbt_utils.expression_is_true` (`ac_metric__imaging_request_period_end_only_when_closed`) |
+| AC | `imaging_areas` is `not_null` | BL-018 | `not_null` |
+| AC | `imaging_request_id` is `not_null` | BL-019 | `not_null` |
+| AC | A cancelled request closes at its earliest cancelled change-log entry; one with none stays open; deleted and entered-in-error requests are excluded; `imaging_areas` matches `imaging_area` | BL-002, BL-017, BL-018 | unit test (`test_metric__imaging_request_closure_and_areas`) |
 
 Test names are unnumbered (`ac_metric__imaging_request_<column>_<check>`), matching
 `metric__procedure.yml`'s convention.
@@ -278,6 +312,7 @@ Regenerate `macros/metric_definitions.sql` with
 | `clinical__visit_detail` | `clinical/` | `encounter_type`, facility and department: the resolved segment's own type, `care_site_id` and `department_id` (BL-003, BL-005, BL-011) |
 | `imaging_requests` | `bases/` | Status, priority and cancellation reason, by id (BL-013, BL-014) |
 | `imaging_results` | `bases/` | Completion timestamp, `min(datetime)` per request (BL-002) |
+| `imaging_requests_change_logs` | `bases/` | Cancellation time, the earliest cancelled entry's `logged_at` (BL-017) |
 | `imaging_request_areas` | `bases/` | Structured body-area links (BL-007) |
 | `reference_data` | `bases/` | Area names for `imaging_request_areas.area_id` (BL-007) |
 | `notes` | `bases/` | Legacy free-text area fallback (BL-007) |
@@ -305,9 +340,15 @@ Regenerate `macros/metric_definitions.sql` with
 4. **Filter `encounter_type` itself, if a single setting is wanted.** This metric does not
    pre-scope to any setting -- a consumer wanting outpatient clinic imaging requests
    filters `encounter_type = 'clinic'`, and inpatient `'admission'`.
-5. **Average turnaround over the completed requests only.** Sum `turnaround__minutes` and
+5. **Count per area by unnesting `imaging_areas`, and count requests distinctly.** Once a
+   request is split into one row per area, sum `value_numeric` counts areas, not requests;
+   `count(distinct imaging_request_id)` counts requests. A filter on a single whole value
+   keeps using `imaging_area`.
+6. **Pick the date to count on.** `period_start` counts requests raised; `period_end`, scoped
+   by `request_status`, counts requests completed or cancelled on the day each happened.
+7. **Average turnaround over the completed requests only.** Sum `turnaround__minutes` and
    divide by the count of rows where it is not NULL.
-6. **Band `age_years` and/or group `imaging_type` itself**, if wanted -- neither is emitted
+8. **Band `age_years` and/or group `imaging_type` itself**, if wanted -- neither is emitted
    here.
 
 ## Related
@@ -335,3 +376,4 @@ Regenerate `macros/metric_definitions.sql` with
 | 2026-09-28 | @gagank16 | Single imaging-request metric: the OPD and IPD scoped metrics retired behind an `encounter_type` filter, `department` added |
 | 2026-11-13 | @hrazasalman | `request_status`, `cancellation_reason`, `priority` and `location_group_name` added for Nauru's Radiology dashboard (BL-013, BL-014, BL-015), resolving OQ-002 (MAUI-7122) |
 | 2026-11-13 | @hrazasalman | `turnaround__minutes` added, request to completion (BL-016) (MAUI-7122) |
+| 2026-11-30 | @hrazasalman | `period_end` is the request closing, completed or cancelled, with the cancellation timed from the change log (BL-017); `imaging_areas` and `imaging_request_id` added (BL-018, BL-019) (MAUI-7145) |
