@@ -54,6 +54,11 @@ diagnoses as (
             cco.condition_source_name, cco.condition_source_value, 'Not recorded'
         ) as diagnosis,
         coalesce(cco.condition_status_source_value, 'Not recorded') as diagnosis_certainty,
+        -- BL-011: the diagnosis's reference-data id, the key a deployment's own grouping of
+        -- diagnoses (such as surveillance syndromes) is mapped on
+        cco.diagnosis_id,
+        -- BL-012: the patient's home village, for a card filtered by area of residence
+        pr.location_id as patient_location_id,
         -- age in whole years at the diagnosis; the NULL rule lives in the macro
         {{ age_years('cco.condition_start_date', 'pr') }} as age_years
     from condition_occurrence cco
@@ -101,6 +106,8 @@ select
     diagnosis_code,
     diagnosis,
     diagnosis_certainty,
+    diagnosis_id,
+    patient_location_id,
     is_primary,
     -- BL-006: 'Not recorded' where the diagnosis has no code, as diagnosis_code reads
     case

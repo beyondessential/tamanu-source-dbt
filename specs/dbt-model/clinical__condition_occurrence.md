@@ -75,6 +75,7 @@ second (BL-007).
 | `visit_occurrence_id` | uuid | `encounter_diagnoses.encounter_id`. FK to `clinical__visit_occurrence.visit_occurrence_id`. NULL on the registry branch, which has no encounter (BL-008) |
 | `condition_source_value` | text | The diagnosis `reference_data.code` (ICD-10), via `diagnosis_id` / `program_registry_conditions.code`. The Tamanu local code (D1) |
 | `condition_source_name` | text | The diagnosis `reference_data.name` / `program_registry_conditions.name`, denormalised for readability |
+| `diagnosis_id` | text | `encounter_diagnoses.diagnosis_id`, the diagnosis's reference-data id; NULL on a registry condition (BL-012) |
 
 `condition_concept_id` / `condition_source_concept_id` (OMOP standard SNOMED) are **not**
 emitted — see BL-003. `condition_status_concept_id` and `condition_type_concept_id` are
@@ -127,6 +128,10 @@ likewise deferred (BL-005, BL-006): only the source values are populated for now
   `is_primary` is NULL: a registry condition is not ranked against the others on the enrolment.
 - **BL-011:** A condition with a deletion datetime is excluded (the source `deletion_date`,
   which `bases/patient_program_registration_conditions` exposes as `deleted_datetime`).
+- **BL-012:** `diagnosis_id` is the diagnosis's Tamanu reference-data id, carried through
+  unchanged. A code can repeat across code systems, but an id names one reference-data row,
+  so a consumer that maps diagnoses to its own grouping keys the mapping on the id. It is
+  NULL on a program-registry condition, which is not an encounter diagnosis.
 
 ## Acceptance criteria
 
