@@ -68,7 +68,10 @@ encounter_branch as (
 
         -- BL-003: diagnosis ICD-10 code and name, concept_id deferred to vocab__
         rd.code as condition_source_value,
-        rd.name as condition_source_name
+        rd.name as condition_source_name,
+
+        -- BL-012: the diagnosis's own reference-data id, for a consumer keying a mapping on it
+        ed.diagnosis_id
 
     from encounter_diagnoses ed
     join encounters e on e.id = ed.encounter_id
@@ -103,7 +106,10 @@ registry_branch as (
         null::varchar as visit_occurrence_id,
 
         prc.code as condition_source_value,
-        prc.name as condition_source_name
+        prc.name as condition_source_name,
+
+        -- BL-012: a registry condition is not an encounter diagnosis, so it has no diagnosis id
+        null::varchar as diagnosis_id
 
     from registration_conditions rc
     join enrolments r on r.enrolment_id = rc.patient_program_registration_id
@@ -127,7 +133,8 @@ select
     provider_id,
     visit_occurrence_id,
     condition_source_value,
-    condition_source_name
+    condition_source_name,
+    diagnosis_id
 from encounter_branch
 
 union all
@@ -145,5 +152,6 @@ select
     provider_id,
     visit_occurrence_id,
     condition_source_value,
-    condition_source_name
+    condition_source_name,
+    diagnosis_id
 from registry_branch
