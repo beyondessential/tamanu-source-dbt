@@ -1,0 +1,196 @@
+# dbt Model Spec: `ds__ehr_use_monthly`
+
+## Purpose
+
+One table of monthly counts of EHR use for the BES IO 1.1 and IO 1.3 Tupaia visuals: patients,
+clinical encounters, clinical events by type, referrals, users, and patients with more than one
+encounter or facility. It stacks the existing metrics and the new per-measure metrics into
+one shape, so each deployment exposes a single data table. It replaces data-staging
+`bes__phr_mel_1_1` and `bes__phr_mel_1_3`; IO 1.3 is this table filtered to women.
+
+**Who consumes it?** The BES IO 1.1 and IO 1.3 matrices, and the Tamanu MEL Report Export
+dashboard items, through a Tupaia data table per deployment [TBD: OQ-002].
+
+## Identity
+
+| Field | Value |
+|---|---|
+| **Name** | `ds__ehr_use_monthly` [TBD: OQ-001] |
+| **Type** | dbt model |
+| **Layer** | `ds` (consumer-shaped dataset over `metric__`; the first `ds__` model to read `metric__` models) |
+| **Materialisation** | env-aware (BL-009) |
+| **Status** | `draft` |
+| **Owner** | `bes-maui` |
+| **Linear issue** | [MAUI-7255](https://linear.app/bes/issue/MAUI-7255) |
+| **Repo** | `tamanu-source-dbt` |
+| **Created** | 2026-11-30 |
+| **Last updated** | 2026-11-30 |
+
+## Grain
+
+**One row per:** `measure` × month × `facility_id` × `sex`, for every month from the first month
+that combination has an event up to the current month. `facility_id` and `sex` may be NULL and
+still form their own combination.
+
+## Inputs
+
+| Reference | Measures it feeds |
+|---|---|
+| `metric__patient_registration` | patients |
+| `metric__encounter` | clinical encounters |
+| `metric__note` | notes |
+| `metric__procedure` | procedures |
+| `metric__lab_order` | lab requests received and resulted |
+| `metric__imaging_request` | imaging requests received and resulted |
+| `metric__prescription` | medications documented |
+| `metric__immunisation_dose`, `metric__immunisation_refusal` | vaccinations recorded |
+| `metric__birth` | births registered |
+| `metric__survey_response` | forms, referral forms, vitals |
+| `metric__death` | deaths recorded |
+| `metric__encounter_diagnosis` | diagnoses recorded |
+| `metric__patient_letter` | patient letters |
+| `metric__program_registry_enrolment` | patients added to a program registry |
+| `metric__program_registry_status_change` | registry status changes |
+| `metric__referral` | referrals and referrals completed |
+| `metric__user_account` | users |
+| `metric__patient_repeat_encounter` | patients with more than one clinical encounter |
+| `metric__patient_multi_facility_encounter` | patients seen at more than one facility |
+
+Each source is read through `period_start`, `facility_id`, `sex` and `value_numeric`, plus the
+columns its BL-002 rule names (`metric_id`, `encounter_type`, `survey_type`, `is_completed`,
+`period_end`, `lab_request_id`).
+
+## Output schema
+
+| Column | Type | Description | Tests |
+|---|---|---|---|
+| `measure` | text | Measure code (BL-002) | `not_null`, `accepted_values` |
+| `measure_group` | text | The group BL-002 assigns: `clinical_event` for the event types, `referrals` for both referral measures, otherwise the measure itself | `not_null` |
+| `measure_label` | text | Display label (BL-002) | `not_null` |
+| `period_start` | date | First day of the month | `not_null` |
+| `period_granularity` | text | Constant `'month'` | |
+| `facility_id` | varchar(255) | Facility, as the source metric attributes it. NULL means the event has no facility (BL-006), never a roll-up | |
+| `sex` | text | Lower-cased sex; `'not recorded'` when absent; NULL for `users` (BL-007) | `not_null` except `users` |
+| `value_numeric` | numeric | Count in the month | `not_null`, `>= 0` |
+| `cumulative_value` | numeric | Count up to and including the month, across all history (BL-005) | `not_null` |
+
+## Business logic
+
+- **BL-001:** Every measure comes from its own `metric__` model; this model applies only the
+  filters and date choices below and recomputes no event logic.
+- **BL-002 (measures):**
+
+  | `measure` | `measure_group` | Source and rule |
+  |---|---|---|
+  | `patients` | `patients` | `metric__patient_registration` |
+  | `clinical_encounters` | `clinical_encounters` | `metric__encounter` where `encounter_type` is `admission`, `clinic`, `emergency`, `observation` or `triage` |
+  | `notes` | `clinical_event` | `metric__note` |
+  | `procedures` | `clinical_event` | `metric__procedure` |
+  | `lab_requests_received` | `clinical_event` | `metric__lab_order`, distinct `lab_request_id`, dated by `period_start` |
+  | `lab_requests_resulted` | `clinical_event` | `metric__lab_order` where `is_completed`, distinct `lab_request_id`, dated by `period_end` (BL-004) |
+  | `imaging_requests_received` | `clinical_event` | `metric__imaging_request`, dated by `period_start` |
+  | `imaging_requests_resulted` | `clinical_event` | `metric__imaging_request` where `is_completed`, dated by `period_end` (BL-004) |
+  | `medications` | `clinical_event` | `metric__prescription` |
+  | `vaccinations` | `clinical_event` | `metric__immunisation_dose` + `metric__immunisation_refusal` |
+  | `births` | `clinical_event` | `metric__birth` where `metric_id = 'birth'` (the model also emits subsets of births) |
+  | `forms` | `clinical_event` | `metric__survey_response` where `survey_type` is `programs` or `obsolete` |
+  | `referral_forms` | `clinical_event` | `metric__survey_response` where `survey_type` is `referral` [TBD: see MAUI-7255] |
+  | `vitals` | `clinical_event` | `metric__survey_response` where `survey_type` is `vitals` |
+  | `deaths` | `clinical_event` | `metric__death` |
+  | `diagnoses` | `clinical_event` | `metric__encounter_diagnosis` |
+  | `patient_letters` | `clinical_event` | `metric__patient_letter` |
+  | `registry_enrolments` | `clinical_event` | `metric__program_registry_enrolment`, dated by `period_start` |
+  | `registry_status_changes` | `clinical_event` | `metric__program_registry_status_change` |
+  | `referrals` | `referrals` | `metric__referral` |
+  | `referrals_completed` | `referrals` | `metric__referral` where `is_completed` |
+  | `users` | `users` | `metric__user_account` |
+  | `patients_repeat_encounter` | `patients_repeat_encounter` | `metric__patient_repeat_encounter` |
+  | `patients_multi_facility` | `patients_multi_facility` | `metric__patient_multi_facility_encounter` |
+
+- **BL-003 (counting):** `value_numeric` is the sum of the source rows' `value_numeric` in the
+  month, except the two lab measures, which count distinct `lab_request_id` so a request with
+  several order lines counts once. A request's lines share its `period_start` and `period_end`,
+  so they fall in the same month.
+- **BL-004 (resulted with no closing time):** a resulted lab or imaging request whose
+  `period_end` is NULL (published or completed with no recorded time) is dated by its
+  `period_start`.
+- **BL-005 (cumulative):** `cumulative_value` is the running total of `value_numeric` for the
+  same `measure`, `facility_id` and `sex`, over all history, matching NULL to NULL; a month with
+  no events carries the previous total.
+- **BL-006 (facility):** `facility_id` is taken from the source metric unchanged. It is NULL
+  for patients, users, home births, deaths with no facility, letters with no encounter, and
+  registrations followed at a village.
+- **BL-007 (sex):** `sex` is lower-cased so `'female'` selects women whatever the deployment's
+  casing; NULL becomes `'not recorded'` so a Tupaia array filter keeps the row. `users` has no
+  sex and stays NULL.
+- **BL-008 (months):** months run in deployment-local time and end at the current month.
+- **BL-009 (materialisation and classification):** materialised as a `table` on `analytics*`
+  targets and a `view` otherwise, set in the model's own config because `datasets` default to
+  `view`. Classified `internal`: rows are counts by month, facility and sex with no subject id,
+  so the `restricted` sources it reads (`metric__birth`, `metric__immunisation_dose`) identify
+  no one through it.
+- **BL-010 (sensitive facilities):** each measure covers the facilities its source metric
+  covers; this model adds no partition filter [TBD: see MAUI-7255].
+
+## Acceptance criteria
+
+| ID | Criterion | Implements | Test type |
+|---|---|---|---|
+| AC-001 | `measure`, `period_start`, `facility_id`, `sex` is unique | Grain | `dbt_utils.unique_combination_of_columns` (error) |
+| AC-002 | `measure` is one of the BL-002 values | BL-002 | `accepted_values` |
+| AC-003 | `cumulative_value` never decreases month to month for a combination | BL-005 | singular model invariant |
+| AC-004 | Summed `value_numeric` per measure equals the source metric's count under the BL-002 rule | BL-001, BL-002, BL-003 | singular logical integrity |
+| AC-005 | A lab request with several lines counts once | BL-003 | unit test |
+| AC-006 | A resulted request with no `period_end` lands in its request month | BL-004 | unit test |
+| AC-007 | A gap month carries the previous cumulative total, including for a NULL `facility_id` combination | BL-005, BL-006 | unit test |
+| AC-008 | On each deployment's replica, monthly totals reconcile with `bes__phr_mel_1_1` for overlapping months, every class of mismatch explained by a listed difference | All | manual reconciliation, results on the Linear card |
+
+## Differences from `bes__phr_mel_1_1`
+
+The old model reported country totals, so facility attribution changed its numbers only through
+rows it dropped when a location did not resolve. Both models read the same bases, so deleted
+records and the test patient are excluded in both.
+
+| Measure | Old rule | New rule |
+|---|---|---|
+| Rows dropped | Events whose location did not resolve, or whose patient was missing | Events whose encounter has no segment (event metrics) |
+| Clinical encounters | Any of the five types at any point in the encounter's history | The encounter's current type |
+| Continuity measures | Same history-based encounter type rule | The encounter's current type |
+| Procedures | Dropped when the procedure had no location | Counted, facility from the segment |
+| Lab requests received | Every request, including deleted and entered-in-error | Excludes deleted and entered-in-error, and requests with no test or panel |
+| Lab requests resulted | Dated by the latest log entry for the current status | Dated by the publish time (BL-004 fallback) |
+| Imaging requests received | Every request, including deleted and entered-in-error; dropped when outside every encounter segment | Excludes deleted and entered-in-error; clamped to the first segment |
+| Imaging requests resulted | Dated by the first result, else the request time | Dated by the first result, else the request time (BL-004) |
+| Vaccinations | Given, not given and unknown | Given and not given |
+| Births | Dated by date of birth; no date, no row | Dated by date of birth, else registration date |
+| Patient letters | Dropped when the document had no encounter | Counted, with no facility |
+| Registry enrolments | Every registration | Excludes registrations recorded in error |
+| Registry status changes | Dated in the database session's timezone | Dated in deployment-local time |
+| Users | Every user, including the system user | The system user excluded |
+| Sensitive facilities | Counted | Counted only where the source metric covers them: births, deaths, vaccinations, patients and users; `metric__program_registry_enrolment` is partitioned and the other metrics read the standard partition (`sensitive-facility-partition.md` BL-020 to BL-022) |
+| Breakdown | Country totals; women only in a separate model | Facility and sex on every row |
+
+## Lineage
+
+```
+existing metric__ models ─┐
+new per-measure metric__ ─┴─► ds__ehr_use_monthly ─► Tupaia data table ─► BES IO 1.1, IO 1.3, MEL Report Export
+```
+
+## Out of scope
+
+Tupaia visual changes, the data table or copy-job change in data-lake, and deployments not on the
+analytics pipeline. Each has its own change linked from the Linear card.
+
+## Open questions
+
+| ID | Question | Owner | Due |
+|---|---|---|---|
+| OQ-001 | Is `ds__ehr_use_monthly` the right name? | bes-maui | 2026-12-07 |
+| OQ-002 | Does Tupaia read this through one data table per deployment (D9), from which schema, or does the BES copy job keep copying it into the BES warehouse? | bes-maui | 2026-12-07 |
+
+## Change log
+
+| Date | Author | Change |
+|---|---|---|
+| 2026-11-30 | bes-maui | Initial draft |
