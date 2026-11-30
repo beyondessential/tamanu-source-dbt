@@ -62,6 +62,7 @@ preserved.
 | `visit_occurrence_id` | uuid | `encounter_diagnoses.encounter_id`. FK to `clinical__visit_occurrence.visit_occurrence_id` |
 | `condition_source_value` | text | The diagnosis `reference_data.code` (ICD-10), via `diagnosis_id`. The Tamanu local code (D1) |
 | `condition_source_name` | text | The diagnosis `reference_data.name`, denormalised for readability |
+| `diagnosis_id` | text | `encounter_diagnoses.diagnosis_id`, the diagnosis's reference-data id (BL-007) |
 
 `condition_concept_id` / `condition_source_concept_id` (OMOP standard SNOMED) are **not**
 emitted — see BL-003. `condition_status_concept_id` and `condition_type_concept_id` are
@@ -96,6 +97,9 @@ likewise deferred (BL-005, BL-006): only the source values are populated for now
   recording provenance. `condition_type_concept_id` is deferred pending a verified
   condition-type concept. The constant is also the discriminator for the future union with
   program-registry conditions (OQ-1), which will carry a distinct type value.
+- **BL-007:** `diagnosis_id` is the diagnosis's Tamanu reference-data id, carried through
+  unchanged. A code can repeat across code systems, but an id names one reference-data row,
+  so a consumer that maps diagnoses to its own grouping keys the mapping on the id.
 
 ## Acceptance criteria
 

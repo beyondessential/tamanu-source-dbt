@@ -41,6 +41,8 @@ metrics:
   - diagnosis_code
   - diagnosis
   - diagnosis_certainty
+  - diagnosis_id
+  - patient_location_id
   - is_primary
   variant_of: null
   owner: bes-maui
