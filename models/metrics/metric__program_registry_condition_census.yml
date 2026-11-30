@@ -1,0 +1,149 @@
+# See specs/dbt-model/metric__program_registry_condition_census.md for the BL clauses this module implements.
+version: 2
+
+models:
+  - name: metric__program_registry_condition_census
+    description: "{{ doc('metric__program_registry_condition_census') }}"
+    config:
+      tags:
+        - clinical
+      # BL-009: no data_table_* meta -- configured in tupaia-data-product.
+      meta:
+        owner: bes-maui
+        domain: clinical
+        # BL-009: a registry condition on an identifiable enrolment is a diagnosis.
+        pii: true
+        classification: restricted
+    data_tests:
+      # AC-001 (BL-001): one row per condition record per month
+      - dbt_utils.unique_combination_of_columns:
+          name: ac_001_metric__program_registry_condition_census_grain
+          arguments:
+            combination_of_columns:
+              - metric_id
+              - subject_id
+              - period_start
+          config:
+            severity: error
+      # AC-002 (BL-002): the period is one calendar month. Membership of the census is by
+      # construction -- the population is read from metric__program_registry_census itself.
+      - dbt_utils.expression_is_true:
+          name: ac_002_metric__program_registry_condition_census_period_is_one_month
+          arguments:
+            expression: "period_end = (period_start + interval '1 month' - interval '1 day')::date"
+    columns:
+      - name: metric_id
+        data_type: text
+        description: "{{ doc('program_registry__metric_id') }}"
+        data_tests:
+          - not_null:
+              name: ac_003_metric__program_registry_condition_census_metric_id_not_null
+          - accepted_values:
+              name: ac_003_metric__program_registry_condition_census_metric_id_values
+              arguments:
+                values:
+                  - program_registry_condition_census
+          - relationships:
+              name: ac_004_metric__program_registry_condition_census_metric_id_registered
+              arguments:
+                to: ref('metric_definitions')
+                field: metric_id
+              config:
+                severity: error
+      - name: variant_id
+        data_type: text
+        description: "{{ doc('program_registry__variant_id') }}"
+      - name: subject_id
+        data_type: character varying(255)
+        description: "{{ doc('metric__program_registry_condition_census__subject_id') }}"
+        data_tests:
+          - not_null:
+              name: ac_005_metric__program_registry_condition_census_subject_id_not_null
+      - name: period_start
+        data_type: date
+        description: "{{ doc('metric__program_registry_census__period_start') }}"
+        data_tests:
+          - not_null:
+              name: ac_006_metric__program_registry_condition_census_period_start_not_null
+      - name: period_end
+        data_type: date
+        description: "{{ doc('metric__program_registry_census__period_end') }}"
+      - name: period_granularity
+        data_type: text
+        description: "{{ doc('program_registry__period_granularity') }}"
+        data_tests:
+          - accepted_values:
+              name: ac_007_metric__program_registry_condition_census_period_granularity_is_month
+              arguments:
+                values: ['month']
+      - name: value_numeric
+        data_type: numeric
+        description: "Always 1: one condition held at the month end."
+        data_tests:
+          - accepted_values:
+              name: ac_008_metric__program_registry_condition_census_value_numeric_is_one
+              arguments:
+                values: [1]
+                quote: false
+      - name: value_boolean
+        data_type: boolean
+        description: "{{ doc('program_registry__value_boolean') }}"
+      - name: episode_id
+        data_type: character varying(255)
+        description: "{{ doc('metric__program_registry_condition_census__episode_id') }}"
+        data_tests:
+          - not_null:
+              name: ac_009_metric__program_registry_condition_census_episode_id_not_null
+      - name: registry_code
+        data_type: character varying(255)
+        description: "{{ doc('metric__program_registry_enrolment__registry_code') }}"
+        data_tests:
+          - not_null:
+              name: ac_010_metric__program_registry_condition_census_registry_code_not_null
+      - name: registry_name
+        data_type: character varying(255)
+        description: "{{ doc('metric__program_registry_enrolment__registry_name') }}"
+      - name: condition_code
+        data_type: character varying(255)
+        description: "{{ doc('metric__program_registry_condition_census__condition_code') }}"
+        data_tests:
+          - not_null:
+              name: ac_011_metric__program_registry_condition_census_condition_code_not_null
+      - name: condition
+        data_type: character varying(255)
+        description: "{{ doc('metric__program_registry_condition_census__condition') }}"
+      - name: condition_category_code
+        data_type: character varying(255)
+        description: "{{ doc('metric__program_registry_condition_census__condition_category_code') }}"
+        data_tests:
+          # AC-012 (BL-007): a condition no longer held never appears
+          - not_accepted_values:
+              name: ac_012_metric__program_registry_condition_census_excluded_categories
+              arguments:
+                values: ['disproven', 'resolved', 'recordedInError']
+      - name: condition_category
+        data_type: character varying(255)
+        description: "Name of the condition's category as at the month end."
+      - name: category_basis
+        data_type: text
+        description: "{{ doc('metric__program_registry_condition_census__category_basis') }}"
+        data_tests:
+          - accepted_values:
+              name: ac_013_metric__program_registry_condition_census_category_basis_values
+              arguments:
+                values: ['change log', 'carried back', 'current state']
+      - name: currently_at_type
+        data_type: text
+        description: "{{ doc('metric__program_registry_enrolment__currently_at_type') }}"
+      - name: currently_at_id
+        data_type: character varying(255)
+        description: "{{ doc('metric__program_registry_enrolment__currently_at_id') }}"
+      - name: facility_id
+        data_type: character varying(255)
+        description: "{{ doc('generic__facility_id') }} that registered the patient."
+      - name: sex
+        data_type: character varying(255)
+        description: "{{ doc('patients__sex') }}"
+      - name: age_years
+        data_type: integer
+        description: "{{ doc('program_registry__age_years') }} at the month end."
