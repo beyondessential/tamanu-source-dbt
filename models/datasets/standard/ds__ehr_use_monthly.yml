@@ -1,0 +1,119 @@
+version: 2
+
+models:
+  - name: ds__ehr_use_monthly
+    description: >-
+      Monthly counts of EHR use for the BES MEL indicators: patients, clinical encounters,
+      clinical events by type, referrals, users, and patients with more than one encounter or
+      facility. One row per measure, month, facility and sex, with the month's count and the
+      running total over all history. IO 1.3 is this table filtered to women.
+    config:
+      tags:
+        - datasets
+      meta:
+        owner: bes-maui
+        domain: clinical
+        # Counts by month, facility and sex with no subject id, so the restricted metrics it reads
+        # (metric__birth, metric__immunisation_dose) identify no one through it.
+        pii: false
+        classification: internal
+    data_tests:
+      # AC-001: one row per measure, month, facility and sex. A duplicate would double-count in
+      # any consumer that sums value_numeric.
+      - dbt_utils.unique_combination_of_columns:
+          name: ac_001_ds__ehr_use_monthly_grain
+          arguments:
+            combination_of_columns:
+              - measure
+              - period_start
+              - facility_id
+              - sex
+          config:
+            severity: error
+    columns:
+      - name: measure
+        data_type: text
+        description: The measure counted, as a code.
+        data_tests:
+          - not_null:
+              name: ac_002_ds__ehr_use_monthly_measure_not_null
+          - accepted_values:
+              name: ac_002_ds__ehr_use_monthly_measure_values
+              arguments:
+                values:
+                  - patients
+                  - clinical_encounters
+                  - notes
+                  - procedures
+                  - lab_requests_received
+                  - lab_requests_resulted
+                  - imaging_requests_received
+                  - imaging_requests_resulted
+                  - medications
+                  - vaccinations
+                  - births
+                  - forms
+                  - referral_forms
+                  - vitals
+                  - deaths
+                  - diagnoses
+                  - patient_letters
+                  - registry_enrolments
+                  - registry_status_changes
+                  - referrals
+                  - referrals_completed
+                  - users
+                  - patients_repeat_encounter
+                  - patients_multi_facility
+      - name: measure_group
+        data_type: text
+        description: >-
+          clinical_event for the clinical event types, referrals for both referral measures,
+          otherwise the measure itself. Sum value_numeric over clinical_event for total clinical
+          events.
+        data_tests:
+          - not_null:
+              name: ac_002_ds__ehr_use_monthly_measure_group_not_null
+      - name: measure_label
+        data_type: text
+        description: The measure's display label.
+        data_tests:
+          - not_null:
+              name: ac_002_ds__ehr_use_monthly_measure_label_not_null
+      - name: period_start
+        data_type: date
+        description: The first day of the month.
+        data_tests:
+          - not_null:
+              name: ac_001_ds__ehr_use_monthly_period_start_not_null
+      - name: period_granularity
+        data_type: text
+        description: Constant 'month'.
+      - name: facility_id
+        data_type: character varying(255)
+        description: >-
+          The facility, as the source metric attributes it. NULL means the event has no facility
+          (patients, users, home births, deaths with no facility, letters with no encounter,
+          registrations followed at a village), never a roll-up.
+      - name: sex
+        data_type: text
+        description: >-
+          The patient's sex, lower-cased; 'not recorded' when absent. NULL for users, who have no
+          recorded sex.
+        data_tests:
+          - not_null:
+              name: ac_002_ds__ehr_use_monthly_sex_not_null
+              config:
+                where: "measure <> 'users'"
+      - name: value_numeric
+        data_type: numeric
+        description: The count in the month.
+        data_tests:
+          - not_null:
+              name: ac_002_ds__ehr_use_monthly_value_numeric_not_null
+      - name: cumulative_value
+        data_type: numeric
+        description: The count up to and including the month, over all history.
+        data_tests:
+          - not_null:
+              name: ac_003_ds__ehr_use_monthly_cumulative_value_not_null

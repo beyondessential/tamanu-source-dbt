@@ -15,7 +15,7 @@ Registered as `patient_multi_facility_encounter` in `documentations/metrics/ehr_
 | **Type** | dbt model |
 | **Layer** | `metric__` |
 | **Materialisation** | env-aware: `table` on `analytics*`, `view` otherwise |
-| **Status** | `draft` |
+| **Status** | `implemented` |
 | **Owner** | `bes-maui` |
 | **Linear issue** | [MAUI-7255](https://linear.app/bes/issue/MAUI-7255) |
 | **Repo** | `tamanu-source-dbt` |

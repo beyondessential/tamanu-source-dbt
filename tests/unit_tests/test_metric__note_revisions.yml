@@ -1,0 +1,47 @@
+unit_tests:
+  - name: ac_003_metric__note_revisions
+    model: metric__note
+    description: >
+      BL-001 -- BL-003. n1 was edited twice (n1b, n1c point at n1), so the chain counts once, as
+      n1, dated by its current revision n1c (2026-03-03). n2 is a single note. n3 is on a record
+      other than an encounter and is excluded. n4's encounter e9 has no segment, so it is excluded.
+      n2 is written before e2's first segment starts, so it clamps to that segment (facB).
+    given:
+      - input: ref('notes')
+        format: sql
+        rows: |
+          select 'n1' as id, null::text as updated_note_id, 'Encounter' as record_type, 'e1' as record_id, '2026-03-01 09:00:00'::timestamp as datetime, '2026-03-01 09:00:00'::timestamp as created_datetime
+          union all
+          select 'n1b', 'n1', 'Encounter', 'e1', '2026-03-02 09:00:00'::timestamp, '2026-03-02 09:00:00'::timestamp
+          union all
+          select 'n1c', 'n1', 'Encounter', 'e1', '2026-03-03 09:00:00'::timestamp, '2026-03-03 09:00:00'::timestamp
+          union all
+          select 'n2', null::text, 'Encounter', 'e2', '2026-03-04 07:00:00'::timestamp, '2026-03-04 07:00:00'::timestamp
+          union all
+          select 'n3', null::text, 'Patient', 'p1', '2026-03-05 09:00:00'::timestamp, '2026-03-05 09:00:00'::timestamp
+          union all
+          select 'n4', null::text, 'Encounter', 'e9', '2026-03-06 09:00:00'::timestamp, '2026-03-06 09:00:00'::timestamp
+      - input: ref('clinical__visit_detail')
+        format: sql
+        rows: |
+          select 'vd1' as visit_detail_id, 'e1' as visit_occurrence_id, 'p1' as person_id, '2026-03-01 08:00:00'::timestamp as visit_detail_start_datetime, 'locA' as care_site_id
+          union all
+          select 'vd2', 'e2', 'p2', '2026-03-04 08:00:00'::timestamp, 'locB'
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'p1' as person_id, 'Female' as gender_source_value
+          union all
+          select 'p2', 'Male'
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'locA' as id, 'facA' as facility_id
+          union all
+          select 'locB', 'facB'
+    expect:
+      format: sql
+      rows: |
+        select 'note' as metric_id, null::text as variant_id, 'n1' as subject_id, '2026-03-03'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'facA' as facility_id, 'Female' as sex
+        union all
+        select 'note', null::text, 'n2', '2026-03-04'::date, null::date, 'day', 1::numeric, null::boolean, 'facB', 'Male'

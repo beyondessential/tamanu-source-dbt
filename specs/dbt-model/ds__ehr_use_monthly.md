@@ -19,7 +19,7 @@ dashboard items, through a Tupaia data table per deployment [TBD: OQ-002].
 | **Type** | dbt model |
 | **Layer** | `ds` (consumer-shaped dataset over `metric__`; the first `ds__` model to read `metric__` models) |
 | **Materialisation** | env-aware (BL-009) |
-| **Status** | `draft` |
+| **Status** | `implemented` |
 | **Owner** | `bes-maui` |
 | **Linear issue** | [MAUI-7255](https://linear.app/bes/issue/MAUI-7255) |
 | **Repo** | `tamanu-source-dbt` |
@@ -123,7 +123,8 @@ columns its BL-002 rule names (`metric_id`, `encounter_type`, `survey_type`, `is
 - **BL-007 (sex):** `sex` is lower-cased so `'female'` selects women whatever the deployment's
   casing; NULL becomes `'not recorded'` so a Tupaia array filter keeps the row. `users` has no
   sex and stays NULL.
-- **BL-008 (months):** months run in deployment-local time and end at the current month.
+- **BL-008 (months):** months run in deployment-local time and end at the current month, or at
+  the combination's last event month if an event is dated later.
 - **BL-009 (materialisation and classification):** materialised as a `table` on `analytics*`
   targets and a `view` otherwise, set in the model's own config because `datasets` default to
   `view`. Classified `internal`: rows are counts by month, facility and sex with no subject id,
@@ -139,7 +140,7 @@ columns its BL-002 rule names (`metric_id`, `encounter_type`, `survey_type`, `is
 | AC-001 | `measure`, `period_start`, `facility_id`, `sex` is unique | Grain | `dbt_utils.unique_combination_of_columns` (error) |
 | AC-002 | `measure` is one of the BL-002 values | BL-002 | `accepted_values` |
 | AC-003 | `cumulative_value` never decreases month to month for a combination | BL-005 | singular model invariant |
-| AC-004 | Summed `value_numeric` per measure equals the source metric's count under the BL-002 rule | BL-001, BL-002, BL-003 | singular logical integrity |
+| AC-004 | For each measure read one-to-one from a metric, summed `value_numeric` equals the metric's own count | BL-001, BL-002 | singular logical integrity |
 | AC-005 | A lab request with several lines counts once | BL-003 | unit test |
 | AC-006 | A resulted request with no `period_end` lands in its request month | BL-004 | unit test |
 | AC-007 | A gap month carries the previous cumulative total, including for a NULL `facility_id` combination | BL-005, BL-006 | unit test |

@@ -1,0 +1,79 @@
+version: 2
+models:
+  - name: metric__patient_letter
+    description: >-
+      D5 metric view for the patient_letter indicator registered in documentations/metrics/ehr_use.yml.
+      Patient letters and documents attached to a patient or an encounter, one row per document, dated
+      to the day it was created. A document on an encounter takes the facility of the segment active when
+      it was created; one attached to the patient alone has no facility.
+    config:
+      tags:
+        - clinical
+      meta:
+        owner: bes-maui
+        domain: clinical
+        pii: false
+        classification: internal
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          name: ac_002_metric__patient_letter_grain
+          arguments:
+            combination_of_columns:
+              - metric_id
+              - subject_id
+          config:
+            severity: error
+    columns:
+      - name: metric_id
+        data_type: text
+        description: The registered indicator identifier. Always 'patient_letter'.
+        data_tests:
+          - not_null:
+              name: ac_001_metric__patient_letter_metric_id_not_null
+          - accepted_values:
+              name: ac_001_metric__patient_letter_metric_id_values
+              arguments:
+                values:
+                  - patient_letter
+          - relationships:
+              name: ac_001_metric__patient_letter_metric_id_registered
+              arguments:
+                to: ref('metric_definitions')
+                field: metric_id
+              config:
+                severity: error
+      - name: variant_id
+        data_type: text
+        description: NULL -- the standard definition, with no deployment-specific variant.
+      - name: subject_id
+        data_type: character varying(255)
+        description: The Tamanu document metadata id.
+        data_tests:
+          - not_null:
+              name: ac_002_metric__patient_letter_subject_id_not_null
+      - name: period_start
+        data_type: date
+        description: The date the document was created.
+        data_tests:
+          - not_null:
+              name: ac_002_metric__patient_letter_period_start_not_null
+      - name: period_end
+        data_type: date
+        description: NULL -- the event is counted on one day.
+      - name: period_granularity
+        data_type: text
+        description: Constant 'day'.
+      - name: value_numeric
+        data_type: numeric
+        description: Always 1 -- one per row. Sum it to count over any grouping.
+      - name: value_boolean
+        data_type: boolean
+        description: NULL -- unused by this metric.
+      - name: facility_id
+        data_type: character varying(255)
+        description: >-
+          The facility of the encounter segment active when the document was created. NULL for a document
+          attached to the patient alone.
+      - name: sex
+        data_type: character varying(255)
+        description: The patient's sex as recorded, from clinical__person.

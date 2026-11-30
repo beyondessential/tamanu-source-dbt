@@ -1,0 +1,126 @@
+unit_tests:
+  - name: ac_005_ds__ehr_use_monthly_counting_and_cumulative
+    model: ds__ehr_use_monthly
+    description: >
+      BL-003 -- BL-008, with today pinned to 2026-03-15. Lab request L1 has two order lines and
+      counts once as received (January) and once as resulted (February, its publish month). L2 is
+      resulted with no publish time, so it is dated by its request month (BL-004). The patient has
+      no facility and the user has no facility or sex, and both still carry their running total
+      through the gap months to March (BL-005, BL-006). Sex is lower-cased (BL-007). The
+      surveyResponse encounter is not a clinical encounter.
+    overrides:
+      vars:
+        test_current_date: '2026-03-15'
+    given:
+      - input: ref('metric__patient_registration')
+        format: sql
+        rows: |
+          select '2026-01-05'::date as period_start, null::varchar as facility_id, 'Female' as sex, 1::numeric as value_numeric
+      - input: ref('metric__encounter')
+        format: sql
+        rows: |
+          select '2026-03-02'::date as period_start, 'facA' as facility_id, 'Male' as sex, 1::numeric as value_numeric, 'clinic' as encounter_type
+          union all
+          select '2026-03-03'::date, 'facA', 'Male', 1::numeric, 'surveyResponse'
+      - input: ref('metric__lab_order')
+        format: sql
+        rows: |
+          select '2026-01-10 09:00:00'::timestamp as period_start, '2026-02-03 10:00:00'::timestamp as period_end, 'facA' as facility_id, 'Female' as sex, 'L1' as lab_request_id, true as is_completed
+          union all
+          select '2026-01-10 09:00:00'::timestamp, '2026-02-03 10:00:00'::timestamp, 'facA', 'Female', 'L1', true
+          union all
+          select '2026-01-20 09:00:00'::timestamp, null::timestamp, 'facA', 'Female', 'L2', true
+      - input: ref('metric__imaging_request')
+        format: sql
+        rows: |
+          select null::timestamp as period_start, null::timestamp as period_end, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric, true as is_completed where false
+      - input: ref('metric__birth')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric, 'birth' as metric_id where false
+      - input: ref('metric__survey_response')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric, 'programs' as survey_type where false
+      - input: ref('metric__referral')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric, true as is_completed where false
+      - input: ref('metric__user_account')
+        format: sql
+        rows: |
+          select '2026-02-01'::date as period_start, 1::numeric as value_numeric
+      - input: ref('metric__note')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false
+      - input: ref('metric__procedure')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false
+      - input: ref('metric__prescription')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false
+      - input: ref('metric__immunisation_dose')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false
+      - input: ref('metric__immunisation_refusal')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false
+      - input: ref('metric__death')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false
+      - input: ref('metric__encounter_diagnosis')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false
+      - input: ref('metric__patient_letter')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false
+      - input: ref('metric__program_registry_enrolment')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false
+      - input: ref('metric__program_registry_status_change')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false
+      - input: ref('metric__patient_repeat_encounter')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false
+      - input: ref('metric__patient_multi_facility_encounter')
+        format: sql
+        rows: |
+          select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false
+    expect:
+      format: sql
+      rows: |
+        select 'patients' as measure, 'patients' as measure_group, 'Patients registered' as measure_label, '2026-01-01'::date as period_start, 'month' as period_granularity, null::varchar as facility_id, 'female' as sex, 1::numeric as value_numeric, 1::numeric as cumulative_value
+        union all
+        select 'patients', 'patients', 'Patients registered', '2026-02-01'::date, 'month', null::varchar, 'female', 0::numeric, 1::numeric
+        union all
+        select 'patients', 'patients', 'Patients registered', '2026-03-01'::date, 'month', null::varchar, 'female', 0::numeric, 1::numeric
+        union all
+        select 'clinical_encounters', 'clinical_encounters', 'Clinical encounters', '2026-03-01'::date, 'month', 'facA', 'male', 1::numeric, 1::numeric
+        union all
+        select 'lab_requests_received', 'clinical_event', 'Lab requests received', '2026-01-01'::date, 'month', 'facA', 'female', 2::numeric, 2::numeric
+        union all
+        select 'lab_requests_received', 'clinical_event', 'Lab requests received', '2026-02-01'::date, 'month', 'facA', 'female', 0::numeric, 2::numeric
+        union all
+        select 'lab_requests_received', 'clinical_event', 'Lab requests received', '2026-03-01'::date, 'month', 'facA', 'female', 0::numeric, 2::numeric
+        union all
+        select 'lab_requests_resulted', 'clinical_event', 'Lab requests resulted', '2026-01-01'::date, 'month', 'facA', 'female', 1::numeric, 1::numeric
+        union all
+        select 'lab_requests_resulted', 'clinical_event', 'Lab requests resulted', '2026-02-01'::date, 'month', 'facA', 'female', 1::numeric, 2::numeric
+        union all
+        select 'lab_requests_resulted', 'clinical_event', 'Lab requests resulted', '2026-03-01'::date, 'month', 'facA', 'female', 0::numeric, 2::numeric
+        union all
+        select 'users', 'users', 'User accounts', '2026-02-01'::date, 'month', null::varchar, null::text, 1::numeric, 1::numeric
+        union all
+        select 'users', 'users', 'User accounts', '2026-03-01'::date, 'month', null::varchar, null::text, 0::numeric, 1::numeric

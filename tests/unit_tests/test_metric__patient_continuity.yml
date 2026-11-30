@@ -1,0 +1,81 @@
+unit_tests:
+  - name: ac_metric__patient_repeat_encounter_second
+    model: metric__patient_repeat_encounter
+    description: >
+      BL-001, BL-002. p1 has three clinical encounters, so one row on the second (e2). p2 has one
+      clinical encounter and a surveyResponse encounter, so no row. p3's two encounters start at
+      the same time, so the tie breaks on encounter id (e5 before e6) and e6 dates the row.
+    given:
+      - input: ref('clinical__visit_occurrence')
+        format: sql
+        rows: |
+          select 'e1' as visit_occurrence_id, 'p1' as person_id, '2026-01-05 09:00:00'::timestamp as visit_start_datetime, 'locA' as care_site_id, 'clinic' as visit_source_value
+          union all
+          select 'e2', 'p1', '2026-02-05 09:00:00'::timestamp, 'locB', 'admission'
+          union all
+          select 'e3', 'p1', '2026-03-05 09:00:00'::timestamp, 'locA', 'clinic'
+          union all
+          select 'e4', 'p2', '2026-01-10 09:00:00'::timestamp, 'locA', 'clinic'
+          union all
+          select 'e4b', 'p2', '2026-02-10 09:00:00'::timestamp, 'locA', 'surveyResponse'
+          union all
+          select 'e5', 'p3', '2026-01-20 09:00:00'::timestamp, 'locA', 'triage'
+          union all
+          select 'e6', 'p3', '2026-01-20 09:00:00'::timestamp, 'locA', 'emergency'
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'locA' as id, 'facA' as facility_id
+          union all
+          select 'locB', 'facB'
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'p1' as person_id, 'Female' as gender_source_value
+          union all
+          select 'p2', 'Male'
+          union all
+          select 'p3', 'Male'
+    expect:
+      format: sql
+      rows: |
+        select 'patient_repeat_encounter' as metric_id, null::text as variant_id, 'p1' as subject_id, '2026-02-05'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'facB' as facility_id, 'Female' as sex
+        union all
+        select 'patient_repeat_encounter', null::text, 'p3', '2026-01-20'::date, null::date, 'day', 1::numeric, null::boolean, 'facA', 'Male'
+
+  - name: ac_metric__patient_multi_facility_encounter_second_facility
+    model: metric__patient_multi_facility_encounter
+    description: >
+      BL-001, BL-002. p1 is seen at facA, facA again, then facB, so one row dated to the first
+      facB encounter (e3), and a later return to facA adds nothing. p2 is only ever at facA.
+    given:
+      - input: ref('clinical__visit_occurrence')
+        format: sql
+        rows: |
+          select 'e1' as visit_occurrence_id, 'p1' as person_id, '2026-01-05 09:00:00'::timestamp as visit_start_datetime, 'locA' as care_site_id, 'clinic' as visit_source_value
+          union all
+          select 'e2', 'p1', '2026-02-05 09:00:00'::timestamp, 'locA', 'clinic'
+          union all
+          select 'e3', 'p1', '2026-03-05 09:00:00'::timestamp, 'locB', 'admission'
+          union all
+          select 'e4', 'p1', '2026-04-05 09:00:00'::timestamp, 'locA', 'clinic'
+          union all
+          select 'e5', 'p2', '2026-01-10 09:00:00'::timestamp, 'locA', 'clinic'
+          union all
+          select 'e6', 'p2', '2026-02-10 09:00:00'::timestamp, 'locA', 'triage'
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'locA' as id, 'facA' as facility_id
+          union all
+          select 'locB', 'facB'
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'p1' as person_id, 'Female' as gender_source_value
+          union all
+          select 'p2', 'Male'
+    expect:
+      format: sql
+      rows: |
+        select 'patient_multi_facility_encounter' as metric_id, null::text as variant_id, 'p1' as subject_id, '2026-03-05'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'facB' as facility_id, 'Female' as sex

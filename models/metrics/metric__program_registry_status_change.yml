@@ -1,0 +1,84 @@
+version: 2
+models:
+  - name: metric__program_registry_status_change
+    description: >-
+      D5 metric view for the program_registry_status_change indicator registered in documentations/metrics/program_registry.yml.
+      Changes of clinical status on a patient's program registration, one row per change, dated to the
+      day it was logged.
+    config:
+      tags:
+        - clinical
+      meta:
+        owner: bes-maui
+        domain: clinical
+        pii: false
+        classification: internal
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          name: ac_002_metric__program_registry_status_change_grain
+          arguments:
+            combination_of_columns:
+              - metric_id
+              - subject_id
+          config:
+            severity: error
+    columns:
+      - name: metric_id
+        data_type: text
+        description: The registered indicator identifier. Always 'program_registry_status_change'.
+        data_tests:
+          - not_null:
+              name: ac_001_metric__program_registry_status_change_metric_id_not_null
+          - accepted_values:
+              name: ac_001_metric__program_registry_status_change_metric_id_values
+              arguments:
+                values:
+                  - program_registry_status_change
+          - relationships:
+              name: ac_001_metric__program_registry_status_change_metric_id_registered
+              arguments:
+                to: ref('metric_definitions')
+                field: metric_id
+              config:
+                severity: error
+      - name: variant_id
+        data_type: text
+        description: NULL -- the standard definition, with no deployment-specific variant.
+      - name: subject_id
+        data_type: character varying(255)
+        description: The change-log entry id of the version that changed the status.
+        data_tests:
+          - not_null:
+              name: ac_002_metric__program_registry_status_change_subject_id_not_null
+      - name: period_start
+        data_type: date
+        description: The date the change was logged.
+        data_tests:
+          - not_null:
+              name: ac_002_metric__program_registry_status_change_period_start_not_null
+      - name: period_end
+        data_type: date
+        description: NULL -- the event is counted on one day.
+      - name: period_granularity
+        data_type: text
+        description: Constant 'day'.
+      - name: value_numeric
+        data_type: numeric
+        description: Always 1 -- one per row. Sum it to count over any grouping.
+      - name: value_boolean
+        data_type: boolean
+        description: NULL -- unused by this metric.
+      - name: program_registry_id
+        data_type: character varying(255)
+        description: The program registry the registration belongs to.
+        data_tests:
+          - not_null:
+              name: ac_003_metric__program_registry_status_change_program_registry_id_not_null
+      - name: facility_id
+        data_type: character varying(255)
+        description: >-
+          The facility the registration was followed at when the status changed. NULL for a registration
+          followed at a village.
+      - name: sex
+        data_type: character varying(255)
+        description: The patient's sex as recorded, from clinical__person.

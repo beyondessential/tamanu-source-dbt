@@ -52,3 +52,26 @@ metrics:
   owner: bes-maui
   status: approved
   spec_path: specs/dbt-model/metric__program_registry_enrolment.md
+- metric_id: program_registry_status_change
+  kind: metric
+  name: Program registry status changes
+  description: >-
+    Changes of clinical status on a patient's program registration, dated to the day logged.
+  numerator_description: >-
+    Status changes logged in the period.
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    BES definition for monitoring use of the EHR, carried over from the BES MEL indicators so every deployment on the analytics pipeline reports them the same way.
+  unit: count
+  subject_grain: episode
+  disaggregations:
+  - program_registry_id
+  - facility_id
+  - sex
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__program_registry_status_change.md

@@ -1,0 +1,167 @@
+# EHR use metrics: records added to a patient's electronic health record that no other metric
+# covers, read by ds__ehr_use_monthly for the BES MEL indicators.
+#
+# Part of the canonical registry of `metric__` indicators and `der__` derived elements:
+# every documentations/metrics/*.yml file is merged by metric_id.
+#
+# Compiled into macros/metric_definitions.sql by
+#   python scripts/generate_metric_definitions_macro.py
+# Run that after editing, and commit the regenerated macro -- CI fails on drift.
+
+metrics:
+- metric_id: note
+  kind: metric
+  name: Notes
+  description: >-
+    Notes recorded on encounters, an edited note counted once, dated to its current revision.
+  numerator_description: >-
+    Notes recorded in the period.
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    BES definition for monitoring use of the EHR, carried over from the BES MEL indicators so every deployment on the analytics pipeline reports them the same way.
+  unit: count
+  subject_grain: note
+  disaggregations:
+  - facility_id
+  - sex
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__note.md
+- metric_id: survey_response
+  kind: metric
+  name: Survey responses
+  description: >-
+    Survey responses submitted on an encounter, dated to the day completed, by survey type (forms, referral forms, vitals and so on).
+  numerator_description: >-
+    Survey responses completed in the period.
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    BES definition for monitoring use of the EHR, carried over from the BES MEL indicators so every deployment on the analytics pipeline reports them the same way.
+  unit: count
+  subject_grain: survey_response
+  disaggregations:
+  - survey_type
+  - facility_id
+  - sex
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__survey_response.md
+- metric_id: patient_letter
+  kind: metric
+  name: Patient letters and documents
+  description: >-
+    Patient letters and documents attached to a patient or encounter, dated to the day created.
+  numerator_description: >-
+    Documents created in the period.
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    BES definition for monitoring use of the EHR, carried over from the BES MEL indicators so every deployment on the analytics pipeline reports them the same way.
+  unit: count
+  subject_grain: document
+  disaggregations:
+  - facility_id
+  - sex
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__patient_letter.md
+- metric_id: patient_registration
+  kind: metric
+  name: Patient registrations
+  description: >-
+    Patients registered in Tamanu, dated to the day the patient record was created.
+  numerator_description: >-
+    Patients registered in the period.
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    BES definition for monitoring use of the EHR, carried over from the BES MEL indicators so every deployment on the analytics pipeline reports them the same way.
+  unit: count
+  subject_grain: patient
+  disaggregations:
+  - sex
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__patient_registration.md
+- metric_id: referral
+  kind: metric
+  name: Referrals
+  description: >-
+    Referrals, dated to the day the referral form was completed, with whether each was completed.
+  numerator_description: >-
+    Referrals made in the period; filter on is_completed for completed referrals.
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    BES definition for monitoring use of the EHR, carried over from the BES MEL indicators so every deployment on the analytics pipeline reports them the same way.
+  unit: count
+  subject_grain: referral
+  disaggregations:
+  - referral_status
+  - is_completed
+  - facility_id
+  - sex
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__referral.md
+- metric_id: patient_repeat_encounter
+  kind: metric
+  name: Patients with more than one clinical encounter
+  description: >-
+    Patients counted on the day of their second clinical encounter, so a running total gives the patients with more than one.
+  numerator_description: >-
+    Patients whose second clinical encounter fell in the period.
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    BES definition for monitoring use of the EHR, carried over from the BES MEL indicators so every deployment on the analytics pipeline reports them the same way.
+  unit: count
+  subject_grain: patient
+  disaggregations:
+  - facility_id
+  - sex
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__patient_repeat_encounter.md
+- metric_id: patient_multi_facility_encounter
+  kind: metric
+  name: Patients seen at more than one facility
+  description: >-
+    Patients counted on the day of their first clinical encounter at a second facility, so a running total gives the patients seen at more than one.
+  numerator_description: >-
+    Patients first seen at a second facility in the period.
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    BES definition for monitoring use of the EHR, carried over from the BES MEL indicators so every deployment on the analytics pipeline reports them the same way.
+  unit: count
+  subject_grain: patient
+  disaggregations:
+  - facility_id
+  - sex
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__patient_multi_facility_encounter.md
