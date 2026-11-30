@@ -1,0 +1,55 @@
+unit_tests:
+  - name: test_metric__registry_condition_census_month_end
+    model: metric__program_registry_condition_census
+    description: >
+      UT-001 (BL-004, BL-007): pat_a's RHD condition is logged unknown in January and resolved on
+      15 March, so it is held at the end of January and February and not after.
+      BL-003: the severe condition is deleted on 5 March, so it is held in January and February.
+      BL-004: the ARF condition has no change log, so its current category applies from the month
+      it was recorded.
+      BL-002: April is outside the census for pat_a, so nothing is emitted for it.
+    given:
+      - input: ref('metric__program_registry_census')
+        format: sql
+        rows: |
+          select 'program_registry_census' as metric_id, 'pat_a;rhd' as subject_id, '2024-01-01'::date as period_start, '2024-01-31'::date as period_end, 'rhdregistry' as registry_code, 'ARF/RHD Registry' as registry_name, 'facility' as currently_at_type, 'fac_1' as currently_at_id, 'fac_1' as facility_id, 'female' as sex, 13 as age_years
+          union all
+          select 'program_registry_census', 'pat_a;rhd', '2024-02-01'::date, '2024-02-29'::date, 'rhdregistry', 'ARF/RHD Registry', 'facility', 'fac_1', 'fac_1', 'female', 13
+          union all
+          select 'program_registry_census', 'pat_a;rhd', '2024-03-01'::date, '2024-03-31'::date, 'rhdregistry', 'ARF/RHD Registry', 'facility', 'fac_1', 'fac_1', 'female', 13
+      - input: ref('patient_program_registration_conditions')
+        format: sql
+        rows: |
+          select 'rc_rhd' as id, '2024-01-20 10:00:00'::timestamp as datetime, 'cond_rhd' as program_registry_condition_id, 'pat_a;rhd' as patient_program_registration_id, 'cat_resolved' as program_registry_condition_category_id, null::timestamp as deleted_datetime
+          union all
+          select 'rc_severe', '2024-01-20 10:00:00'::timestamp, 'cond_severe', 'pat_a;rhd', 'cat_unknown', '2024-03-05 10:00:00'::timestamp
+          union all
+          select 'rc_arf', '2024-02-10 10:00:00'::timestamp, 'cond_arf', 'pat_a;rhd', 'cat_unknown', null::timestamp
+      - input: ref('patient_program_registration_conditions_change_logs')
+        format: sql
+        rows: |
+          select 'rc_rhd' as id, '2024-01-20 10:00:00'::timestamp as logged_at, '2024-01-19 22:00:00'::timestamp as logged_at_utc, 'cat_unknown' as program_registry_condition_category_id
+          union all
+          select 'rc_rhd', '2024-03-15 10:00:00'::timestamp, '2024-03-14 22:00:00'::timestamp, 'cat_resolved'
+      - input: ref('program_registry_conditions')
+        format: sql
+        rows: |
+          select 'cond_rhd' as id, 'rhdregistry-rhd' as code, 'Rheumatic Heart Disease' as name
+          union all
+          select 'cond_severe', 'rhdregistry-severe', 'Severe'
+          union all
+          select 'cond_arf', 'rhdregistry-arf', 'Acute Rheumatic Fever'
+      - input: ref('program_registry_condition_categories')
+        format: sql
+        rows: |
+          select 'cat_unknown' as id, 'unknown' as code, 'Unknown' as name
+          union all
+          select 'cat_resolved', 'resolved', 'Resolved'
+    expect:
+      rows:
+        - {subject_id: rc_rhd, period_start: '2024-01-01', condition_code: rhdregistry-rhd, condition_category_code: unknown, category_basis: change log}
+        - {subject_id: rc_rhd, period_start: '2024-02-01', condition_code: rhdregistry-rhd, condition_category_code: unknown, category_basis: change log}
+        - {subject_id: rc_severe, period_start: '2024-01-01', condition_code: rhdregistry-severe, condition_category_code: unknown, category_basis: current state}
+        - {subject_id: rc_severe, period_start: '2024-02-01', condition_code: rhdregistry-severe, condition_category_code: unknown, category_basis: current state}
+        - {subject_id: rc_arf, period_start: '2024-02-01', condition_code: rhdregistry-arf, condition_category_code: unknown, category_basis: current state}
+        - {subject_id: rc_arf, period_start: '2024-03-01', condition_code: rhdregistry-arf, condition_category_code: unknown, category_basis: current state}
