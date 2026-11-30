@@ -36,7 +36,9 @@ models:
               - subject_id
           config:
             severity: error
-      # period_end, where present, is at or after period_start.
+      # period_end, where present, is at or after period_start. EXPECTED TO WARN wherever a
+      # request is recorded as completed, or cancelled, before it was raised: period_end is
+      # emitted as recorded (BL-002, BL-017), so this is data quality, not an invariant.
       - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
           name: ac_metric__imaging_request_period_end_at_or_after_start
           arguments:
@@ -44,13 +46,14 @@ models:
             column_B: period_start
             or_equal: true
             row_condition: "period_end is not null"
-      # period_end is only ever populated for a completed request -- a stray imaging_results
-      # row against a still-open or cancelled request must not surface as a completion event
-      # (BL-002).
+      # BL-002, BL-017: period_end is only ever populated for a completed or a cancelled request
+      # -- a stray imaging_results row against a still-open request must not surface as a
+      # completion event. A completed request with no result, or a cancelled one with no
+      # cancelled change-log entry, has none: a recording gap, so this checks one direction only.
       - dbt_utils.expression_is_true:
-          name: ac_metric__imaging_request_period_end_requires_is_completed
+          name: ac_metric__imaging_request_period_end_only_when_closed
           arguments:
-            expression: "is_completed or period_end is null"
+            expression: "is_completed or request_status = 'cancelled' or period_end is null"
     columns:
       - name: metric_id
         data_type: text
@@ -88,8 +91,12 @@ models:
       - name: period_end
         data_type: timestamp
         description: >-
-          When the request was marked complete. NULL while pending, in progress, or
-          cancelled -- only a completed request has a completion event to report.
+          When the request closed: its earliest result for a completed request, and for a
+          cancelled one the earliest change-log entry leaving it cancelled, timed by when the
+          change was logged rather than when it reached central. NULL while pending or in
+          progress, and for a cancelled request the change log holds no such entry for -- there
+          is no fallback to the request's own update time. Emitted as recorded, so it can fall
+          before period_start where the request was entered late.
       - name: period_granularity
         data_type: text
         description: >-
@@ -173,11 +180,37 @@ models:
         data_type: boolean
         description: >-
           Whether the request has been marked completed. Never NULL. Cancelled and
-          still-open requests are both false -- indistinguishable from each other by this
-          column alone.
+          still-open requests are both false -- request_status tells them apart.
         data_tests:
           - not_null:
               name: ac_metric__imaging_request_is_completed_not_null
+      - name: request_status
+        data_type: text
+        description: >-
+          The request's lifecycle status as recorded in Tamanu (pending, in_progress,
+          completed, cancelled). Never NULL -- falls back to 'Not recorded'. A consumer groups
+          these into its own labels.
+        data_tests:
+          - not_null:
+              name: ac_metric__imaging_request_request_status_not_null
+      - name: cancellation_reason
+        data_type: text
+        description: >-
+          Why the request was cancelled, as recorded (a deployment-customisable list, by
+          default duplicate and entered-in-error). Never NULL -- falls back to 'Not specified'.
+          Only a cancelled request is expected to carry a reason, so a consumer scopes to
+          request_status = 'cancelled' first.
+        data_tests:
+          - not_null:
+              name: ac_metric__imaging_request_cancellation_reason_not_null
+      - name: priority
+        data_type: text
+        description: >-
+          The request's priority as recorded (a deployment-customisable list, by default
+          routine, urgent, asap and stat). Never NULL -- falls back to 'Not recorded'.
+        data_tests:
+          - not_null:
+              name: ac_metric__imaging_request_priority_not_null
       - name: imaging_type_code
         data_type: text
         description: >-
@@ -199,10 +232,22 @@ models:
         data_type: text
         description: >-
           Comma-joined body area/study area the request targets, or 'Not recorded'. Never
-          NULL. A request naming several areas stays one row.
+          NULL. A request naming several areas stays one row. Kept as it is for the data
+          tables that filter it whole; imaging_areas carries the same areas as an array.
         data_tests:
           - not_null:
               name: ac_metric__imaging_request_imaging_area_not_null
+      - name: imaging_areas
+        data_type: array
+        description: >-
+          The same areas as imaging_area, as an array with one element per area, in the same
+          order, so a consumer can count each area by unnesting it. Joined with ', ' it reads
+          exactly as imaging_area. Never NULL or empty -- a single 'Not recorded' element where
+          no area is recorded. A request naming several areas stays one row here; a consumer
+          that unnests it counts requests with a distinct count over imaging_request_id.
+        data_tests:
+          - not_null:
+              name: ac_metric__imaging_request_imaging_areas_not_null
       - name: department
         data_type: text
         description: >-
@@ -212,6 +257,14 @@ models:
         data_tests:
           - not_null:
               name: ac_metric__imaging_request_department_not_null
+      - name: location_group_name
+        data_type: text
+        description: >-
+          The area: the location group of the segment's own location when the request was
+          raised. Never NULL -- falls back to 'Not recorded'.
+        data_tests:
+          - not_null:
+              name: ac_metric__imaging_request_location_group_name_not_null
       - name: age_years
         data_type: integer
         description: >-
@@ -219,3 +272,21 @@ models:
           presentation choice a deployment may set differently, so the consumer's data
           table bands it. A measure, not a dimension: absent from the registry's
           disaggregations.
+      - name: turnaround__minutes
+        data_type: numeric
+        description: >-
+          Whole minutes from the request being raised to its completion (period_start to
+          period_end). NULL for a request that is not completed, and for one recorded as
+          completed before it was raised. A measure, not a dimension: absent from the
+          registry's disaggregations. A consumer sums it and divides by the count of rows
+          where it is not NULL, since an average taken per group would be an average of
+          averages.
+      - name: imaging_request_id
+        data_type: character varying(255)
+        description: >-
+          The imaging request this row describes -- the same value as subject_id. A consumer
+          that splits a request into several rows (unnesting imaging_areas, say) counts
+          requests with a distinct count over this column. Not a grouping dimension.
+        data_tests:
+          - not_null:
+              name: ac_metric__imaging_request_imaging_request_id_not_null
