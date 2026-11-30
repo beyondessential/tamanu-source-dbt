@@ -53,3 +53,9 @@ The diagnosis's ICD-10 code (Tamanu reference-data code).
 {% docs clinical__condition_occurrence__condition_source_name %}
 The diagnosis's readable name (Tamanu reference-data name), denormalised alongside the code.
 {% enddocs %}
+
+{% docs clinical__condition_occurrence__diagnosis_id %}
+The diagnosis's Tamanu reference-data id, as recorded on the encounter diagnosis. Unlike the
+code, an id is unique to one reference-data row, so it is the key a deployment mapping (for
+example diagnosis to surveillance syndrome) joins on.
+{% enddocs %}
