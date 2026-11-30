@@ -12,15 +12,15 @@ unit_tests:
       - input: ref('clinical__condition_occurrence')
         format: sql
         rows: |
-          select 'dx_1' as condition_occurrence_id, '2024-06-01'::date as condition_start_date, true as is_primary, 'J18.9' as condition_source_value, 'Pneumonia, unspecified' as condition_source_name, 'confirmed' as condition_status_source_value, 'enc_1' as visit_occurrence_id, 'per_1' as person_id, 'encounter diagnosis' as condition_type_source_value
+          select 'dx_1' as condition_occurrence_id, '2024-06-01'::date as condition_start_date, true as is_primary, 'J18.9' as condition_source_value, 'Pneumonia, unspecified' as condition_source_name, 'confirmed' as condition_status_source_value, 'enc_1' as visit_occurrence_id, 'per_1' as person_id, 'encounter diagnosis' as condition_type_source_value, null::text as diagnosis_id
           union all
-          select 'dx_2', '2024-06-02'::date, false, 'o80', 'Single spontaneous delivery', 'confirmed', 'enc_1', 'per_1', 'encounter diagnosis'
+          select 'dx_2', '2024-06-02'::date, false, 'o80', 'Single spontaneous delivery', 'confirmed', 'enc_1', 'per_1', 'encounter diagnosis', null::text
           union all
-          select 'dx_3', '2024-06-03'::date, null::boolean, 'LOC-FEVER', 'Fever', 'suspected', 'enc_1', 'per_1', 'encounter diagnosis'
+          select 'dx_3', '2024-06-03'::date, null::boolean, 'LOC-FEVER', 'Fever', 'suspected', 'enc_1', 'per_1', 'encounter diagnosis', null::text
           union all
-          select 'dx_4', '2024-06-04'::date, null::boolean, null::text, null::text, 'confirmed', 'enc_1', 'per_1', 'encounter diagnosis'
+          select 'dx_4', '2024-06-04'::date, null::boolean, null::text, null::text, 'confirmed', 'enc_1', 'per_1', 'encounter diagnosis', null::text
           union all
-          select 'reg_1', '2024-06-05'::date, null::boolean, 'E11', 'Type 2 diabetes mellitus', 'confirmed', null::text, 'per_1', 'program registry condition'
+          select 'reg_1', '2024-06-05'::date, null::boolean, 'E11', 'Type 2 diabetes mellitus', 'confirmed', null::text, 'per_1', 'program registry condition', null::text
 
       - input: ref('clinical__visit_occurrence')
         format: sql
@@ -30,7 +30,7 @@ unit_tests:
       - input: ref('clinical__person')
         format: sql
         rows: |
-          select 'per_1' as person_id, 'female' as gender_source_value, 1990 as year_of_birth, 1 as month_of_birth, 15 as day_of_birth
+          select 'per_1' as person_id, 'female' as gender_source_value, 1990 as year_of_birth, 1 as month_of_birth, 15 as day_of_birth, null::text as location_id
 
       - input: ref('locations')
         format: sql
