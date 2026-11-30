@@ -4,7 +4,7 @@
 -- Per-request (subject) grain: one row per imaging request, value_numeric 1, so a consumer
 -- aggregates at whatever grain it needs. It is the imaging-request counterpart to
 -- metric__procedure over the same clinical model.
--- See specs/dbt-model/metric__imaging_request.md for BL-001..BL-016.
+-- See specs/dbt-model/metric__imaging_request.md for the BL clauses this module implements.
 --
 -- BL-003: encounter_type is the setting the request was raised in -- read off the
 -- clinical__visit_detail segment clinical__procedure_occurrence resolves as its
@@ -51,6 +51,10 @@ imaging_results as (
     select * from {{ ref('imaging_results') }}
 ),
 
+imaging_requests_change_logs as (
+    select * from {{ ref('imaging_requests_change_logs') }}
+),
+
 imaging_request_areas as (
     select * from {{ ref('imaging_request_areas') }}
 ),
@@ -93,6 +97,19 @@ completions as (
     group by imaging_request_id
 ),
 
+-- BL-017: the earliest change to the request that left it 'cancelled', timed by the change
+-- log's logged_at -- when the change happened, not when the row reached central, which is all
+-- the request's own updated_at records there. The base gives it in deployment-local time, as
+-- procedure_datetime is.
+cancellations as (
+    select
+        imaging_request_id,
+        min(logged_at) as cancelled_datetime
+    from imaging_requests_change_logs
+    where record_data ->> 'status' = 'cancelled'
+    group by imaging_request_id
+),
+
 -- BL-007: the current revision of each imaging-request note. Ranked before the note_type
 -- filter, since a revision can change a note's type.
 imaging_request_notes as (
@@ -113,7 +130,11 @@ imaging_request_notes as (
 imaging_area_notes as (
     select
         record_id as imaging_request_id,
-        string_agg(content, ', ' order by datetime, created_datetime, id) as imaging_area
+        string_agg(content, ', ' order by datetime, created_datetime, id) as imaging_area,
+        -- BL-018: the same notes as an array, one element per note, in the same order
+        array_agg(content::text order by datetime, created_datetime, id) filter (
+            where content is not null
+        ) as imaging_areas
     from imaging_request_notes
     where revision_rank = 1
         and note_type = 'areaToBeImaged'
@@ -129,12 +150,18 @@ imaging_areas as (
         coalesce(
             string_agg(rd.name, ', ' order by rd.name),
             n.imaging_area
-        ) as imaging_area
+        ) as imaging_area,
+        -- BL-018: the same areas as an array, one element per area, so a consumer can count
+        -- each area by unnesting it. Joined with ', ' it reads exactly as imaging_area.
+        coalesce(
+            array_agg(rd.name::text order by rd.name) filter (where rd.name is not null),
+            n.imaging_areas
+        ) as imaging_areas
     from procedure_occurrence po
     left join imaging_request_areas ira on ira.imaging_request_id = po.procedure_occurrence_id
     left join reference_data rd on rd.id = ira.area_id
     left join imaging_area_notes n on n.imaging_request_id = po.procedure_occurrence_id
-    group by po.procedure_occurrence_id, n.imaging_area
+    group by po.procedure_occurrence_id, n.imaging_area, n.imaging_areas
 ),
 
 requests as (
@@ -146,6 +173,10 @@ requests as (
         -- preliminary result entered before cancellation), so this is gated on
         -- is_completed rather than surfacing c.completed_datetime unconditionally.
         case when po.is_completed then c.completed_datetime end as completed_datetime,
+        -- BL-017: a cancelled request's cancellation time -- its earliest cancelled change, and
+        -- NULL when the change log holds none. No fallback to the request's own updated_at,
+        -- which on central is when the row arrived.
+        case when ir.status = 'cancelled' then cx.cancelled_datetime end as cancelled_datetime,
         loc.facility_id,
         -- BL-003: the segment the request was raised in, not the encounter's whole-visit
         -- type -- lets a consumer scope to a setting without a separate metric per
@@ -167,6 +198,7 @@ requests as (
         po.procedure_source_value as imaging_type_code_raw,
         po.procedure_source_name as imaging_type_raw,
         areas.imaging_area as imaging_area_raw,
+        areas.imaging_areas as imaging_areas_raw,
         -- BL-011
         coalesce(dept.name, 'Not recorded') as department,
         -- BL-015: the area -- the location group of the segment's own location, not the
@@ -194,6 +226,8 @@ requests as (
         on lg.id = loc.location_group_id
     left join completions c
         on c.imaging_request_id = po.procedure_occurrence_id
+    left join cancellations cx
+        on cx.imaging_request_id = po.procedure_occurrence_id
     left join imaging_areas areas
         on areas.imaging_request_id = po.procedure_occurrence_id
     left join departments dept
@@ -206,8 +240,8 @@ select
     null::text as variant_id,
     imaging_request_id::varchar as subject_id,
     requested_datetime as period_start,
-    -- NULL unless the request has completed.
-    completed_datetime as period_end,
+    -- BL-017: when the request closed -- completed or cancelled -- and NULL while it is open
+    coalesce(completed_datetime, cancelled_datetime) as period_end,
     'minute'::text as period_granularity,
     -- BL-001: one request per row, so the count contribution is always 1. Additive, so a
     -- data table summing it is correct at every grain.
@@ -239,6 +273,9 @@ select
     coalesce(imaging_type_raw, imaging_type_code_raw, 'Not recorded') as imaging_type,
     -- BL-007: aggregated body area, never NULL.
     coalesce(imaging_area_raw, 'Not recorded') as imaging_area,
+    -- BL-018: the areas as an array, never NULL or empty -- one 'Not recorded' element where
+    -- imaging_area reads 'Not recorded'
+    coalesce(imaging_areas_raw, array['Not recorded']::text[]) as imaging_areas,
     -- BL-008: a measure, not a dimension -- age classification is the consumer's.
     age_years,
     -- BL-011: the resolved segment's own department, never NULL.
@@ -252,5 +289,8 @@ select
     case
         when is_completed and completed_datetime >= requested_datetime
             then round(extract(epoch from (completed_datetime - requested_datetime)) / 60)
-    end::numeric as turnaround__minutes
+    end::numeric as turnaround__minutes,
+    -- BL-019: the request, so a consumer that splits a request into several rows (one per
+    -- area, say) can still count requests with a distinct count. Not a grouping dimension.
+    imaging_request_id::varchar as imaging_request_id
 from requests
