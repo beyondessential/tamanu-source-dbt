@@ -1,0 +1,104 @@
+unit_tests:
+  - name: test_metric__program_registry_census_month_end_state
+    model: metric__program_registry_census
+    description: >
+      UT-001 (BL-004): pat_a moves from urgent to routine follow up on 10 March, so January and
+      February read urgent and March onwards routine -- the status held at each month end, not the
+      one held now.
+      UT-002 (BL-003): pat_b is removed on 10 February and reactivated on 2 April, so it is on the
+      registry at the end of January and April only.
+      UT-003 (BL-005): pat_c enrolled in December 2023, before its first logged change on
+      5 March 2024, so December to February carry that first recorded state back.
+      BL-002: the spine is pinned to April 2024, so no later month appears.
+    overrides:
+      vars:
+        program_registry_census_spine_end: '2024-04-30'
+    given:
+      - input: ref('clinical__episode')
+        format: sql
+        rows: |
+          select 'pat_a;rhd' as episode_id, 'pat_a' as person_id, '2024-01-15 09:00:00'::timestamp as episode_start_datetime, 'rhdregistry' as episode_source_value, 'ARF/RHD Registry' as episode_source_name, 'facility' as currently_at_type, 'fac_1' as currently_at_id, 'fac_1' as care_site_id
+          union all
+          select 'pat_b;rhd', 'pat_b', '2024-01-05 09:00:00'::timestamp, 'rhdregistry', 'ARF/RHD Registry', 'facility', 'fac_1', 'fac_1'
+          union all
+          select 'pat_c;rhd', 'pat_c', '2023-12-20 09:00:00'::timestamp, 'rhdregistry', 'ARF/RHD Registry', 'facility', 'fac_2', 'fac_2'
+      - input: ref('int__registration_status_history')
+        format: sql
+        rows: |
+          select 'pat_a;rhd' as episode_id, '2024-01-15 09:00:00'::timestamp as logged_at, '2024-01-14 21:00:00'::timestamp as logged_at_utc, 'active' as registration_status, 'st_urgent' as clinical_status_id, 'change log' as history_source, 1::bigint as change_number
+          union all
+          select 'pat_a;rhd', '2024-03-10 09:00:00'::timestamp, '2024-03-09 21:00:00'::timestamp, 'active', 'st_routine', 'change log', 2
+          union all
+          select 'pat_b;rhd', '2024-01-05 09:00:00'::timestamp, '2024-01-04 21:00:00'::timestamp, 'active', null, 'change log', 1
+          union all
+          select 'pat_b;rhd', '2024-02-10 09:00:00'::timestamp, '2024-02-09 21:00:00'::timestamp, 'inactive', null, 'change log', 2
+          union all
+          select 'pat_b;rhd', '2024-04-02 09:00:00'::timestamp, '2024-04-01 21:00:00'::timestamp, 'active', null, 'change log', 3
+          union all
+          select 'pat_c;rhd', '2024-03-05 09:00:00'::timestamp, '2024-03-04 21:00:00'::timestamp, 'active', 'st_routine', 'change log', 1
+      - input: ref('program_registry_clinical_statuses')
+        format: sql
+        rows: |
+          select 'st_urgent' as id, 'rhdregistry-urgentfu' as code, 'Urgent follow up/Uncompliant' as name
+          union all
+          select 'st_routine', 'rhdregistry-routinefu', 'Routine follow up'
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'pat_a' as person_id, 'female' as gender_source_value, 2010 as year_of_birth, 6 as month_of_birth, 1 as day_of_birth
+          union all
+          select 'pat_b', 'male', 2010, 6, 1
+          union all
+          select 'pat_c', 'female', 2010, 6, 1
+    expect:
+      rows:
+        - {subject_id: 'pat_a;rhd', period_start: '2024-01-01', clinical_status_code: rhdregistry-urgentfu, state_basis: change log, is_new_enrolment: true, months_since_enrolment: 0}
+        - {subject_id: 'pat_a;rhd', period_start: '2024-02-01', clinical_status_code: rhdregistry-urgentfu, state_basis: change log, is_new_enrolment: false, months_since_enrolment: 1}
+        - {subject_id: 'pat_a;rhd', period_start: '2024-03-01', clinical_status_code: rhdregistry-routinefu, state_basis: change log, is_new_enrolment: false, months_since_enrolment: 2}
+        - {subject_id: 'pat_a;rhd', period_start: '2024-04-01', clinical_status_code: rhdregistry-routinefu, state_basis: change log, is_new_enrolment: false, months_since_enrolment: 3}
+        - {subject_id: 'pat_b;rhd', period_start: '2024-01-01', clinical_status_code: null, state_basis: change log, is_new_enrolment: true, months_since_enrolment: 0}
+        - {subject_id: 'pat_b;rhd', period_start: '2024-04-01', clinical_status_code: null, state_basis: change log, is_new_enrolment: false, months_since_enrolment: 3}
+        - {subject_id: 'pat_c;rhd', period_start: '2023-12-01', clinical_status_code: rhdregistry-routinefu, state_basis: carried back, is_new_enrolment: true, months_since_enrolment: 0}
+        - {subject_id: 'pat_c;rhd', period_start: '2024-01-01', clinical_status_code: rhdregistry-routinefu, state_basis: carried back, is_new_enrolment: false, months_since_enrolment: 1}
+        - {subject_id: 'pat_c;rhd', period_start: '2024-02-01', clinical_status_code: rhdregistry-routinefu, state_basis: carried back, is_new_enrolment: false, months_since_enrolment: 2}
+        - {subject_id: 'pat_c;rhd', period_start: '2024-03-01', clinical_status_code: rhdregistry-routinefu, state_basis: change log, is_new_enrolment: false, months_since_enrolment: 3}
+        - {subject_id: 'pat_c;rhd', period_start: '2024-04-01', clinical_status_code: rhdregistry-routinefu, state_basis: change log, is_new_enrolment: false, months_since_enrolment: 4}
+
+  - name: test_metric__program_registry_census_spine_start
+    model: metric__program_registry_census
+    description: >
+      UT-004 (BL-013): pat_d's enrolment is dated in the year 0225, so its months start at the
+      spine start rather than eighteen centuries back. pat_e, enrolled inside the spine, is
+      unaffected.
+    overrides:
+      vars:
+        program_registry_census_spine_start: '2024-02-01'
+        program_registry_census_spine_end: '2024-03-31'
+    given:
+      - input: ref('clinical__episode')
+        format: sql
+        rows: |
+          select 'pat_d;ncd' as episode_id, 'pat_d' as person_id, '0225-06-02 09:00:00'::timestamp as episode_start_datetime, 'ncdregistry' as episode_source_value, 'NCD Registry' as episode_source_name, 'facility' as currently_at_type, 'fac_1' as currently_at_id, 'fac_1' as care_site_id
+          union all
+          select 'pat_e;ncd', 'pat_e', '2024-03-05 09:00:00'::timestamp, 'ncdregistry', 'NCD Registry', 'facility', 'fac_1', 'fac_1'
+      - input: ref('int__registration_status_history')
+        format: sql
+        rows: |
+          select 'pat_d;ncd' as episode_id, '2024-01-10 09:00:00'::timestamp as logged_at, '2024-01-09 21:00:00'::timestamp as logged_at_utc, 'active' as registration_status, cast(null as varchar) as clinical_status_id, 'change log' as history_source, 1::bigint as change_number
+          union all
+          select 'pat_e;ncd', '2024-03-05 09:00:00'::timestamp, '2024-03-04 21:00:00'::timestamp, 'active', cast(null as varchar), 'change log', 1
+      - input: ref('program_registry_clinical_statuses')
+        format: sql
+        rows: |
+          select cast(null as varchar) as id, cast(null as varchar) as code, cast(null as varchar) as name where false
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'pat_d' as person_id, 'female' as gender_source_value, 1990 as year_of_birth, 6 as month_of_birth, 1 as day_of_birth
+          union all
+          select 'pat_e', 'male', 1990, 6, 1
+    expect:
+      rows:
+        - {subject_id: 'pat_d;ncd', period_start: '2024-02-01', is_new_enrolment: false}
+        - {subject_id: 'pat_d;ncd', period_start: '2024-03-01', is_new_enrolment: false}
+        - {subject_id: 'pat_e;ncd', period_start: '2024-03-01', is_new_enrolment: true}
