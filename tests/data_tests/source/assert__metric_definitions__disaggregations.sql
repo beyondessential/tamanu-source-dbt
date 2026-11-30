@@ -1,9 +1,9 @@
 select
     md.metric_id,
-    trim(d) as offending_disaggregation
+    trim(md.d) as offending_disaggregation
 from {{ ref('metric_definitions') }} md
-cross join lateral unnest(string_to_array(md.disaggregations, ',')) as t(d)
-where trim(d) not in (
+cross join lateral unnest(string_to_array(md.disaggregations, ',')) t (d)
+where trim(md.d) not in (
         'age_group',
         'age_group__who_primary_classification',
         'sex',
@@ -74,6 +74,15 @@ where trim(d) not in (
         -- recorded as a deactivation or inferred from the change log. Grouped by a service
         -- auditing a retention figure, so it is part of the contract rather than incidental.
         'episode_end_source',
+        -- program_registry_census's month-end provenance and entry flag: how the state at a
+        -- month end was read, and whether the month is the one the enrolment began in.
+        'state_basis',
+        'is_new_enrolment',
+        -- program_registry_condition_census's condition, its category as at the month end, and
+        -- how that category was read.
+        'condition_code',
+        'condition_category_code',
+        'category_basis',
         -- who_dak_hiv_dsd_retention_*: whole months since the client's DSD model started, so a
         -- consumer selects Annex C's 12/24/36/48/60-month cohort rather than the model carrying
         -- five near-identical metrics.
