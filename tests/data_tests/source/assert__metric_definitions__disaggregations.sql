@@ -130,10 +130,12 @@ where trim(d) not in (
         'lab_test_code',
         'lab_test_panel',
         'lab_test_panel_code',
-        -- lab_order's and lab_test's request lifecycle status and, for a cancelled request, its
-        -- reason, as recorded
+        -- lab_order's, lab_test's and imaging_request's request lifecycle status and, for a
+        -- cancelled request, its reason, as recorded
         'request_status',
         'cancellation_reason',
+        -- imaging_request's priority (e.g. routine, urgent), as recorded (MAUI-7122)
+        'priority',
         -- lab_test's request-level category (e.g. Haematology), as recorded
         'lab_test_category',
         -- lab_test's panel flag: whether the test arrived as part of a bundled panel order, so
