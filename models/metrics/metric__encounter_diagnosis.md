@@ -110,6 +110,18 @@ neither do those with no certainty recorded at all, so every value here is one t
 stands.
 {% enddocs %}
 
+{% docs metric__encounter_diagnosis__diagnosis_id %}
+The diagnosis's Tamanu reference-data id. Emitted so a deployment can map diagnoses to its own
+grouping -- surveillance syndromes, a national list -- keyed on the id rather than the code,
+which can repeat across code systems. Grouping stays the consumer's (BL-006).
+{% enddocs %}
+
+{% docs metric__encounter_diagnosis__patient_location_id %}
+The patient's home village (Tamanu village id), from their person record. NULL where none is
+recorded. Lets a consumer count diagnoses by where patients live as well as by the facility
+that recorded them.
+{% enddocs %}
+
 {% docs metric__encounter_diagnosis__is_primary %}
 Whether the diagnosis was the principal one for its encounter, as opposed to a secondary or
 comorbid diagnosis. NULL where the encounter did not rank its diagnoses.

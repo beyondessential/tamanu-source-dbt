@@ -159,6 +159,15 @@ models:
         data_tests:
           - not_null:
               name: ac_010b_metric__encounter_diagnosis_diagnosis_certainty_not_null
+      - name: diagnosis_id
+        data_type: character varying(255)
+        description: "{{ doc('metric__encounter_diagnosis__diagnosis_id') }}"
+        data_tests:
+          - not_null:
+              name: ac_012_metric__encounter_diagnosis_diagnosis_id_not_null
+      - name: patient_location_id
+        data_type: character varying(255)
+        description: "{{ doc('metric__encounter_diagnosis__patient_location_id') }}"
       - name: is_primary
         data_type: boolean
         description: "{{ doc('metric__encounter_diagnosis__is_primary') }}"
