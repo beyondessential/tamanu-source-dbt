@@ -1,0 +1,87 @@
+version: 2
+
+unit_tests:
+  - name: test_int__lab_request_status_dates_rules
+    model: int__lab_request_status_dates
+    description: >
+      Membership, closure, cancellation time and turnaround (specs/dbt-model/metric__lab_order.md
+      BL-005, BL-016 to BL-019, BL-021), one request per case. Base times are already deployment-local.
+        r1   published, collected, raised from a panel -> closes at publication; all three
+             turnarounds; its panel request carried through
+        r2   pending, collected -> open; request-to-collection only
+        r3   cancelled, two cancelled changes and an earlier non-cancelled one -> closes at the
+             EARLIEST cancelled change's logged_at (11:15), not the non-cancelled one nor the
+             request's own update (12:30)
+        r4   cancelled, only a non-cancelled change -> open: no fallback to the request's update
+        r5   cancelled, no change-log row at all -> open: no fallback to the request's update
+        r6   cancelled, cancellation logged before the request was placed -> still closes at that
+             time (09:00), shown as recorded
+        r7   cancelled, no cancelled change and no update time -> open
+        r8   entered-in-error, r9 deleted -> excluded
+        r10  no status -> kept, open
+        r11  published before it was requested, collected after both -> closes at the
+             publication as recorded; no request or collection turnaround to publication
+        r12  rejected, collection recorded before the request, with a cancelled change in its
+             history -> open, no request-to-collection: only a request now cancelled closes so
+        r13  published with no recorded date, two published changes and an earlier other one ->
+             published and closes at the EARLIEST published change (13:00); turnarounds from it
+        r14  published with no recorded date and no published change -> no publication time, open
+        r15  published with a recorded date and a later published change -> keeps the recorded
+             date (11:00)
+        r16  invalidated, no recorded date, a published change in its history -> no publication
+             time: the fallback is for a request now published
+    given:
+      - input: ref('lab_requests')
+        format: sql
+        rows: |
+          select 'r1' as id, 'e1' as encounter_id, '2026-03-01 08:00:00'::timestamp as requested_datetime, '2026-03-01 08:30:00'::timestamp as collected_datetime, '2026-03-01 11:30:00'::timestamp as published_datetime, 'published'::varchar as status, null::varchar as reason_for_cancellation, 'cat1'::varchar as lab_test_category_id, '2026-03-01 11:31:00'::timestamp as updated_datetime, '00000000-0000-0000-0000-0000000000a1'::uuid as lab_test_panel_request_id
+          union all select 'r2', 'e1', '2026-03-01 09:00:00'::timestamp, '2026-03-01 09:20:00'::timestamp, null::timestamp, 'results_pending', null, 'cat1', '2026-03-01 09:20:00'::timestamp, null
+          union all select 'r3', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, 'cancelled', 'clinical', null, '2026-03-01 12:30:00'::timestamp, null
+          union all select 'r4', 'e1', '2026-03-01 12:00:00'::timestamp, null::timestamp, null::timestamp, 'cancelled', 'duplicate', null, '2026-03-01 13:00:00'::timestamp, null
+          union all select 'r5', 'e1', '2026-03-01 12:30:00'::timestamp, null::timestamp, null::timestamp, 'cancelled', null, null, '2026-03-01 14:00:00'::timestamp, null
+          union all select 'r6', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, 'cancelled', null, null, '2026-03-01 15:00:00'::timestamp, null
+          union all select 'r7', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, 'cancelled', null, null, null::timestamp, null
+          union all select 'r8', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, 'entered-in-error', null, null, null::timestamp, null
+          union all select 'r9', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, 'deleted', null, null, null::timestamp, null
+          union all select 'r10', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, null, null, null, null::timestamp, null
+          union all select 'r11', 'e1', '2026-03-01 15:00:00'::timestamp, '2026-03-01 16:00:00'::timestamp, '2026-03-01 14:00:00'::timestamp, 'published', null, null, null::timestamp, null
+          union all select 'r12', 'e1', '2026-03-01 10:00:00'::timestamp, '2026-03-01 09:00:00'::timestamp, null::timestamp, 'rejected', null, null, null::timestamp, null
+          union all select 'r13', 'e1', '2026-03-01 12:00:00'::timestamp, '2026-03-01 12:15:00'::timestamp, null::timestamp, 'published', null, null, '2026-03-02 08:00:00'::timestamp, null
+          union all select 'r14', 'e1', '2026-03-01 12:00:00'::timestamp, null::timestamp, null::timestamp, 'published', null, null, '2026-03-02 08:00:00'::timestamp, null
+          union all select 'r15', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, '2026-03-01 11:00:00'::timestamp, 'published', null, null, null::timestamp, null
+          union all select 'r16', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, 'invalidated', null, null, null::timestamp, null
+
+      - input: ref('lab_requests_change_logs')
+        format: sql
+        rows: |
+          select 'r3' as lab_request_id, '2026-03-01 11:15:00'::timestamp as logged_at, '{"status": "cancelled"}'::jsonb as record_data
+          union all select 'r3', '2026-03-01 11:45:00'::timestamp, '{"status": "cancelled"}'::jsonb
+          union all select 'r3', '2026-03-01 10:10:00'::timestamp, '{"status": "reception_pending"}'::jsonb
+          union all select 'r4', '2026-03-01 12:05:00'::timestamp, '{"status": "reception_pending"}'::jsonb
+          union all select 'r6', '2026-03-01 09:00:00'::timestamp, '{"status": "cancelled"}'::jsonb
+          union all select 'r7', '2026-03-01 10:30:00'::timestamp, '{"status": "reception_pending"}'::jsonb
+          union all select 'r12', '2026-03-01 10:30:00'::timestamp, '{"status": "cancelled"}'::jsonb
+          union all select 'r13', '2026-03-01 14:00:00'::timestamp, '{"status": "published"}'::jsonb
+          union all select 'r13', '2026-03-01 13:00:00'::timestamp, '{"status": "published"}'::jsonb
+          union all select 'r13', '2026-03-01 12:05:00'::timestamp, '{"status": "results_pending"}'::jsonb
+          union all select 'r14', '2026-03-01 12:05:00'::timestamp, '{"status": "results_pending"}'::jsonb
+          union all select 'r15', '2026-03-01 11:05:00'::timestamp, '{"status": "published"}'::jsonb
+          union all select 'r16', '2026-03-01 11:00:00'::timestamp, '{"status": "published"}'::jsonb
+
+    expect:
+      format: sql
+      rows: |
+        select 'r1' as lab_request_id, 'e1' as visit_occurrence_id, '2026-03-01 08:00:00'::timestamp as requested_datetime, '2026-03-01 08:30:00'::timestamp as collected_datetime, '2026-03-01 11:30:00'::timestamp as published_datetime, true as is_completed, 'published'::varchar as request_status, null::varchar as reason_for_cancellation, 'cat1'::varchar as lab_test_category_id, '2026-03-01 11:30:00'::timestamp as closed_datetime, 210::numeric as turnaround__minutes, 30::numeric as request_to_collection__minutes, 180::numeric as collection_to_published__minutes, '00000000-0000-0000-0000-0000000000a1'::uuid as lab_test_panel_request_id
+        union all select 'r2', 'e1', '2026-03-01 09:00:00'::timestamp, '2026-03-01 09:20:00'::timestamp, null::timestamp, false, 'results_pending', null, 'cat1', null::timestamp, null::numeric, 20::numeric, null::numeric, null::uuid
+        union all select 'r3', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', 'clinical', null, '2026-03-01 11:15:00'::timestamp, null::numeric, null::numeric, null::numeric, null::uuid
+        union all select 'r4', 'e1', '2026-03-01 12:00:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', 'duplicate', null, null::timestamp, null::numeric, null::numeric, null::numeric, null::uuid
+        union all select 'r5', 'e1', '2026-03-01 12:30:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', null, null, null::timestamp, null::numeric, null::numeric, null::numeric, null::uuid
+        union all select 'r6', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', null, null, '2026-03-01 09:00:00'::timestamp, null::numeric, null::numeric, null::numeric, null::uuid
+        union all select 'r7', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', null, null, null::timestamp, null::numeric, null::numeric, null::numeric, null::uuid
+        union all select 'r10', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric, null::uuid
+        union all select 'r11', 'e1', '2026-03-01 15:00:00'::timestamp, '2026-03-01 16:00:00'::timestamp, '2026-03-01 14:00:00'::timestamp, true, 'published', null, null, '2026-03-01 14:00:00'::timestamp, null::numeric, 60::numeric, null::numeric, null::uuid
+        union all select 'r12', 'e1', '2026-03-01 10:00:00'::timestamp, '2026-03-01 09:00:00'::timestamp, null::timestamp, false, 'rejected', null, null, null::timestamp, null::numeric, null::numeric, null::numeric, null::uuid
+        union all select 'r13', 'e1', '2026-03-01 12:00:00'::timestamp, '2026-03-01 12:15:00'::timestamp, '2026-03-01 13:00:00'::timestamp, true, 'published', null, null, '2026-03-01 13:00:00'::timestamp, 60::numeric, 15::numeric, 45::numeric, null::uuid
+        union all select 'r14', 'e1', '2026-03-01 12:00:00'::timestamp, null::timestamp, null::timestamp, true, 'published', null, null, null::timestamp, null::numeric, null::numeric, null::numeric, null::uuid
+        union all select 'r15', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, '2026-03-01 11:00:00'::timestamp, true, 'published', null, null, '2026-03-01 11:00:00'::timestamp, 60::numeric, null::numeric, null::numeric, null::uuid
+        union all select 'r16', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, 'invalidated', null, null, null::timestamp, null::numeric, null::numeric, null::numeric, null::uuid
