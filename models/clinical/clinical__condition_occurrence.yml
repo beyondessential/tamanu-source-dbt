@@ -92,3 +92,6 @@ models:
       - name: condition_source_name
         data_type: character varying(255)
         description: "{{ doc('clinical__condition_occurrence__condition_source_name') }}"
+      - name: diagnosis_id
+        data_type: character varying(255)
+        description: "{{ doc('clinical__condition_occurrence__diagnosis_id') }}"
