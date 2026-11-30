@@ -42,7 +42,10 @@ select
 
     -- diagnosis ICD-10 code + name; concept_id deferred to vocab__ (BL-003)
     rd.code as condition_source_value,
-    rd.name as condition_source_name
+    rd.name as condition_source_name,
+
+    -- the diagnosis's own reference-data id, for a consumer keying a mapping on it (BL-007)
+    ed.diagnosis_id
 
 from encounter_diagnoses ed
 join encounters e on e.id = ed.encounter_id
