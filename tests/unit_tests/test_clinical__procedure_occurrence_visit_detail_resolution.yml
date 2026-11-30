@@ -11,6 +11,10 @@ unit_tests:
       are split. proc_nosegment's encounter has no segment at all, so the FK resolves to
       NULL and the row is still emitted rather than dropped. img_asof shows the imaging
       branch resolving by the same rule as the procedure branch.
+
+      BL-002: on the same encounter, img_deleted and img_eie are excluded -- each asserts the
+      request never happened -- while img_cancelled is kept, not completed, since it was
+      genuinely ordered.
     given:
       - input: ref('procedures')
         format: sql
@@ -25,6 +29,12 @@ unit_tests:
         format: sql
         rows: |
           select 'img_asof' as id, '2026-03-04 14:00:00'::timestamp as datetime, 'completed' as status, 'xRay' as imaging_type, 'e4' as encounter_id, 'usr2' as requested_by_id, 'loc2' as location_id
+          union all
+          select 'img_deleted', '2026-03-04 15:00:00'::timestamp, 'deleted', 'xRay', 'e4', 'usr2', 'loc2'
+          union all
+          select 'img_eie', '2026-03-04 15:00:00'::timestamp, 'entered_in_error', 'xRay', 'e4', 'usr2', 'loc2'
+          union all
+          select 'img_cancelled', '2026-03-04 15:00:00'::timestamp, 'cancelled', 'xRay', 'e4', 'usr2', 'loc2'
 
       - input: ref('encounters')
         format: sql
@@ -68,3 +78,5 @@ unit_tests:
         select 'proc_nosegment', 'pat1', '2026-03-03'::date, '2026-03-03 09:00:00'::timestamp, 32817, 'procedure', 'usr1', 'e3', null::varchar, 'loc1', 'PROC1', 'Appendectomy', true
         union all
         select 'img_asof', 'pat1', '2026-03-04'::date, '2026-03-04 14:00:00'::timestamp, 32817, 'imaging request', 'usr2', 'e4', 'vd4b', 'loc2', 'xRay', 'X-Ray', true
+        union all
+        select 'img_cancelled', 'pat1', '2026-03-04'::date, '2026-03-04 15:00:00'::timestamp, 32817, 'imaging request', 'usr2', 'e4', 'vd4b', 'loc2', 'xRay', 'X-Ray', false
