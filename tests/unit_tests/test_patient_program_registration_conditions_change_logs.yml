@@ -25,6 +25,6 @@ unit_tests:
     expect:
       format: csv
       rows: |
-        changelog_id,logged_at,updated_by_user_id,id,datetime,program_registry_condition_id,patient_program_registration_id,program_registry_condition_category_id,reason_for_change,recorded_by_id,deleted_datetime,deleted_by_id
-        550e8400-e29b-41d4-a716-446655440001,2025-06-20 10:00:00,user_001,cond_001,2024-01-15 09:00:00,prog_cond_001,reg_001,primary,initial_registration,cli_001,,
-        550e8400-e29b-41d4-a716-446655440002,2025-06-20 14:30:00,user_002,cond_001,2024-01-16 13:30:00,prog_cond_001,reg_001,secondary,condition_category_updated,cli_002,2024-01-16 15:00:00,cli_003
+        changelog_id,logged_at,logged_at_utc,updated_by_user_id,id,datetime,program_registry_condition_id,patient_program_registration_id,program_registry_condition_category_id,reason_for_change,recorded_by_id,deleted_datetime,deleted_by_id
+        550e8400-e29b-41d4-a716-446655440001,2025-06-20 10:00:00,2025-06-20 10:00:00,user_001,cond_001,2024-01-15 09:00:00,prog_cond_001,reg_001,primary,initial_registration,cli_001,,
+        550e8400-e29b-41d4-a716-446655440002,2025-06-20 14:30:00,2025-06-20 14:30:00,user_002,cond_001,2024-01-16 13:30:00,prog_cond_001,reg_001,secondary,condition_category_updated,cli_002,2024-01-16 15:00:00,cli_003
