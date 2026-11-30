@@ -134,7 +134,8 @@ select
     provider_id,
     visit_occurrence_id,
     condition_source_value,
-    condition_source_name
+    condition_source_name,
+    diagnosis_id
 from encounter_branch
 
 union all
@@ -152,5 +153,6 @@ select
     provider_id,
     visit_occurrence_id,
     condition_source_value,
-    condition_source_name
+    condition_source_name,
+    diagnosis_id
 from registry_branch
