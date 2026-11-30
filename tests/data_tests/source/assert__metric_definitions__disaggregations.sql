@@ -98,6 +98,9 @@ where trim(d) not in (
         -- grouping is applied downstream over diagnosis_code rather than registered here.
         'diagnosis_code',
         'diagnosis',
+        -- diagnosis's reference-data id, the key a deployment's own diagnosis grouping (such
+        -- as surveillance syndromes) is mapped on, since a code can repeat across code systems
+        'diagnosis_id',
         -- diagnosis's certainty -- confirmed, suspected and the rest of the deployment's
         -- list. Disproven and in-error diagnoses never reach the metric.
         'diagnosis_certainty',
