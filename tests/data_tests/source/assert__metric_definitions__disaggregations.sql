@@ -242,5 +242,9 @@ where trim(md.d) not in (
         'manner_of_death',
         -- death's facility source: whether the facility came from the death record or from the
         -- encounter the patient died in (MAUI-6906).
-        'facility_source'
+        'facility_source',
+        -- the EHR use metrics' disaggregations
+        'survey_type',
+        'referral_status',
+        'program_registry_id'
     )
