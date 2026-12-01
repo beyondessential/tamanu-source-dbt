@@ -78,3 +78,8 @@ models:
       - name: sex
         data_type: character varying(255)
         description: The patient's sex as recorded, from clinical__person.
+      - name: age_years
+        data_type: integer
+        description: >-
+          Age in whole years on period_start; NULL when the birth date is unknown. Not banded --
+          the consumer bands it.

@@ -32,7 +32,7 @@ unit_tests:
       - input: ref('clinical__person')
         format: sql
         rows: |
-          select 'p1' as person_id, 'Female' as gender_source_value
+          select 'p1' as person_id, 'Female' as gender_source_value, 1990 as year_of_birth, 3 as month_of_birth, 2 as day_of_birth
       - input: ref('locations')
         format: sql
         rows: |
@@ -40,8 +40,8 @@ unit_tests:
     expect:
       format: sql
       rows: |
-        select 'survey_response' as metric_id, null::text as variant_id, 'r1' as subject_id, '2026-03-01'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'programs' as survey_type, 'facA' as facility_id, 'Female' as sex
+        select 'survey_response' as metric_id, null::text as variant_id, 'r1' as subject_id, '2026-03-01'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'programs' as survey_type, 'facA' as facility_id, 'Female' as sex, 35::int as age_years
         union all
-        select 'survey_response', null::text, 'r2', '2026-03-02'::date, null::date, 'day', 1::numeric, null::boolean, 'referral', 'facA', 'Female'
+        select 'survey_response', null::text, 'r2', '2026-03-02'::date, null::date, 'day', 1::numeric, null::boolean, 'referral', 'facA', 'Female', 36::int
         union all
-        select 'survey_response', null::text, 'r3', '2026-03-03'::date, null::date, 'day', 1::numeric, null::boolean, 'vitals', 'facA', 'Female'
+        select 'survey_response', null::text, 'r3', '2026-03-03'::date, null::date, 'day', 1::numeric, null::boolean, 'vitals', 'facA', 'Female', 36::int

@@ -42,13 +42,14 @@ D5 standard columns: `metric_id` (`'note'`), `variant_id` (NULL), `subject_id`, 
 |---|---|---|---|
 | `facility_id` | varchar(255) | Facility (BL-003) | `not_null` |
 | `sex` | varchar(255) | Patient's sex as recorded |  |
+| `age_years` | integer | Age in whole years on `period_start`; NULL when the birth date is unknown (BL-004) |  |
 
 ## Business logic
 
 - **BL-001:** Rows are notes whose `record_type` is `Encounter`.
 - **BL-002:** An edited note counts once: the latest revision of each `coalesce(updated_note_id, id)` chain as ranked by the `notes__revision_rank` macro (`datetime`, then `created_datetime`, then `id`, all descending), dated by that revision's `datetime`. `subject_id` is the chain's original note id.
 - **BL-003:** `facility_id` is the facility of the `clinical__visit_detail` segment active at the event time, resolved by `visit_detail__active_segment` as `metric__prescription` does (clamped to the encounter's first segment when the event predates every segment; excluded when the encounter has no segment).
-- **BL-004:** `sex` comes from `clinical__person.gender_source_value`.
+- **BL-004:** `sex` comes from `clinical__person.gender_source_value`; `age_years` is the age in whole years on `period_start`, from the `age_years` macro.
 - **BL-005:** Classified `internal`: reads the standard partition only (`sensitive-facility-partition.md` BL-020).
 
 ## Acceptance criteria

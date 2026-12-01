@@ -43,13 +43,14 @@ D5 standard columns: `metric_id` (`'survey_response'`), `variant_id` (NULL), `su
 | `survey_type` | varchar(255) | The survey's type as recorded (programs, referral, vitals, obsolete and so on) | `not_null` |
 | `facility_id` | varchar(255) | Facility (BL-003) | `not_null` |
 | `sex` | varchar(255) | Patient's sex as recorded |  |
+| `age_years` | integer | Age in whole years on `period_start`; NULL when the birth date is unknown (BL-004) |  |
 
 ## Business logic
 
 - **BL-001:** Rows are survey responses that have an encounter, of every survey type; the consumer filters on `survey_type`.
 - **BL-002:** `period_start` is the response's `end_datetime` date; a response with no `end_datetime` is excluded. `subject_id` is the response id.
 - **BL-003:** `facility_id` is the facility of the `clinical__visit_detail` segment active at the event time, resolved by `visit_detail__active_segment` as `metric__prescription` does (clamped to the encounter's first segment when the event predates every segment; excluded when the encounter has no segment).
-- **BL-004:** `sex` comes from `clinical__person.gender_source_value`.
+- **BL-004:** `sex` comes from `clinical__person.gender_source_value`; `age_years` is the age in whole years on `period_start`, from the `age_years` macro.
 - **BL-005:** Classified `internal`: reads the standard partition only (`sensitive-facility-partition.md` BL-020).
 
 ## Acceptance criteria

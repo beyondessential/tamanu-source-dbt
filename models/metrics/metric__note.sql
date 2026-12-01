@@ -58,7 +58,9 @@ event_rows as (
         e.event_datetime,
         loc.facility_id,
         -- BL-004
-        pr.gender_source_value as sex
+        pr.gender_source_value as sex,
+        -- BL-004: age in whole years at the event date; the NULL rule lives in the macro
+        {{ age_years('e.event_datetime::date', 'pr') }} as age_years
     from events e
     -- BL-003: inner join -- a note whose encounter has no segment is excluded
     join active_segment s
@@ -83,5 +85,6 @@ select
     1::numeric as value_numeric,
     null::boolean as value_boolean,
     facility_id,
-    sex
+    sex,
+    age_years
 from event_rows

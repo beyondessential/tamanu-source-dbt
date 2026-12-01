@@ -86,7 +86,9 @@ select
     null::boolean as value_boolean,
     er.facility_id,
     -- BL-004
-    pr.gender_source_value as sex
+    pr.gender_source_value as sex,
+    -- BL-004: age in whole years at period_start; the NULL rule lives in the macro
+    {{ age_years('er.event_datetime::date', 'pr') }} as age_years
 from event_rows er
 join person pr
     on pr.person_id = er.person_id

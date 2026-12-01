@@ -30,7 +30,9 @@ select
     -- BL-003: a patient has no registering facility
     null::varchar as facility_id,
     -- BL-004
-    pr.gender_source_value as sex
+    pr.gender_source_value as sex,
+    -- BL-004: age in whole years at period_start; the NULL rule lives in the macro
+    {{ age_years('p.created_datetime::date', 'pr') }} as age_years
 from patients p
 join person pr
     on pr.person_id = p.id

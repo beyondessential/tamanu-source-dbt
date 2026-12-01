@@ -41,13 +41,14 @@ D5 standard columns: `metric_id` (`'patient_multi_facility_encounter'`), `varian
 |---|---|---|---|
 | `facility_id` | varchar(255) | The second facility | `not_null` |
 | `sex` | varchar(255) | Patient's sex as recorded |  |
+| `age_years` | integer | Age in whole years on `period_start`; NULL when the birth date is unknown (BL-004) |  |
 
 ## Business logic
 
 - **BL-001:** A clinical encounter is one whose type is `admission`, `clinic`, `emergency`, `observation` or `triage`.
 - **BL-002:** One row per patient, dated by the start of the first clinical encounter at a facility other than that of every earlier clinical encounter, ordered by start time then encounter id; `subject_id` is the patient id.
 - **BL-003:** `facility_id` is that encounter's facility: its location's facility, as `metric__encounter` attributes it.
-- **BL-004:** `sex` comes from `clinical__person.gender_source_value`.
+- **BL-004:** `sex` comes from `clinical__person.gender_source_value`; `age_years` is the age in whole years on `period_start`, from the `age_years` macro.
 - **BL-005:** Classified `internal`: reads the standard partition only (`sensitive-facility-partition.md` BL-020).
 
 ## Acceptance criteria

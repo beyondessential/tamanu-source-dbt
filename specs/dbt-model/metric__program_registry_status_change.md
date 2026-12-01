@@ -43,13 +43,14 @@ D5 standard columns: `metric_id` (`'program_registry_status_change'`), `variant_
 | `program_registry_id` | varchar(255) | The registry | `not_null` |
 | `facility_id` | varchar(255) | The version's facility; NULL when followed at a village (BL-003) |  |
 | `sex` | varchar(255) | Patient's sex as recorded |  |
+| `age_years` | integer | Age in whole years on `period_start`; NULL when the birth date is unknown (BL-004) |  |
 
 ## Business logic
 
 - **BL-001:** A version counts when its `clinical_status_id` differs from the previous version of the same registration (ordered by `logged_at_utc`, `record_updated_at_utc`, `changelog_id`, as `int__registration_status_history` does, since local time repeats an hour at a daylight-saving change); the first version counts only when it carries a status. Versions of registrations or registries that are now deleted are excluded. A version whose registration status is `recordedInError` is kept.
 - **BL-002:** `period_start` is the version's `logged_at` date in deployment-local time; `subject_id` is the `changelog_id`.
 - **BL-003:** `facility_id` is the version's `facility_id`; NULL for a registration followed at a village.
-- **BL-004:** `sex` comes from `clinical__person.gender_source_value`.
+- **BL-004:** `sex` comes from `clinical__person.gender_source_value`; `age_years` is the age in whole years on `period_start`, from the `age_years` macro.
 - **BL-005:** Classified `internal`: reads the standard partition only (`sensitive-facility-partition.md` BL-020).
 
 ## Acceptance criteria

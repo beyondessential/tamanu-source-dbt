@@ -33,12 +33,12 @@ unit_tests:
       - input: ref('clinical__person')
         format: sql
         rows: |
-          select 'p1' as person_id, 'Female' as gender_source_value
+          select 'p1' as person_id, 'Female' as gender_source_value, 1990 as year_of_birth, 3 as month_of_birth, 2 as day_of_birth
     expect:
       format: sql
       rows: |
-        select 'program_registry_status_change' as metric_id, null::text as variant_id, 'c1' as subject_id, '2026-03-01'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'reg1' as program_registry_id, 'facA' as facility_id, 'Female' as sex
+        select 'program_registry_status_change' as metric_id, null::text as variant_id, 'c1' as subject_id, '2026-03-01'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'reg1' as program_registry_id, 'facA' as facility_id, 'Female' as sex, 35::int as age_years
         union all
-        select 'program_registry_status_change', null::text, 'c3', '2026-03-03'::date, null::date, 'day', 1::numeric, null::boolean, 'reg1', 'facA', 'Female'
+        select 'program_registry_status_change', null::text, 'c3', '2026-03-03'::date, null::date, 'day', 1::numeric, null::boolean, 'reg1', 'facA', 'Female', 36::int
         union all
-        select 'program_registry_status_change', null::text, 'c5', '2026-03-05'::date, null::date, 'day', 1::numeric, null::boolean, 'reg1', null::text, 'Female'
+        select 'program_registry_status_change', null::text, 'c5', '2026-03-05'::date, null::date, 'day', 1::numeric, null::boolean, 'reg1', null::text, 'Female', 36::int

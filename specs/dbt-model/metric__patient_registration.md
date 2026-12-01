@@ -41,13 +41,14 @@ D5 standard columns: `metric_id` (`'patient_registration'`), `variant_id` (NULL)
 |---|---|---|---|
 | `facility_id` | varchar(255) | NULL: a patient has no registering facility [TBD: see MAUI-7255] |  |
 | `sex` | varchar(255) | Patient's sex as recorded |  |
+| `age_years` | integer | Age in whole years on `period_start`; NULL when the birth date is unknown (BL-004) |  |
 
 ## Business logic
 
 - **BL-001:** Rows are patients; `subject_id` is the patient id.
 - **BL-002:** `period_start` is the date of `patients.created_datetime`, the registration date `ds__patients` uses.
 - **BL-003:** `facility_id` is NULL [TBD: see MAUI-7255].
-- **BL-004:** `sex` comes from `clinical__person.gender_source_value`.
+- **BL-004:** `sex` comes from `clinical__person.gender_source_value`; `age_years` is the age in whole years on `period_start`, from the `age_years` macro.
 - **BL-005:** Classified `internal` (`sensitive-facility-partition.md` BL-020, BL-023). `patients` is not partitioned, so it covers every patient.
 
 ## Acceptance criteria

@@ -45,13 +45,14 @@ D5 standard columns: `metric_id` (`'referral'`), `variant_id` (NULL), `subject_i
 | `is_completed` | boolean | Status is `completed` | `not_null` |
 | `facility_id` | varchar(255) | Facility of the initiating encounter (BL-003) | `not_null` |
 | `sex` | varchar(255) | Patient's sex as recorded |  |
+| `age_years` | integer | Age in whole years on `period_start`; NULL when the birth date is unknown (BL-004) |  |
 
 ## Business logic
 
 - **BL-001:** Rows are referrals with an initiating encounter; `subject_id` is the referral id.
 - **BL-002:** `period_start` is the date of the referral's survey response `end_datetime`; a referral with no survey response or no `end_datetime` is excluded.
 - **BL-003:** `facility_id` is the facility of the `clinical__visit_detail` segment active at the event time, resolved by `visit_detail__active_segment` as `metric__prescription` does (clamped to the encounter's first segment when the event predates every segment; excluded when the encounter has no segment), for the initiating encounter at the referral date.
-- **BL-004:** `is_completed` is true when the status is `completed`; `sex` comes from `clinical__person.gender_source_value`.
+- **BL-004:** `is_completed` is true when the status is `completed`; `sex` comes from `clinical__person.gender_source_value`; `age_years` is the age in whole years on `period_start`, from the `age_years` macro.
 - **BL-005:** Classified `internal`: reads the standard partition only (`sensitive-facility-partition.md` BL-020).
 
 ## Acceptance criteria

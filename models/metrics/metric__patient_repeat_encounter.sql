@@ -49,7 +49,9 @@ select
     -- BL-003: the second encounter's location's facility
     loc.facility_id,
     -- BL-004
-    pr.gender_source_value as sex
+    pr.gender_source_value as sex,
+    -- BL-004: age in whole years at period_start; the NULL rule lives in the macro
+    {{ age_years('ce.visit_start_datetime::date', 'pr') }} as age_years
 from clinical_encounters ce
 join locations loc
     on loc.id = ce.care_site_id

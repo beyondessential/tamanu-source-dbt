@@ -31,17 +31,17 @@ unit_tests:
       - input: ref('clinical__person')
         format: sql
         rows: |
-          select 'p1' as person_id, 'Female' as gender_source_value
+          select 'p1' as person_id, 'Female' as gender_source_value, 1990 as year_of_birth, 3 as month_of_birth, 2 as day_of_birth
           union all
-          select 'p2', 'Male'
+          select 'p2', 'Male', null::int, null::int, null::int
           union all
-          select 'p3', 'Male'
+          select 'p3', 'Male', null::int, null::int, null::int
     expect:
       format: sql
       rows: |
-        select 'patient_repeat_encounter' as metric_id, null::text as variant_id, 'p1' as subject_id, '2026-02-05'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'facB' as facility_id, 'Female' as sex
+        select 'patient_repeat_encounter' as metric_id, null::text as variant_id, 'p1' as subject_id, '2026-02-05'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'facB' as facility_id, 'Female' as sex, 35::int as age_years
         union all
-        select 'patient_repeat_encounter', null::text, 'p3', '2026-01-20'::date, null::date, 'day', 1::numeric, null::boolean, 'facA', 'Male'
+        select 'patient_repeat_encounter', null::text, 'p3', '2026-01-20'::date, null::date, 'day', 1::numeric, null::boolean, 'facA', 'Male', null::int
 
   - name: ac_metric__patient_multi_facility_encounter_second_facility
     model: metric__patient_multi_facility_encounter
@@ -72,10 +72,10 @@ unit_tests:
       - input: ref('clinical__person')
         format: sql
         rows: |
-          select 'p1' as person_id, 'Female' as gender_source_value
+          select 'p1' as person_id, 'Female' as gender_source_value, 1990 as year_of_birth, 3 as month_of_birth, 2 as day_of_birth
           union all
-          select 'p2', 'Male'
+          select 'p2', 'Male', null::int, null::int, null::int
     expect:
       format: sql
       rows: |
-        select 'patient_multi_facility_encounter' as metric_id, null::text as variant_id, 'p1' as subject_id, '2026-03-05'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'facB' as facility_id, 'Female' as sex
+        select 'patient_multi_facility_encounter' as metric_id, null::text as variant_id, 'p1' as subject_id, '2026-03-05'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'facB' as facility_id, 'Female' as sex, 36::int as age_years

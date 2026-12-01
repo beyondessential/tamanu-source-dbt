@@ -77,7 +77,9 @@ select
     -- BL-003
     sf.facility_id,
     -- BL-004
-    pr.gender_source_value as sex
+    pr.gender_source_value as sex,
+    -- BL-004: age in whole years at period_start; the NULL rule lives in the macro
+    {{ age_years('sf.visit_start_datetime::date', 'pr') }} as age_years
 from second_facility sf
 join person pr
     on pr.person_id = sf.person_id

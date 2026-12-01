@@ -74,7 +74,9 @@ select
     -- BL-003: NULL for a registration followed at a village
     sc.facility_id,
     -- BL-004
-    pr.gender_source_value as sex
+    pr.gender_source_value as sex,
+    -- BL-004: age in whole years at period_start; the NULL rule lives in the macro
+    {{ age_years('sc.logged_at::date', 'pr') }} as age_years
 from status_changes sc
 join person pr
     on pr.person_id = sc.patient_id

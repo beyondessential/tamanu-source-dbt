@@ -30,9 +30,9 @@ unit_tests:
       - input: ref('clinical__person')
         format: sql
         rows: |
-          select 'p1' as person_id, 'Female' as gender_source_value
+          select 'p1' as person_id, 'Female' as gender_source_value, 1990 as year_of_birth, 3 as month_of_birth, 2 as day_of_birth
           union all
-          select 'p2', 'Male'
+          select 'p2', 'Male', null::int, null::int, null::int
       - input: ref('locations')
         format: sql
         rows: |
@@ -42,6 +42,6 @@ unit_tests:
     expect:
       format: sql
       rows: |
-        select 'note' as metric_id, null::text as variant_id, 'n1' as subject_id, '2026-03-03'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'facA' as facility_id, 'Female' as sex
+        select 'note' as metric_id, null::text as variant_id, 'n1' as subject_id, '2026-03-03'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'facA' as facility_id, 'Female' as sex, 36::int as age_years
         union all
-        select 'note', null::text, 'n2', '2026-03-04'::date, null::date, 'day', 1::numeric, null::boolean, 'facB', 'Male'
+        select 'note', null::text, 'n2', '2026-03-04'::date, null::date, 'day', 1::numeric, null::boolean, 'facB', 'Male', null::int

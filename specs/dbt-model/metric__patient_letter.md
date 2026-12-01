@@ -42,13 +42,14 @@ D5 standard columns: `metric_id` (`'patient_letter'`), `variant_id` (NULL), `sub
 |---|---|---|---|
 | `facility_id` | varchar(255) | Facility (BL-003); NULL for a document attached to a patient with no encounter |  |
 | `sex` | varchar(255) | Patient's sex as recorded |  |
+| `age_years` | integer | Age in whole years on `period_start`; NULL when the birth date is unknown (BL-004) |  |
 
 ## Business logic
 
 - **BL-001:** Rows are document metadata records; the patient is the document's own patient, else its encounter's patient.
 - **BL-002:** `period_start` is the record's `created_datetime` date; `subject_id` is the record id.
 - **BL-003:** `facility_id` is the facility of the `clinical__visit_detail` segment active at the event time, resolved by `visit_detail__active_segment` as `metric__prescription` does (clamped to the encounter's first segment when the event predates every segment; excluded when the encounter has no segment). A document with no encounter is kept with `facility_id` NULL; a document whose encounter has no segment is excluded.
-- **BL-004:** `sex` comes from `clinical__person.gender_source_value`.
+- **BL-004:** `sex` comes from `clinical__person.gender_source_value`; `age_years` is the age in whole years on `period_start`, from the `age_years` macro.
 - **BL-005:** Classified `internal`: reads the standard partition only (`sensitive-facility-partition.md` BL-020).
 
 ## Acceptance criteria
