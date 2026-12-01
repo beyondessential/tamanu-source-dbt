@@ -1,8 +1,12 @@
 -- int__program_enrolments -- BL-026: one row per patient enrolment in a program registry, with
 -- the registry, clinical status and currently-at resolved.
 --
--- clinical__episode and int__registration_status_history read the same population, so the
--- resolution lives here once rather than in each of them.
+-- Two models need these facts and they must not drift: clinical__episode, which is the OMOP
+-- EPISODE domain and so carries only clinical facts, and ds__patient_program_registrations,
+-- which is a consumer line list and carries what the Tamanu registry screen shows. Those
+-- populations differ by exactly one status -- an enrolment recorded in error is not a clinical
+-- fact (BL-002) but is still something the removed-patients report lists (BL-025) -- so the
+-- resolution lives here and each consumer filters it rather than resolving it again.
 --
 -- BL-001: recorded-in-error rows are kept and clinical__episode drops them, but patients merged
 -- away are excluded here. A registration id embeds its patient id, so a merge cannot repoint it
