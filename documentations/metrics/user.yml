@@ -62,3 +62,25 @@ metrics:
   owner: bes-maui
   status: approved
   spec_path: specs/dbt-model/metric__user_login.md
+- metric_id: user_account
+  kind: metric
+  name: User accounts
+  description: >-
+    Tamanu user accounts other than the system user, dated to the day the account was created.
+  numerator_description: >-
+    User accounts created in the period.
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    BES definition for monitoring Tamanu use. A running total gives the number of user accounts.
+  unit: count
+  subject_grain: user
+  disaggregations:
+  - role_id
+  - visibility_status
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__user_account.md
