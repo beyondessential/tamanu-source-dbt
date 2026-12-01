@@ -1,0 +1,96 @@
+version: 2
+models:
+  - name: metric__referral
+    description: >-
+      D5 metric view for the referral indicator registered in documentations/metrics/ehr_use.yml. Referrals,
+      one row per referral, dated to the day its referral form was completed, with its status and whether
+      it was completed. Facility is that of the initiating encounter's segment active at the referral.
+    config:
+      tags:
+        - clinical
+      meta:
+        owner: bes-maui
+        domain: clinical
+        pii: false
+        classification: internal
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          name: ac_002_metric__referral_grain
+          arguments:
+            combination_of_columns:
+              - metric_id
+              - subject_id
+          config:
+            severity: error
+    columns:
+      - name: metric_id
+        data_type: text
+        description: The registered indicator identifier. Always 'referral'.
+        data_tests:
+          - not_null:
+              name: ac_001_metric__referral_metric_id_not_null
+          - accepted_values:
+              name: ac_001_metric__referral_metric_id_values
+              arguments:
+                values:
+                  - referral
+          - relationships:
+              name: ac_001_metric__referral_metric_id_registered
+              arguments:
+                to: ref('metric_definitions')
+                field: metric_id
+              config:
+                severity: error
+      - name: variant_id
+        data_type: text
+        description: NULL -- the standard definition, with no deployment-specific variant.
+      - name: subject_id
+        data_type: character varying(255)
+        description: The Tamanu referral id.
+        data_tests:
+          - not_null:
+              name: ac_002_metric__referral_subject_id_not_null
+      - name: period_start
+        data_type: date
+        description: The date the referral form was completed.
+        data_tests:
+          - not_null:
+              name: ac_002_metric__referral_period_start_not_null
+      - name: period_end
+        data_type: date
+        description: NULL -- the event is counted on one day.
+      - name: period_granularity
+        data_type: text
+        description: Constant 'day'.
+      - name: value_numeric
+        data_type: numeric
+        description: Always 1 -- one per row. Sum it to count over any grouping.
+      - name: value_boolean
+        data_type: boolean
+        description: NULL -- unused by this metric.
+      - name: referral_status
+        data_type: character varying(255)
+        description: The referral's status as recorded. 'Not recorded' when absent.
+        data_tests:
+          - not_null:
+              name: ac_003_metric__referral_referral_status_not_null
+      - name: is_completed
+        data_type: boolean
+        description: True when the referral's status is completed.
+        data_tests:
+          - not_null:
+              name: ac_003_metric__referral_is_completed_not_null
+      - name: facility_id
+        data_type: character varying(255)
+        description: The facility of the initiating encounter's segment active at the referral.
+        data_tests:
+          - not_null:
+              name: ac_003_metric__referral_facility_id_not_null
+      - name: sex
+        data_type: character varying(255)
+        description: The patient's sex as recorded, from clinical__person.
+      - name: age_years
+        data_type: integer
+        description: >-
+          Age in whole years on period_start; NULL when the birth date is unknown. Not banded --
+          the consumer bands it.

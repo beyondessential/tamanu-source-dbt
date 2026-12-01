@@ -83,3 +83,32 @@ metrics:
   owner: bes-maui
   status: draft
   spec_path: specs/dbt-model/metric__medication_dispense.md
+
+- metric_id: prescription
+  kind: metric
+  name: Prescriptions
+  description: >-
+    Drug prescriptions written against an encounter, one row per encounter prescription, dated to the day the prescription was written.
+  numerator_description: >-
+    Encounter prescriptions, counted on the date each was written
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    BES composition over Tamanu's prescribing workflow; no external indicator anchor (AIHW/WHO/DHIS2) defines a prescription count. Dated to the day written, with the setting of the segment the patient was in at that moment, so the date and the place describe the same moment. The upstream of pharmacy_order: a prescription becomes a pharmacy order only when it is sent to pharmacy.
+  unit: count
+  subject_grain: encounter_prescription
+  disaggregations:
+  - facility_id
+  - encounter_type
+  - visit_detail_concept_id
+  - visit_detail_concept_name
+  - sex
+  - drug_source_value
+  - drug_source_name
+  - department
+  variant_of: null
+  owner: bes-maui
+  status: draft
+  spec_path: specs/dbt-model/metric__prescription.md
