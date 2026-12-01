@@ -1,0 +1,42 @@
+unit_tests:
+  - name: ac_metric__program_registry_status_change_detection
+    model: metric__program_registry_status_change
+    description: >
+      BL-001. Registration g1: v1 enrols with status A (no row, it is the enrolment), v2 keeps A
+      (no row), v3 changes to B (counts). Registration g2: v1 has no status (no row), v2 sets A
+      (counts). Registration g3 is deleted, so its versions are excluded.
+    given:
+      - input: ref('patient_program_registrations_change_logs')
+        format: sql
+        rows: |
+          select 'c1' as changelog_id, 'g1' as id, 'p1' as patient_id, 'reg1' as program_registry_id, 'facA' as facility_id, '2026-03-01 09:00:00'::timestamp as logged_at, '2026-02-28 22:00:00'::timestamp as logged_at_utc, '2026-02-28 22:00:00'::timestamp as record_updated_at_utc, 'A' as clinical_status_id
+          union all
+          select 'c2', 'g1', 'p1', 'reg1', 'facA', '2026-03-02 09:00:00'::timestamp, '2026-03-01 22:00:00'::timestamp, '2026-03-01 22:00:00'::timestamp, 'A'
+          union all
+          select 'c3', 'g1', 'p1', 'reg1', 'facA', '2026-03-03 09:00:00'::timestamp, '2026-03-02 22:00:00'::timestamp, '2026-03-02 22:00:00'::timestamp, 'B'
+          union all
+          select 'c4', 'g2', 'p1', 'reg1', null::text, '2026-03-04 09:00:00'::timestamp, '2026-03-03 22:00:00'::timestamp, '2026-03-03 22:00:00'::timestamp, null::text
+          union all
+          select 'c5', 'g2', 'p1', 'reg1', null::text, '2026-03-05 09:00:00'::timestamp, '2026-03-04 22:00:00'::timestamp, '2026-03-04 22:00:00'::timestamp, 'A'
+          union all
+          select 'c6', 'g3', 'p1', 'reg1', 'facA', '2026-03-06 09:00:00'::timestamp, '2026-03-05 22:00:00'::timestamp, '2026-03-05 22:00:00'::timestamp, 'A'
+      - input: ref('patient_program_registrations')
+        format: sql
+        rows: |
+          select 'g1' as id
+          union all
+          select 'g2'
+      - input: ref('program_registries')
+        format: sql
+        rows: |
+          select 'reg1' as id
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'p1' as person_id, 'Female' as gender_source_value, 1990 as year_of_birth, 3 as month_of_birth, 2 as day_of_birth
+    expect:
+      format: sql
+      rows: |
+        select 'program_registry_status_change' as metric_id, null::text as variant_id, 'c3' as subject_id, '2026-03-03'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'reg1' as program_registry_id, 'facA' as facility_id, 'Female' as sex, 36::int as age_years
+        union all
+        select 'program_registry_status_change', null::text, 'c5', '2026-03-05'::date, null::date, 'day', 1::numeric, null::boolean, 'reg1', null::text, 'Female', 36::int
