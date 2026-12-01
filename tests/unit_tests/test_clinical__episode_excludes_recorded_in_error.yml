@@ -3,9 +3,10 @@ unit_tests:
     model: clinical__episode
     description: >
       BL-002, AC-012. An enrolment recorded in error is a data-entry mistake rather than a
-      clinical fact, so it gets no episode. It stays in int__program_enrolments (BL-026) --
-      this model is where the clinical population is drawn from the wider one. The
-      merged-patient exclusion happens upstream, in the intermediate.
+      clinical fact, so it gets no episode. It stays in int__program_enrolments, because
+      ds__patient_program_registrations lists it for the removed-patients report and always has
+      (BL-025, BL-026) -- this model is where the clinical population is drawn from the wider
+      one. The merged-patient exclusion happens upstream, in the intermediate.
     given:
       - input: ref('int__program_enrolments')
         format: sql
