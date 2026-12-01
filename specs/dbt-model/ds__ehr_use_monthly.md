@@ -48,7 +48,7 @@ still form their own combination.
 | `metric__survey_response` | forms, referral forms, vitals |
 | `metric__death` | deaths recorded |
 | `metric__encounter_diagnosis` | diagnoses recorded |
-| `metric__patient_letter` | patient letters |
+| `metric__document` | documents |
 | `metric__program_registry_enrolment` | patients added to a program registry |
 | `metric__program_registry_status_change` | registry status changes |
 | `metric__referral` | referrals and referrals completed |
@@ -98,7 +98,7 @@ columns its BL-002 rule names (`metric_id`, `encounter_type`, `survey_type`, `is
   | `vitals` | `clinical_event` | `metric__survey_response` where `survey_type` is `vitals` |
   | `deaths` | `clinical_event` | `metric__death` |
   | `diagnoses` | `clinical_event` | `metric__encounter_diagnosis` |
-  | `patient_letters` | `clinical_event` | `metric__patient_letter` |
+  | `documents` | `clinical_event` | `metric__document` |
   | `registry_enrolments` | `clinical_event` | `metric__program_registry_enrolment`, dated by `period_start` |
   | `registry_status_changes` | `clinical_event` | `metric__program_registry_status_change` |
   | `referrals` | `referrals` | `metric__referral` |
@@ -164,7 +164,7 @@ records and the test patient are excluded in both.
 | Imaging requests resulted | Dated by the first result, else the request time | Dated by the first result, else the request time (BL-004) |
 | Vaccinations | Given, not given and unknown | Given and not given |
 | Births | Dated by date of birth; no date, no row | Dated by date of birth, else registration date |
-| Patient letters | Dropped when the document had no encounter | Counted, with no facility |
+| Documents | Labelled patient letters but counted every document; dropped when the document had no encounter | Every document, labelled as documents; one with no encounter is counted with no facility |
 | Registry enrolments | Every registration | Excludes registrations recorded in error |
 | Registry status changes | Dated in the database session's timezone | Dated in deployment-local time |
 | Users | Every user, including the system user | The system user excluded |

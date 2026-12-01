@@ -1,9 +1,9 @@
 version: 2
 models:
-  - name: metric__patient_letter
+  - name: metric__document
     description: >-
-      D5 metric view for the patient_letter indicator registered in documentations/metrics/ehr_use.yml.
-      Patient letters and documents attached to a patient or an encounter, one row per document, dated
+      D5 metric view for the document indicator registered in documentations/metrics/ehr_use.yml.
+      Documents attached to a patient or an encounter, one row per document, dated
       to the day it was created. A document on an encounter takes the facility of the segment active when
       it was created; one attached to the patient alone has no facility.
     config:
@@ -16,7 +16,7 @@ models:
         classification: internal
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          name: ac_002_metric__patient_letter_grain
+          name: ac_002_metric__document_grain
           arguments:
             combination_of_columns:
               - metric_id
@@ -26,17 +26,17 @@ models:
     columns:
       - name: metric_id
         data_type: text
-        description: The registered indicator identifier. Always 'patient_letter'.
+        description: The registered indicator identifier. Always 'document'.
         data_tests:
           - not_null:
-              name: ac_001_metric__patient_letter_metric_id_not_null
+              name: ac_001_metric__document_metric_id_not_null
           - accepted_values:
-              name: ac_001_metric__patient_letter_metric_id_values
+              name: ac_001_metric__document_metric_id_values
               arguments:
                 values:
-                  - patient_letter
+                  - document
           - relationships:
-              name: ac_001_metric__patient_letter_metric_id_registered
+              name: ac_001_metric__document_metric_id_registered
               arguments:
                 to: ref('metric_definitions')
                 field: metric_id
@@ -50,13 +50,13 @@ models:
         description: The Tamanu document metadata id.
         data_tests:
           - not_null:
-              name: ac_002_metric__patient_letter_subject_id_not_null
+              name: ac_002_metric__document_subject_id_not_null
       - name: period_start
         data_type: date
         description: The date the document was created.
         data_tests:
           - not_null:
-              name: ac_002_metric__patient_letter_period_start_not_null
+              name: ac_002_metric__document_period_start_not_null
       - name: period_end
         data_type: date
         description: NULL -- the event is counted on one day.

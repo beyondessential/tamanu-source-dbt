@@ -1,13 +1,13 @@
--- metric__patient_letter -- D5 metric view for the patient letter indicator registered in
--- documentations/metrics/ehr_use.yml: patient_letter.
+-- metric__document -- D5 metric view for the document indicator registered in
+-- documentations/metrics/ehr_use.yml: document.
 --
--- Patient letters and documents attached to a patient or an encounter, one row per document,
+-- Documents attached to a patient or an encounter, one row per document,
 -- dated to the day it was created. A document on an encounter takes the facility of the
 -- clinical__visit_detail segment active when it was created; a document attached to the patient
 -- alone has no facility.
 --
 -- The registry carries the definition; this model is its implementation.
--- See specs/dbt-model/metric__patient_letter.md for BL-001..BL-005.
+-- See specs/dbt-model/metric__document.md for BL-001..BL-005.
 
 with document_metadata as (
     select * from {{ ref('document_metadata') }}
@@ -75,7 +75,7 @@ event_rows as (
 
 -- D5 wide format: value_boolean is unused by this metric
 select
-    'patient_letter'::text as metric_id,
+    'document'::text as metric_id,
     null::text as variant_id,
     er.event_id::varchar as subject_id,
     -- BL-002

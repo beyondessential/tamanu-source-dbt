@@ -54,11 +54,12 @@ metrics:
   owner: bes-maui
   status: approved
   spec_path: specs/dbt-model/metric__survey_response.md
-- metric_id: patient_letter
+- metric_id: document
   kind: metric
-  name: Patient letters and documents
+  name: Documents
   description: >-
-    Patient letters and documents attached to a patient or encounter, dated to the day created.
+    Documents attached to a patient or encounter, letters and uploads alike, dated to the day
+    created.
   numerator_description: >-
     Documents created in the period.
   denominator_description: null
@@ -75,7 +76,7 @@ metrics:
   variant_of: null
   owner: bes-maui
   status: approved
-  spec_path: specs/dbt-model/metric__patient_letter.md
+  spec_path: specs/dbt-model/metric__document.md
 - metric_id: patient_registration
   kind: metric
   name: Patient registrations

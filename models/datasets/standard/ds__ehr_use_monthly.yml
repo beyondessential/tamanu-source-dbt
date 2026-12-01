@@ -57,7 +57,7 @@ models:
                   - vitals
                   - deaths
                   - diagnoses
-                  - patient_letters
+                  - documents
                   - registry_enrolments
                   - registry_status_changes
                   - referrals

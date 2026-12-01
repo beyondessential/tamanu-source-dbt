@@ -1,17 +1,17 @@
-# dbt Model Spec: `metric__patient_letter`
+# dbt Model Spec: `metric__document`
 
 ## Purpose
 
-Counts patient letters and documents attached to a patient or encounter. Feeds the patient letters event type in `ds__ehr_use_monthly` (BES IO 1.1 and IO 1.3).
+Counts documents, letters and uploads alike, attached to a patient or encounter. Feeds the documents event type in `ds__ehr_use_monthly` (BES IO 1.1 and IO 1.3).
 
-Registered as `patient_letter` in `documentations/metrics/ehr_use.yml` (`kind: metric`, `unit: count`, `spec_path` this file). Part of the set listed in
+Registered as `document` in `documentations/metrics/ehr_use.yml` (`kind: metric`, `unit: count`, `spec_path` this file). Part of the set listed in
 [`ds__ehr_use_monthly.md`](ds__ehr_use_monthly.md).
 
 ## Identity
 
 | Field | Value |
 |---|---|
-| **Name** | `metric__patient_letter` |
+| **Name** | `metric__document` |
 | **Type** | dbt model |
 | **Layer** | `metric__` |
 | **Materialisation** | env-aware: `table` on `analytics*`, `view` otherwise |
@@ -36,7 +36,7 @@ Registered as `patient_letter` in `documentations/metrics/ehr_use.yml` (`kind: m
 
 ## Output schema
 
-D5 standard columns: `metric_id` (`'patient_letter'`), `variant_id` (NULL), `subject_id`, `period_start` (date), `period_end` (NULL), `period_granularity` (`'day'`), `value_numeric` (1), `value_boolean` (NULL).
+D5 standard columns: `metric_id` (`'document'`), `variant_id` (NULL), `subject_id`, `period_start` (date), `period_end` (NULL), `period_granularity` (`'day'`), `value_numeric` (1), `value_boolean` (NULL).
 
 | Column | Type | Description | Tests |
 |---|---|---|---|

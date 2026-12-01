@@ -9,7 +9,7 @@
     ('medications', 'metric__prescription'),
     ('deaths', 'metric__death'),
     ('diagnoses', 'metric__encounter_diagnosis'),
-    ('patient_letters', 'metric__patient_letter'),
+    ('documents', 'metric__document'),
     ('registry_enrolments', 'metric__program_registry_enrolment'),
     ('registry_status_changes', 'metric__program_registry_status_change'),
     ('referrals', 'metric__referral'),
