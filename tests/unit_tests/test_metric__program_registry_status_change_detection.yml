@@ -2,9 +2,9 @@ unit_tests:
   - name: ac_metric__program_registry_status_change_detection
     model: metric__program_registry_status_change
     description: >
-      BL-001. Registration g1: v1 sets status A (counts), v2 keeps A (no row), v3 changes to B
-      (counts). Registration g2: v1 has no status (no row), v2 sets A (counts). Registration g3
-      is deleted, so its versions are excluded.
+      BL-001. Registration g1: v1 enrols with status A (no row, it is the enrolment), v2 keeps A
+      (no row), v3 changes to B (counts). Registration g2: v1 has no status (no row), v2 sets A
+      (counts). Registration g3 is deleted, so its versions are excluded.
     given:
       - input: ref('patient_program_registrations_change_logs')
         format: sql
@@ -37,8 +37,6 @@ unit_tests:
     expect:
       format: sql
       rows: |
-        select 'program_registry_status_change' as metric_id, null::text as variant_id, 'c1' as subject_id, '2026-03-01'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'reg1' as program_registry_id, 'facA' as facility_id, 'Female' as sex, 35::int as age_years
-        union all
-        select 'program_registry_status_change', null::text, 'c3', '2026-03-03'::date, null::date, 'day', 1::numeric, null::boolean, 'reg1', 'facA', 'Female', 36::int
+        select 'program_registry_status_change' as metric_id, null::text as variant_id, 'c3' as subject_id, '2026-03-03'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'reg1' as program_registry_id, 'facA' as facility_id, 'Female' as sex, 36::int as age_years
         union all
         select 'program_registry_status_change', null::text, 'c5', '2026-03-05'::date, null::date, 'day', 1::numeric, null::boolean, 'reg1', null::text, 'Female', 36::int

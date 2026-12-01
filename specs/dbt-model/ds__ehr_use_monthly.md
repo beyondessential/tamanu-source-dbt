@@ -166,7 +166,7 @@ records and the test patient are excluded in both.
 | Births | Dated by date of birth; no date, no row | Dated by date of birth, else registration date |
 | Documents | Labelled patient letters but counted every document; dropped when the document had no encounter | Every document, labelled as documents; one with no encounter is counted with no facility |
 | Registry enrolments | Every registration | Excludes registrations recorded in error |
-| Registry status changes | Dated in the database session's timezone | Dated in deployment-local time |
+| Registry status changes | The first version counted when it had a status, so an enrolment with a status also counted as a status change; dated in the database session's timezone | Only a status that differs from the previous version; dated in deployment-local time |
 | Users | Every user, including the system user | The system user excluded |
 | Sensitive facilities | Counted | Counted only where the source metric covers them: births, deaths, vaccinations, patients and users; `metric__program_registry_enrolment` is partitioned and the other metrics read the standard partition (`sensitive-facility-partition.md` BL-020 to BL-022) |
 | Breakdown | Country totals; women only in a separate model | Facility and sex on every row |

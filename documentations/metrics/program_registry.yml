@@ -131,9 +131,11 @@ metrics:
   kind: metric
   name: Program registry status changes
   description: >-
-    Changes of clinical status on a patient's program registration, dated to the day logged.
+    Changes of clinical status on a patient's program registration, dated to the day logged. The
+    status set at enrolment is not a change.
   numerator_description: >-
-    Status changes logged in the period.
+    Status changes logged in the period: versions whose status differs from the previous version
+    of the same registration.
   denominator_description: null
   data_source: tamanu
   definition_source: BES

@@ -50,13 +50,13 @@ versions as (
         on r.id = cl.program_registry_id
 ),
 
--- BL-001: a version counts when its status differs from the previous version's; the first
--- version counts only when it carries a status
+-- BL-001: a version counts when its status differs from the previous version's. The first
+-- version never counts: it is the enrolment, which metric__program_registry_enrolment counts.
 status_changes as (
     select *
     from versions
-    where (version_number = 1 and clinical_status_id is not null)
-        or (version_number > 1 and clinical_status_id is distinct from previous_clinical_status_id)
+    where version_number > 1
+        and clinical_status_id is distinct from previous_clinical_status_id
 )
 
 -- D5 wide format: value_boolean is unused by this metric
