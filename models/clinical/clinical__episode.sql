@@ -6,9 +6,9 @@
 -- observation_period. An assembled episode (an ART regimen line) belongs in derived__.
 --
 -- BL-001: one row per patient enrolment in a program registry, on a patient bases/patients
--- carries. The enrolment facts are resolved once in int__program_enrolments (BL-026); this
--- model filters that population to the clinical one and adds the episode boundaries and OMOP
--- shaping.
+-- carries. The enrolment facts are resolved once in int__program_enrolments and shared with
+-- ds__patient_program_registrations (BL-026); this model filters that population to the
+-- clinical one and adds the episode boundaries and OMOP shaping.
 --
 -- Sources only from bases/ and intermediate (D10).
 -- See specs/dbt-model/clinical__episode.md for BL-001..BL-011.

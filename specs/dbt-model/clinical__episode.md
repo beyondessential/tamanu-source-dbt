@@ -30,8 +30,9 @@ record, with nothing computed, where `derived__` is for computed analytic constr
 [`derived-elements-conventions.md`](../../.maui/knowledge/standards/derived-elements-conventions.md)
 describes — clinically meaningful multi-domain sequences — which an enrolment is not.
 
-Two intermediates support it: `int__program_enrolments`, which resolves the enrolment facts, and
-`int__registration_status_history`, the status timeline.
+Three companions land in the same change: `int__registration_status_history`, a registry-condition
+branch on `clinical__condition_occurrence`, and `ds__patient_program_registrations` rebased onto
+this model.
 
 ## Purpose
 
@@ -47,7 +48,7 @@ encounter: it spans one, and a patient can be enrolled for years.
 
 **Who reads it.** `derived__cohort_*` (a registry is the most direct cohort definition Tamanu
 offers), `metric__` programme indicators needing an enrolled denominator — retention, treatment
-coverage, loss to follow-up.
+coverage, loss to follow-up — and `ds__patient_program_registrations`.
 
 ## Grain
 
@@ -70,7 +71,7 @@ the history is aggregated to one row per registration before it is joined.
 | `{{ ref('facilities') }}` | Registering facility, and currently-at facility |
 | `{{ ref('patients') }}` | Scopes the model to the people `clinical__person` carries (BL-001) |
 | `{{ ref('reference_data') }}` | Currently-at village |
-| `{{ ref('int__program_enrolments') }}` | The enrolment facts, resolved once and shared with `int__registration_status_history` (BL-026) |
+| `{{ ref('int__program_enrolments') }}` | The enrolment facts, resolved once and shared with the dataset (BL-026) |
 | `{{ ref('int__registration_status_history') }}` | When the registration became `inactive`, for the episode end (BL-004) |
 
 `bases/patient_program_registrations` already excludes soft-deleted rows and the test patient.
@@ -181,21 +182,54 @@ questions about transitions rather than current state.
   patient and floors coverage at Tamanu 2.33.0. `history_source` distinguishes a logged change
   from the synthetic current-state row, which BL-004 depends on.
 
+### Registry conditions in `clinical__condition_occurrence`
+
+Registry conditions become a second branch of `clinical__condition_occurrence`, resolving OQ-1
+in that model's spec, which owns the branch: its BL-007 to BL-011 state the union, the null
+`visit_occurrence_id`, the person route through the enrolment, the condition-category status
+and the deletion exclusion, and its AC-008 to AC-013 assert them. What this spec owes that
+branch is the episode every registry-condition row hangs off, which its AC-013 checks.
+
 ### `int__program_enrolments`
 
 **Grain.** One row per patient enrolment in a program registry — the same grain as this model,
 one status wider.
 
-**Why it exists.** `clinical__episode` and `int__registration_status_history` need the same
-enrolment population resolved the same way, so the resolution lives here once and each consumer
-reads it.
+**Why it exists.** `clinical__episode` and `ds__patient_program_registrations` need the same
+enrolment facts resolved the same way, but not the same rows: the episode is a clinical fact and
+excludes enrolments recorded in error, while the dataset lists them for the removed-patients
+report (BL-025). Resolving currently-at in both is the duplication BL-022 exists to prevent, so
+the resolution lives here once and each consumer filters it.
 
 - **BL-026:** One row per enrolment held by a patient `bases/patients` carries, whatever its
   registration status, with registry, clinical status and currently-at resolved (BL-007) and the
   other lookups left-joined (BL-011). Recorded-in-error rows are kept for `clinical__episode` to
-  drop and merged-away patients are excluded here, so `clinical__episode` and
+  drop and merged-away patients are excluded here, so both consumers and
   `int__registration_status_history` inherit BL-001's population rule from one place; the model is
   ephemeral and materialises nothing.
+
+### `ds__patient_program_registrations` rebased
+
+The dataset currently reads `bases/` directly and resolves currently-at itself, duplicating
+BL-007. It is rebased so the enrolment facts have one definition.
+
+- **BL-022:** Enrolment facts — registration status and datetime, program registry, clinical
+  status, currently-at, registering facility, registered-by, deactivation — are read from
+  `int__program_enrolments` (BL-026), the same model `clinical__episode` reads, so the two
+  cannot drift. The dataset joins no base registration table at all.
+- **BL-023:** Patient demographics, `patient_additional_data` contact and administrative columns,
+  and the related-condition aggregation stay in the dataset: they are Tupaia presentation concerns
+  and not part of the OMOP episode.
+- **BL-024:** The dataset's output columns, their names and their order are unchanged, so no
+  consumer's column contract moves.
+- **BL-025:** The dataset keeps enrolments recorded in error, which have no episode (BL-002) but
+  are listed by `program-registry-removed-patients-line-list` — its filter is
+  `registration_status != 'active'`, which catches `recordedInError` alongside `inactive`. This is
+  why the dataset reads `int__program_enrolments` rather than `clinical__episode`: the two
+  populations differ by exactly this one status.
+
+  `program-registry-line-list`, the other consumer, filters `registration_status = 'active'`
+  and is unaffected — the two reports partition the dataset between them.
 
 ## Acceptance criteria
 
@@ -217,14 +251,17 @@ reads it.
 | AC-014 | Every history `episode_id` appears in `clinical__episode`, without exception | BL-012 | singular test |
 | AC-015 | Each registration's latest history row matches `clinical__episode`'s current status | BL-014 | singular test |
 | AC-016 | An `inactive` registration with no `deactivated_datetime` has an end iff a logged history entry putting it `inactive` exists — the synthetic current-state row does not qualify | BL-004, BL-006 | singular test |
+| AC-017 | `ds__patient_program_registrations` emits the same column set as before the rebase | BL-024 | singular test asserting the column list |
 | AC-018 | `episode_concept_id`, `episode_object_concept_id`, `episode_parent_id` and `episode_number` are always null | BL-009, BL-010 | singular test |
+| AC-023 | `ds__patient_program_registrations` row count equals `clinical__episode` row count plus the recorded-in-error enrolments | BL-022, BL-025, BL-026 | singular test |
+| AC-025 | `ds__patient_program_registrations` still emits the patient, contact and related-condition columns | BL-023 | covered by AC-017's column-list assertion, which names them |
 | AC-026 | `program_registry_id` is not null | BL-001, BL-026 | dbt `not_null` |
 | AC-027 | Every non-null `provider_id` and `deactivated_by_provider_id` appears in `ref__provider` | BL-011 | `relationships` |
 | AC-028 | Two changes an hour apart across a DST fall-back, sharing a local `logged_at`, are both kept in the history and numbered in UTC order | BL-012 | unit test |
 | AC-029 | An episode closed by two status changes inside a DST fall-back's repeated hour ends at the earlier by `logged_at_utc` | BL-004 | unit test |
 
-BL-026 is asserted by AC-012 (the episode population drawn from it) together with AC-008 and
-AC-009, which pin the currently-at resolution it owns.
+BL-026 is asserted by AC-023 (the two populations differ by exactly the recorded-in-error
+rows) together with AC-008 and AC-009, which pin the currently-at resolution it now owns.
 
 BL-013, BL-015 and BL-016 carry no acceptance criterion: the first two describe what the change log
 can and cannot show, and the third is a sourcing rule enforced by review rather than by a test.
@@ -236,9 +273,12 @@ BL-008 is asserted indirectly by AC-015, which pins the history's final row to t
 bases/patient_program_registrations ──┬──►  int__program_enrolments  ─┬─►  clinical__episode  ─┬─►  derived__cohort_*
 bases/program_registries            ──┤    (all statuses)          │         ▲           └─►  metric__ programme indicators
 bases/program_registry_clinical_...  ─┤                            │         │
-bases/facilities / reference_data   ──┘                            └──►  int__registration_status_history
-                                                                             ▲
-bases/patient_program_registrations_change_logs ─────────────────────────────┘
+bases/facilities / reference_data   ──┘                            └─►  ds__patient_program_registrations
+                                                                       │
+bases/patient_program_registrations_change_logs ──►  int__registration_status_history ─┘
+
+bases/patient_program_registration_conditions   ──►  clinical__condition_occurrence
+                                                       (second branch, resolves its OQ-1)
 ```
 
 ## Open questions
@@ -291,6 +331,5 @@ to `clinical__episode` (the enrolment) — the same question, without a hierarch
 
 | Date | Author | Change |
 |---|---|---|
-| 2026-11-11 | Maui team | Ported to the `2.60` and `2.61` branches with `ref__care_site`'s facility grain and the change-log base's UTC sort columns. The registry-condition branch on `clinical__condition_occurrence` and the `ds__patient_program_registrations` rebase are not on these branches, so their clauses (BL-022 to BL-025, AC-017, AC-023, AC-025) are absent here. |
 | 2026-10-16 | Maui team | [MAUI-7018](https://linear.app/bes/issue/MAUI-7018): BL-012 orders, deduplicates and keys the history on `logged_at_utc`, a sort-only column the change-log base now exposes, AC-013 is keyed on it, and BL-004 takes the earliest change by it, so two changes inside a DST fall-back's repeated hour keep their order (AC-028, AC-029). `logged_at` is unchanged. |
 | 2026-08-23 | Maui team | Initial spec. `clinical__episode` over program registries, with the episode end resolved through the change log rather than `deactivated_datetime` alone, and `int__program_enrolments` holding the enrolment resolution that `clinical__episode` and `ds__patient_program_registrations` share across their two populations — the dataset keeps enrolments recorded in error, which `program-registry-removed-patients-line-list` lists. Merged-away patients are excluded because a registration id embeds its patient id, so a merge cannot repoint it the way it repoints an encounter and the enrolment would otherwise get a `person_id` no `clinical__person` row answers to. `ref__care_site` gained a facility grain (its BL-007) so AC-011 can relate a registering facility without repointing the FK at `bases/facilities`, which D2 forbids. |
