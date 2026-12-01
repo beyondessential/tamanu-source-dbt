@@ -259,5 +259,11 @@ where trim(md.d) not in (
         'is_selected_for_surgery',
         'procedure_sequence',
         'has_first_surgical_procedure',
-        'consult_type'
+        'consult_type',
+        -- survey_response's survey type: a consumer splits forms, referral forms and vitals by it
+        'survey_type',
+        -- referral's status as recorded, 'Not recorded' when absent
+        'referral_status',
+        -- program_registry_status_change's registry, as the program registry id
+        'program_registry_id'
     )
