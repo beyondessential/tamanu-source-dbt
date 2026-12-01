@@ -155,8 +155,9 @@ records and the test patient are excluded in both.
 | Measure | Old rule | New rule |
 |---|---|---|
 | Rows dropped | Events whose location did not resolve, or whose patient was missing | Events whose encounter has no segment (event metrics) |
-| Clinical encounters | Any of the five types at any point in the encounter's history | The encounter's current type |
-| Continuity measures | Same history-based encounter type rule | The encounter's current type |
+| Clinical encounters | Any of the five types at any point in the encounter's history, so an encounter with no history rows was never counted | The encounter's current type, so an encounter with no history rows is counted |
+| Continuity measures | Same history-based encounter type rule | The encounter's current type, as for clinical encounters |
+| Facility of an encounter's events | Notes: the location at the note's time from the encounter history, else the encounter's current location. Forms, vitals, referral forms and documents: the encounter's current location | The `clinical__visit_detail` segment active at the event time, clamped to the encounter's first segment when the event is earlier than every segment |
 | Procedures | Dropped when the procedure had no location | Counted, facility from the segment |
 | Lab requests received | Every request, including deleted and entered-in-error | Excludes deleted and entered-in-error, and requests with no test or panel |
 | Lab requests resulted | Dated by the latest log entry for the current status | Dated by the publish time (BL-004 fallback) |
@@ -171,6 +172,40 @@ records and the test patient are excluded in both.
 | Users | Every user, including the system user; dated by the earliest change-log time in the database session's timezone | The system user excluded; the same change-log time, in deployment-local time |
 | Sensitive facilities | Counted | Counted only where the source metric covers them: births, deaths, vaccinations, patients and users; `metric__program_registry_enrolment` is partitioned and the other metrics read the standard partition (`sensitive-facility-partition.md` BL-020 to BL-022) |
 | Breakdown | Country totals; women only in a separate model | Facility and sex on every row |
+
+## Labels
+
+The Tupaia visuals show the old labels. `measure_label` uses the new wording below; the visual
+change decides which wording the matrix shows.
+
+| `measure` | Old label (`bes__phr_mel_1_1`, `ds__clinical_events`) | `measure_label` |
+|---|---|---|
+| `patients` | Number of patients in Tamanu | Patients registered |
+| `clinical_encounters` | Number of clinical encounters in Tamanu | Clinical encounters |
+| `notes` | Notes recorded | Notes recorded |
+| `procedures` | Procedures recorded | Procedures recorded |
+| `lab_requests_received` | Lab requests received | Lab requests received |
+| `lab_requests_resulted` | Lab requests resulted | Lab requests resulted |
+| `imaging_requests_received` | Imaging requests received | Imaging requests received |
+| `imaging_requests_resulted` | Imaging requests resulted | Imaging requests resulted |
+| `medications` | Medication documented | Medications documented |
+| `vaccinations` | Vaccination recorded | Vaccinations recorded |
+| `births` | Birth registration | Births registered |
+| `forms` | Form completed | Forms completed |
+| `referral_forms` | Referrals submitted | Referral forms submitted |
+| `vitals` | Vitals recorded | Vitals recorded |
+| `deaths` | Deaths record | Deaths recorded |
+| `diagnoses` | Diagnoses recorded | Diagnoses recorded |
+| `documents` | Patient letter creation | Documents created |
+| `registry_enrolments` | Patients added to program registry | Patients added to a program registry |
+| `registry_status_changes` | Status changed on program registry | Program registry status changes |
+| `referrals` | Number of referrals | Referrals |
+| `referrals_completed` | Used for % referrals followed up | Referrals completed |
+| `users` | Number of Tamanu users | User accounts |
+| `patients_repeat_encounter` | Number of patients with >1 clinical encounter (multiple visits) | Patients with more than one clinical encounter |
+| `patients_multi_facility` | Number of patients with a clinical encounter from >1 health facility (multiple sites) | Patients seen at more than one facility |
+
+The old clinical events matrix row is the sum over `measure_group = 'clinical_event'`.
 
 ## Lineage
 
