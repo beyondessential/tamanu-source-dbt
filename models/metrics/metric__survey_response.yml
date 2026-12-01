@@ -1,0 +1,92 @@
+version: 2
+models:
+  - name: metric__survey_response
+    description: >-
+      D5 metric view for the survey_response indicator registered in documentations/metrics/ehr_use.yml.
+      Survey responses submitted on an encounter, one row per response, dated to the day it was completed,
+      with its survey type so a consumer can count forms, referral forms or vitals. Facility is that of
+      the encounter segment active when it was completed.
+    config:
+      tags:
+        - clinical
+      meta:
+        owner: bes-maui
+        domain: clinical
+        pii: false
+        classification: internal
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          name: ac_002_metric__survey_response_grain
+          arguments:
+            combination_of_columns:
+              - metric_id
+              - subject_id
+          config:
+            severity: error
+    columns:
+      - name: metric_id
+        data_type: text
+        description: The registered indicator identifier. Always 'survey_response'.
+        data_tests:
+          - not_null:
+              name: ac_001_metric__survey_response_metric_id_not_null
+          - accepted_values:
+              name: ac_001_metric__survey_response_metric_id_values
+              arguments:
+                values:
+                  - survey_response
+          - relationships:
+              name: ac_001_metric__survey_response_metric_id_registered
+              arguments:
+                to: ref('metric_definitions')
+                field: metric_id
+              config:
+                severity: error
+      - name: variant_id
+        data_type: text
+        description: NULL -- the standard definition, with no deployment-specific variant.
+      - name: subject_id
+        data_type: character varying(255)
+        description: The Tamanu survey response id.
+        data_tests:
+          - not_null:
+              name: ac_002_metric__survey_response_subject_id_not_null
+      - name: period_start
+        data_type: date
+        description: The date the response was completed.
+        data_tests:
+          - not_null:
+              name: ac_002_metric__survey_response_period_start_not_null
+      - name: period_end
+        data_type: date
+        description: NULL -- the event is counted on one day.
+      - name: period_granularity
+        data_type: text
+        description: Constant 'day'.
+      - name: value_numeric
+        data_type: numeric
+        description: Always 1 -- one per row. Sum it to count over any grouping.
+      - name: value_boolean
+        data_type: boolean
+        description: NULL -- unused by this metric.
+      - name: survey_type
+        data_type: character varying(255)
+        description: >-
+          The survey's type as recorded, for example programs, referral, vitals or obsolete.
+        data_tests:
+          - not_null:
+              name: ac_003_metric__survey_response_survey_type_not_null
+      - name: facility_id
+        data_type: character varying(255)
+        description: The facility of the encounter segment active when the response was completed.
+        data_tests:
+          - not_null:
+              name: ac_003_metric__survey_response_facility_id_not_null
+      - name: sex
+        data_type: character varying(255)
+        description: The patient's sex as recorded, from clinical__person.
+      - name: age_years
+        data_type: integer
+        description: >-
+          Age in whole years on period_start; NULL when the birth date is unknown. Not banded --
+          the consumer bands it.
