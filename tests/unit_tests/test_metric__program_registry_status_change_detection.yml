@@ -9,17 +9,17 @@ unit_tests:
       - input: ref('patient_program_registrations_change_logs')
         format: sql
         rows: |
-          select 'c1' as changelog_id, 'g1' as id, 'p1' as patient_id, 'reg1' as program_registry_id, 'facA' as facility_id, '2026-03-01 09:00:00'::timestamp as logged_at, 'A' as clinical_status_id
+          select 'c1' as changelog_id, 'g1' as id, 'p1' as patient_id, 'reg1' as program_registry_id, 'facA' as facility_id, '2026-03-01 09:00:00'::timestamp as logged_at, '2026-03-01 09:00:00'::timestamp as record_updated_at, 'A' as clinical_status_id
           union all
-          select 'c2', 'g1', 'p1', 'reg1', 'facA', '2026-03-02 09:00:00'::timestamp, 'A'
+          select 'c2', 'g1', 'p1', 'reg1', 'facA', '2026-03-02 09:00:00'::timestamp, '2026-03-02 09:00:00'::timestamp, 'A'
           union all
-          select 'c3', 'g1', 'p1', 'reg1', 'facA', '2026-03-03 09:00:00'::timestamp, 'B'
+          select 'c3', 'g1', 'p1', 'reg1', 'facA', '2026-03-03 09:00:00'::timestamp, '2026-03-03 09:00:00'::timestamp, 'B'
           union all
-          select 'c4', 'g2', 'p1', 'reg1', null::text, '2026-03-04 09:00:00'::timestamp, null::text
+          select 'c4', 'g2', 'p1', 'reg1', null::text, '2026-03-04 09:00:00'::timestamp, '2026-03-04 09:00:00'::timestamp, null::text
           union all
-          select 'c5', 'g2', 'p1', 'reg1', null::text, '2026-03-05 09:00:00'::timestamp, 'A'
+          select 'c5', 'g2', 'p1', 'reg1', null::text, '2026-03-05 09:00:00'::timestamp, '2026-03-05 09:00:00'::timestamp, 'A'
           union all
-          select 'c6', 'g3', 'p1', 'reg1', 'facA', '2026-03-06 09:00:00'::timestamp, 'A'
+          select 'c6', 'g3', 'p1', 'reg1', 'facA', '2026-03-06 09:00:00'::timestamp, '2026-03-06 09:00:00'::timestamp, 'A'
       - input: ref('patient_program_registrations')
         format: sql
         rows: |
