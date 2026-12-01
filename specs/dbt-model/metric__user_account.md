@@ -30,7 +30,7 @@ Registered as `user_account` in `documentations/metrics/user.yml` (`kind: metric
 
 | Reference | Why we need it |
 |---|---|
-| `users`, `users_metadata` | Users and their creation time (`users` has no created column) |
+| `users` | Users and their creation time |
 
 ## Output schema
 
@@ -44,7 +44,7 @@ D5 standard columns: `metric_id` (`'user_account'`), `variant_id` (NULL), `subje
 ## Business logic
 
 - **BL-001:** Rows are users other than the system user; `subject_id` is the user id.
-- **BL-002:** `period_start` is the date of `users_metadata.created_datetime` converted to `var("timezone")` (the metadata column is a `timestamptz`); a user with no metadata row has no creation time and is excluded.
+- **BL-002:** `period_start` is the date of `users.created_datetime`, the user record's own creation time in deployment-local time, as `metric__patient_registration` dates patients.
 - **BL-003:** No facility or sex: a user can access several facilities and has no recorded sex.
 - **BL-004:** `role_id` and `visibility_status` are carried so a consumer can restrict to activated or non-admin users, as `metric__user_login` does.
 - **BL-005:** Classified `internal` (`sensitive-facility-partition.md` BL-020, BL-023). `users` is not partitioned, so it covers every user.

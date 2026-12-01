@@ -9,10 +9,6 @@
 
 with users as (
     select * from {{ ref('users') }}
-),
-
-users_metadata as (
-    select * from {{ ref('users_metadata') }}
 )
 
 -- D5 wide format: value_boolean is unused by this metric
@@ -20,9 +16,8 @@ select
     'user_account'::text as metric_id,
     null::text as variant_id,
     u.id::varchar as subject_id,
-    -- BL-002: the metadata creation time is a timestamptz, so convert it to deployment-local
-    -- time before taking the date
-    (um.created_datetime at time zone '{{ var("timezone") }}')::date as period_start,
+    -- BL-002: the user record's own creation time, already deployment-local in the base
+    u.created_datetime::date as period_start,
     null::date as period_end,
     'day'::text as period_granularity,
     1::numeric as value_numeric,
@@ -31,8 +26,5 @@ select
     u.role as role_id,
     u.visibility_status
 from users u
--- BL-002: a user with no metadata row has no creation time and is excluded
-join users_metadata um
-    on um.id = u.id
 -- BL-001: every user but the system user
 where u.id <> '00000000-0000-0000-0000-000000000000'
