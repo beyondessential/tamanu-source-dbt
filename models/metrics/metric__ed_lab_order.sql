@@ -101,10 +101,22 @@ test_orders as (
     where r.lab_test_panel_request_id is null
 ),
 
+-- visits that have an emergency segment: only their orders can be counted (BL-005)
+ed_visits as (
+    select distinct vd.visit_occurrence_id
+    from visit_detail vd
+    where vd.visit_detail_concept_id = 9203
+),
+
+-- kept to those visits before the segment match, so the match stays small
 orders as (
-    select * from panel_orders
-    union all
-    select * from test_orders
+    select o.*
+    from (
+        select * from panel_orders
+        union all
+        select * from test_orders
+    ) o
+    where o.visit_occurrence_id in (select ev.visit_occurrence_id from ed_visits ev)
 ),
 
 -- BL-005: the segment active at the request's own time, with the first-segment clamp
