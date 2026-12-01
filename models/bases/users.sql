@@ -4,7 +4,6 @@
 ) }}
 select
     id,
-    created_at at time zone '{{ var("timezone") }}' as created_datetime,
     display_id,
     display_name,
     email,
