@@ -30,7 +30,7 @@ Registered as `patient_registration` in `documentations/metrics/ehr_use.yml` (`k
 
 | Reference | Why we need it |
 |---|---|
-| `patients` | Patients and their creation time (`created_datetime`, already deployment-local) |
+| `patients`, `patients_metadata` | Patients, and their creation time from the change log |
 | `clinical__person` | Sex |
 
 ## Output schema
@@ -46,7 +46,7 @@ D5 standard columns: `metric_id` (`'patient_registration'`), `variant_id` (NULL)
 ## Business logic
 
 - **BL-001:** Rows are patients; `subject_id` is the patient id.
-- **BL-002:** `period_start` is the date of `patients.created_datetime`, the registration date `ds__patients` uses.
+- **BL-002:** `period_start` is the date of `patients_metadata.created_datetime` converted to `var("timezone")` (the metadata column is a `timestamptz`), as the legacy model and `metric__user_account` date a record's creation; a patient with no metadata row has no creation time and is excluded.
 - **BL-003:** `facility_id` is NULL [TBD: see MAUI-7255].
 - **BL-004:** `sex` comes from `clinical__person.gender_source_value`; `age_years` is the age in whole years on `period_start`, from the `age_years` macro.
 - **BL-005:** Classified `internal` (`sensitive-facility-partition.md` BL-020, BL-023). `patients` is not partitioned, so it covers every patient.

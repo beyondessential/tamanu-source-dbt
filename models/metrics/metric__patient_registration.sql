@@ -11,8 +11,24 @@ with patients as (
     select * from {{ ref('patients') }}
 ),
 
+patients_metadata as (
+    select * from {{ ref('patients_metadata') }}
+),
+
 person as (
     select * from {{ ref('clinical__person') }}
+),
+
+-- BL-002: the earliest change-log time, as the legacy model dated patients. It is a timestamptz,
+-- so convert it to deployment-local time before taking the date. A patient with no change-log
+-- row has no creation time and is excluded.
+registrations as (
+    select
+        p.id as person_id,
+        (pm.created_datetime at time zone '{{ var("timezone") }}')::date as registration_date
+    from patients p
+    join patients_metadata pm
+        on pm.id = p.id
 )
 
 -- D5 wide format: value_boolean is unused by this metric
@@ -20,9 +36,9 @@ select
     'patient_registration'::text as metric_id,
     null::text as variant_id,
     -- BL-001
-    p.id::varchar as subject_id,
-    -- BL-002: created_datetime is already deployment-local in the base
-    p.created_datetime::date as period_start,
+    r.person_id::varchar as subject_id,
+    -- BL-002
+    r.registration_date as period_start,
     null::date as period_end,
     'day'::text as period_granularity,
     1::numeric as value_numeric,
@@ -32,7 +48,7 @@ select
     -- BL-004
     pr.gender_source_value as sex,
     -- BL-004: age in whole years at period_start; the NULL rule lives in the macro
-    {{ age_years('p.created_datetime::date', 'pr') }} as age_years
-from patients p
+    {{ age_years('r.registration_date', 'pr') }} as age_years
+from registrations r
 join person pr
-    on pr.person_id = p.id
+    on pr.person_id = r.person_id
