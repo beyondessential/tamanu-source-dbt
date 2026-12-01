@@ -1,0 +1,47 @@
+unit_tests:
+  - name: ac_metric__survey_response_types
+    model: metric__survey_response
+    description: >
+      BL-001, BL-002. Every survey type with an encounter is kept with its type; r4 has no
+      encounter and r5 no completion time, so both are excluded.
+    given:
+      - input: ref('survey_responses')
+        format: sql
+        rows: |
+          select 'r1' as id, 's_prog' as survey_id, 'e1' as encounter_id, '2026-03-01 10:00:00'::timestamp as end_datetime
+          union all
+          select 'r2', 's_ref', 'e1', '2026-03-02 10:00:00'::timestamp
+          union all
+          select 'r3', 's_vit', 'e1', '2026-03-03 10:00:00'::timestamp
+          union all
+          select 'r4', 's_prog', null::text, '2026-03-04 10:00:00'::timestamp
+          union all
+          select 'r5', 's_prog', 'e1', null::timestamp
+      - input: ref('surveys')
+        format: sql
+        rows: |
+          select 's_prog' as id, 'programs' as survey_type
+          union all
+          select 's_ref', 'referral'
+          union all
+          select 's_vit', 'vitals'
+      - input: ref('clinical__visit_detail')
+        format: sql
+        rows: |
+          select 'vd1' as visit_detail_id, 'e1' as visit_occurrence_id, 'p1' as person_id, '2026-03-01 08:00:00'::timestamp as visit_detail_start_datetime, 'locA' as care_site_id
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'p1' as person_id, 'Female' as gender_source_value, 1990 as year_of_birth, 3 as month_of_birth, 2 as day_of_birth
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'locA' as id, 'facA' as facility_id
+    expect:
+      format: sql
+      rows: |
+        select 'survey_response' as metric_id, null::text as variant_id, 'r1' as subject_id, '2026-03-01'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'programs' as survey_type, 'facA' as facility_id, 'Female' as sex, 35::int as age_years
+        union all
+        select 'survey_response', null::text, 'r2', '2026-03-02'::date, null::date, 'day', 1::numeric, null::boolean, 'referral', 'facA', 'Female', 36::int
+        union all
+        select 'survey_response', null::text, 'r3', '2026-03-03'::date, null::date, 'day', 1::numeric, null::boolean, 'vitals', 'facA', 'Female', 36::int
