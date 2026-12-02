@@ -1,0 +1,29 @@
+unit_tests:
+  - name: ac_003_ac_004_metric__user_account_dates
+    model: metric__user_account
+    description: >
+      BL-001, BL-002. U1 has a change-log row and is dated by it, in deployment-local time. U2 has
+      none, as on a deployment whose change log does not record users, and is dated by the
+      record's own creation time instead of being dropped. The system user has no row.
+    overrides:
+      vars:
+        timezone: 'Pacific/Auckland'
+    given:
+      - input: ref('users')
+        format: sql
+        rows: |
+          select 'U1' as id, '2026-03-01 08:00:00'::timestamp as created_datetime, 'practitioner' as role, 'current' as visibility_status
+          union all
+          select 'U2', '2026-04-10 09:30:00'::timestamp, 'practitioner', 'current'
+          union all
+          select '00000000-0000-0000-0000-000000000000', '2020-01-01 00:00:00'::timestamp, 'system', 'current'
+      - input: ref('users_metadata')
+        format: sql
+        rows: |
+          select 'U1' as id, '2026-02-27 20:00:00+00'::timestamptz as created_datetime
+          union all
+          select '00000000-0000-0000-0000-000000000000', '2020-01-01 00:00:00+00'::timestamptz
+    expect:
+      rows:
+        - {subject_id: 'U1', period_start: '2026-02-28'}
+        - {subject_id: 'U2', period_start: '2026-04-10'}
