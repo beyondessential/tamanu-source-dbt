@@ -1,0 +1,32 @@
+unit_tests:
+  - name: ac_004_metric__patient_registration_change_log_fallback
+    model: metric__patient_registration
+    description: >
+      BL-002. P1 has a change-log row and is dated by it, in deployment-local time (a late-evening
+      UTC time is the next day in Pacific/Auckland). P2 has none, as on a deployment whose change
+      log does not record patients, and is dated by the record's own creation time instead of
+      being dropped.
+    overrides:
+      vars:
+        timezone: 'Pacific/Auckland'
+    given:
+      - input: ref('patients')
+        format: sql
+        rows: |
+          select 'P1' as id, '2026-03-01 08:00:00'::timestamp as created_datetime
+          union all
+          select 'P2', '2026-04-10 09:30:00'::timestamp
+      - input: ref('patients_metadata')
+        format: sql
+        rows: |
+          select 'P1' as id, '2026-02-27 20:00:00+00'::timestamptz as created_datetime
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'P1' as person_id, 'Female' as gender_source_value, 1990 as year_of_birth, 1 as month_of_birth, 1 as day_of_birth
+          union all
+          select 'P2', 'Male', 1985, 6, 1
+    expect:
+      rows:
+        - {subject_id: 'P1', period_start: '2026-02-28'}
+        - {subject_id: 'P2', period_start: '2026-04-10'}
