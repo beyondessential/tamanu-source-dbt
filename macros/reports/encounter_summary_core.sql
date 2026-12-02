@@ -117,6 +117,91 @@ to_char(({{ to_bound }})::timestamp + interval '2 days', 'YYYY-MM-DD HH24:MI:SS'
     and e.start_date_iso <= {{ candidate_to }}
     {%- endif %}
     and {{ encounter_scope_common_filters() }}
+    {# BL-015: the department, area and encounter type filters, applied to the scope rather
+       than to the finished rows. Each restates, against encounter_history itself, the rule
+       the aggregation below uses to build the value the filter used to test:
+
+       - department: a history row whose department and location resolve, that is the
+         creation row or a department change, the rows encounter_changes collects into
+         department_ids;
+       - area: the same for location, the rows that can open a new area in
+         location_group_ids (a move within one area only repeats an area already listed);
+       - encounter type: BL-012, read off encounter_history itself rather than the
+         consolidation below, whose department and location joins can drop the first row
+         and change the answer. Outpatient and emergency come from the visit concept of the
+         first row, ordered as clinical__visit_detail orders its segments, and inpatient
+         from any admission row.
+
+       They are semi-joins on real columns, which the planner can estimate. The outer
+       `where` they replace tested aggregate outputs, estimated at one row whatever the
+       data, on top of a scope already costed at a fraction of its size (BL-008). At one
+       row the planner drives the final joins as nested loops and re-runs each aggregate
+       CTE per encounter, which is quadratic in the scope.
+
+       The first-row test is two `exists` rather than a `limit 1` subquery compared to a
+       constant: the planner gives that comparison a fixed selectivity too, and it collapses
+       the estimate again as soon as a second filter is selected. #}
+    and (
+        {{ parameter('departmentId') }} is null
+        or exists (
+            select 1
+            from {{ ref('encounter_history') }} ehf
+            join {{ ref('departments') }} df
+                on df.id = ehf.department_id
+            join {{ ref('locations') }} lf
+                on lf.id = ehf.location_id
+            where ehf.encounter_id = e.id
+                and ehf.department_id = {{ parameter('departmentId') }}
+                and (ehf.change_type is null or 'department' = any(ehf.change_type))
+        )
+    )
+    and (
+        {{ parameter('locationGroupId') }} is null
+        or exists (
+            select 1
+            from {{ ref('encounter_history') }} ehf
+            join {{ ref('departments') }} df
+                on df.id = ehf.department_id
+            join {{ ref('locations') }} lf
+                on lf.id = ehf.location_id
+            where ehf.encounter_id = e.id
+                and lf.location_group_id = {{ parameter('locationGroupId') }}
+                and (ehf.change_type is null or 'location' = any(ehf.change_type))
+        )
+    )
+    and (
+        {{ parameter('encounterTypeGroup') }} is null
+        {%- for group, concept_id in [('outpatient', 9202), ('emergency', 9203)] %}
+        or (
+            {{ parameter('encounterTypeGroup') }} = '{{ group }}'
+            and exists (
+                select 1
+                from {{ ref('encounter_history') }} ehf
+                join {{ ref('map__omop_visit_type') }} vmf
+                    on vmf.local_code = ehf.encounter_type
+                where ehf.encounter_id = e.id
+                    and vmf.concept_id = {{ concept_id }}
+                    and not exists (
+                        select 1
+                        from {{ ref('encounter_history') }} ehp
+                        where ehp.encounter_id = ehf.encounter_id
+                            and (ehp.datetime, ehp.id::varchar) < (ehf.datetime, ehf.id::varchar)
+                    )
+            )
+        )
+        {%- endfor %}
+        or (
+            {{ parameter('encounterTypeGroup') }} = 'inpatient'
+            and exists (
+                select 1
+                from {{ ref('encounter_history') }} ehf
+                join {{ ref('map__omop_visit_type') }} vmf
+                    on vmf.local_code = ehf.encounter_type
+                where ehf.encounter_id = e.id
+                    and vmf.concept_id = 9201
+            )
+        )
+    )
 {%- endset -%}
 
 with encounters_in_scope as (
@@ -137,9 +222,8 @@ with encounters_in_scope as (
 ),
 
 
-{#- BL-014: the scope's encounter_history rows, read once and shared by
-    encounter_history_consolidated and encounter_type_groups. encounter_history has no
-    index on encounter_id, so each separate read is a full scan of the table. -#}
+{#- BL-014: the scope's encounter_history rows, read once for the output. The filters in
+    the scope CTE (BL-015) read encounter_history themselves, and only when selected. -#}
 history_in_scope as (
     select
         eh.id,
@@ -274,21 +358,6 @@ encounter_changes as (
         to_char({{ to_user_selected_timezone('coalesce(max(datetime) filter (where \'location\' = any(change_type) and location_group_id is distinct from prev_location_group_id), min(datetime) filter (where change_type is null))') }}, '{{ var("datetime_format") }}') as discharge_location_group_datetime
     from encounter_history_consolidated
     group by encounter_id
-),
-
-{# BL-012: outpatient and emergency come from the visit concept of the encounter's first
-   history row, ordered as clinical__visit_detail orders its segments, and inpatient from
-   any admission row. Read from history_in_scope, not encounter_history_consolidated,
-   whose department and location joins can drop the first row and change the answer. #}
-encounter_type_groups as (
-    select
-        eh.encounter_id,
-        (array_agg(vm.concept_id order by eh.datetime, eh.id::varchar))[1] as first_visit_concept_id,
-        coalesce(bool_or(vm.concept_id = 9201), false) as is_admitted
-    from history_in_scope eh
-    left join {{ ref('map__omop_visit_type') }} vm
-        on vm.local_code = eh.encounter_type
-    group by eh.encounter_id
 ),
 
 encounter_diagnoses as (
@@ -629,7 +698,7 @@ select
     ec.location_group_datetimes,
     ec.locations,
     ec.location_datetimes,
-    -- BL-004: the id arrays the outer filters test, built by the aggregation
+    -- BL-004: the id arrays built by the aggregation, for a caller filtering on them
     ec.department_ids,
     ec.location_group_ids,
     -- clinical aggregates
@@ -655,8 +724,6 @@ left join {{ ref('users') }} c
     on c.id = eis.clinician_id
 join encounter_changes ec
     on ec.encounter_id = eis.encounter_id
-left join encounter_type_groups etg
-    on etg.encounter_id = eis.encounter_id
 left join {{ ref('triages') }} t
     on t.encounter_id = eis.encounter_id
 left join {{ ref('discharges') }} d
@@ -691,27 +758,8 @@ left join encounter_imaging_requests eir
     on eir.encounter_id = eis.encounter_id
 left join encounter_notes en
     on en.encounter_id = eis.encounter_id
--- BL-005: report-layer parameter() filters stay in the core
+-- BL-005, BL-015: every parameter() filter is in the scope CTE, so there is no outer `where`
 -- BL-003: no `order by` here -- a caller wraps this in a subquery, where ordering is
 -- not guaranteed to survive, so the caller applies its own
-where
-    case
-        when {{ parameter('departmentId') }} is null then true
-        else {{ parameter('departmentId') }} = any(ec.department_ids::text [])
-    end
-    and case
-        when {{ parameter('locationGroupId') }} is null then true
-        else {{ parameter('locationGroupId') }} = any(ec.location_group_ids::text [])
-    end
-    -- BL-013: an encounter is kept when it belongs to the selected group
-    and case
-        when {{ parameter('encounterTypeGroup') }} is null then true
-        when {{ parameter('encounterTypeGroup') }} = 'outpatient'
-            then etg.first_visit_concept_id = 9202 -- OMOP 'Outpatient Visit'
-        when {{ parameter('encounterTypeGroup') }} = 'emergency'
-            then etg.first_visit_concept_id = 9203 -- OMOP 'Emergency Room Visit'
-        when {{ parameter('encounterTypeGroup') }} = 'inpatient'
-            then etg.is_admitted
-    end
 
 {% endmacro %}
