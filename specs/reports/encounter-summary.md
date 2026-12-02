@@ -53,11 +53,11 @@ text. Each caller applies its own `translate_label`, `to_char` and timezone shif
   compiled core carries nine `:timezone` placeholders as a result.
 - **BL-003:** The core applies no `order by`. A caller wraps it in a subquery, where
   ordering is not guaranteed to survive, so ordering is the caller's responsibility.
-- **BL-004:** `department_ids` and `location_group_ids` are emitted. The `departmentId`
-  and `locationGroupId` filters test membership of arrays built by the aggregation, so
-  they cannot be applied before it, and a caller filtering the same way needs them.
-- **BL-005:** The `parameter()` filters live in the core — in the scope CTE and the outer
-  `where`. The core is therefore report-layer, and lives under `macros/reports/`.
+- **BL-004:** `department_ids` and `location_group_ids` are emitted, for a caller that
+  filters on the departments or areas an encounter passed through. The report's own
+  `departmentId` and `locationGroupId` filters no longer read them (BL-015).
+- **BL-005:** The `parameter()` filters live in the core, all of them in the scope CTE
+  (BL-015). The core is therefore report-layer, and lives under `macros/reports/`.
 - **BL-006:** Seven outputs leave the core already formatted, in the viewer's timezone,
   applied inside the CTEs: `discharge_department_datetime`,
   `discharge_location_datetime`, `discharge_location_group_datetime`; the
@@ -145,8 +145,21 @@ text. Each caller applies its own `translate_label`, `to_char` and timezone shif
   `inpatient`, and a `surveyResponse` encounter is in no group.
 - **BL-013:** `encounterTypeGroup` keeps an encounter that belongs to the selected group. With
   nothing selected, no encounter is filtered out.
-- **BL-014:** `encounter_history` is read once per run, in `history_in_scope`, which both the
-  history consolidation and BL-012's classification read from.
+- **BL-014:** `encounter_history` is read once for the output, in `history_in_scope`. A
+  selected `departmentId`, `locationGroupId` or `encounterTypeGroup` filter reads it again
+  in the scope CTE (BL-015); with none selected there is no second read.
+- **BL-015:** `departmentId`, `locationGroupId` and `encounterTypeGroup` are applied in the
+  scope CTE, as `exists` tests against `encounter_history`, not to the finished rows. Each
+  restates the rule that builds the value the filter used to test: a history row whose
+  department and location resolve, that is the creation row or a department change, for
+  `department_ids`; the same for location, for `location_group_ids`; and BL-012 for the
+  encounter type group. Filtering the finished rows tested aggregate outputs, which the
+  planner costs at one row whatever the data. On top of BL-008's underestimate that drove
+  the final joins as nested loops and re-ran each aggregate per encounter, which is
+  quadratic in the scope, so a wide date range did not finish. The first-row test of BL-012
+  is written as two `exists`, not a `limit 1` subquery compared to a constant, which the
+  planner also costs at a fixed fraction and which was slow again once a second filter was
+  selected.
 
 ## Relationship to the visit metrics
 
@@ -238,7 +251,8 @@ not expected to agree and should not be reconciled.
 | AC-017 | `inpatient` keeps any encounter with an admission row. | BL-012, BL-013 | `test_encounter_summary_encounter_type_filter_inpatient` |
 | AC-018 | `outpatient` keeps an encounter that started as an outpatient type, whatever its type at discharge. | BL-012, BL-013 | `test_encounter_summary_encounter_type_filter_outpatient` |
 | AC-019 | With no group selected every encounter is returned, including one in no group. | BL-013 | `test_encounter_summary_encounter_type_filter_unset` |
-| AC-020 | With no group selected the output is unchanged by BL-012–BL-014, and the plan reads `encounter_history` once with or without a group selected. | BL-013, BL-014 | Row-level `except all` both directions against the release database, both date fields, 7-day, 3-month and full windows, every group; `EXPLAIN (ANALYZE)` counts the `encounter_history` scans. Recorded on the PR. |
+| AC-020 | With no group selected the output is unchanged by BL-012–BL-014, and the plan reads `encounter_history` once with no filter selected. | BL-013, BL-014 | Row-level `except all` both directions against the release database, both date fields, 7-day, 3-month and full windows, every group; `EXPLAIN (ANALYZE)` counts the `encounter_history` scans. Recorded on the PR. |
+| AC-021 | Each of `departmentId`, `locationGroupId` and `encounterTypeGroup`, alone and combined, returns the rows the outer-`where` form returned. | BL-015 | `test_encounter_summary_encounter_type_filter_*` |
 
 ## Open questions
 
@@ -259,3 +273,4 @@ not expected to agree and should not be reconciled.
 | 2026-09-21 | Forward-ported BL-008/009/010 from `2.54` (#1382, #1391). Numbered to avoid BL-007 and AC-006, which `main` already used for the history-actor left join, so the two lines stayed mergeable. |
 | 2026-09-27 | BL-011: every note aggregate reads each note's current revision (`notes__revision_rank`), so an edited imaging note no longer contributes the text it replaced. BL-010: same-second notes order by `created_datetime`. |
 | 2026-10-28 | BL-012/BL-013: `encounterTypeGroup` filter, classified as the visit metrics behind the Tupaia counts classify an encounter rather than by its type at discharge (MAUI-7063). BL-014: `encounter_history` read once and shared. |
+| 2026-12-02 | BL-015: the department, area and encounter type filters move from the outer `where` into the scope CTE, where the planner can estimate them. `encounter_type_groups` is removed, its rule now stated in the scope filter. BL-004, BL-005 and BL-014 reworded to match. Output unchanged. |
