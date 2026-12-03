@@ -38,7 +38,7 @@
     {'measure': 'vitals', 'group': 'clinical_event', 'label': 'Vitals recorded', 'model': 'metric__survey_response', 'where': "survey_type = 'vitals'"},
     {'measure': 'deaths', 'group': 'clinical_event', 'label': 'Deaths recorded', 'model': 'metric__death'},
     {'measure': 'diagnoses', 'group': 'clinical_event', 'label': 'Diagnoses recorded', 'model': 'metric__encounter_diagnosis'},
-    {'measure': 'documents', 'group': 'clinical_event', 'label': 'Documents created', 'model': 'metric__document'},
+    {'measure': 'documents', 'group': 'clinical_event', 'label': 'Patient letter creation', 'model': 'metric__encounter_document'},
     {'measure': 'registry_enrolments', 'group': 'clinical_event', 'label': 'Patients added to a program registry', 'model': 'metric__program_registry_enrolment'},
     {'measure': 'registry_status_changes', 'group': 'clinical_event', 'label': 'Program registry status changes', 'model': 'metric__program_registry_status_change'},
     {'measure': 'referrals', 'group': 'referrals', 'label': 'Referrals', 'model': 'metric__referral'},
