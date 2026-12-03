@@ -296,6 +296,8 @@ report.reporting.prescriptionDoseAmount,Dose amount
 report.reporting.prescriptionDosingUnit,Dosing unit
 report.reporting.prescriptionEncounterType,Encounter type
 report.reporting.prescriptionFrequency,Frequency
+report.reporting.prescriptionOngoingMedicationDiscontinued,Ongoing medication discontinued
+report.reporting.prescriptionOngoingMedicationDiscontinuingReason,Ongoing medication discontinuing reason
 report.reporting.prescriptionIsOngoing,Is ongoing
 report.reporting.prescriptionIsPRN,Is PRN
 report.reporting.prescriptionIsVariableDose,Is variable dose
