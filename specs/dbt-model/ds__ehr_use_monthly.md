@@ -24,7 +24,7 @@ dashboard items, through a Tupaia data table per deployment [TBD: OQ-002].
 | **Linear issue** | [MAUI-7255](https://linear.app/bes/issue/MAUI-7255) |
 | **Repo** | `tamanu-source-dbt` |
 | **Created** | 2026-11-30 |
-| **Last updated** | 2026-11-30 |
+| **Last updated** | 2026-12-03 |
 
 ## Grain
 
@@ -48,7 +48,7 @@ still form their own combination.
 | `metric__survey_response` | forms, referral forms, vitals |
 | `metric__death` | deaths recorded |
 | `metric__encounter_diagnosis` | diagnoses recorded |
-| `metric__document` | documents |
+| `metric__encounter_document` | documents attached to an encounter |
 | `metric__program_registry_enrolment` | patients added to a program registry |
 | `metric__program_registry_status_change` | registry status changes |
 | `metric__referral` | referrals and referrals completed |
@@ -98,7 +98,7 @@ columns its BL-002 rule names (`metric_id`, `encounter_type`, `survey_type`, `is
   | `vitals` | `clinical_event` | `metric__survey_response` where `survey_type` is `vitals` |
   | `deaths` | `clinical_event` | `metric__death` |
   | `diagnoses` | `clinical_event` | `metric__encounter_diagnosis` |
-  | `documents` | `clinical_event` | `metric__document` |
+  | `documents` | `clinical_event` | `metric__encounter_document` (documents attached to an encounter only, as the old model counted) |
   | `registry_enrolments` | `clinical_event` | `metric__program_registry_enrolment`, dated by `period_start` |
   | `registry_status_changes` | `clinical_event` | `metric__program_registry_status_change` |
   | `referrals` | `referrals` | `metric__referral` |
@@ -118,8 +118,8 @@ columns its BL-002 rule names (`metric_id`, `encounter_type`, `survey_type`, `is
   same `measure`, `facility_id` and `sex`, over all history, matching NULL to NULL; a month with
   no events carries the previous total.
 - **BL-006 (facility):** `facility_id` is taken from the source metric unchanged. It is NULL
-  for patients, users, home births, deaths with no facility, letters with no encounter, and
-  registrations followed at a village.
+  for patients, users, home births, deaths with no facility, and registrations followed
+  at a village.
 - **BL-007 (sex):** `sex` is lower-cased so `'female'` selects women whatever the deployment's
   casing; NULL becomes `'not recorded'` so a Tupaia array filter keeps the row. `users` has no
   sex and stays NULL.
@@ -165,7 +165,7 @@ records and the test patient are excluded in both.
 | Imaging requests resulted | Dated by the first result, else the request time | Dated by the first result, else the request time (BL-004) |
 | Vaccinations | Given, not given and unknown | Given and not given |
 | Births | Dated by date of birth; no date, no row | Dated by date of birth, else registration date |
-| Documents | Labelled patient letters but counted every document; dropped when the document had no encounter | Every document, labelled as documents; one with no encounter is counted with no facility |
+| Documents | Labelled patient letters but counted every document; dropped when the document had no encounter | The same documents and label: every document attached to an encounter, labelled patient letter creation |
 | Registry enrolments | Every registration | Excludes registrations recorded in error |
 | Registry status changes | The first version counted when it had a status, so an enrolment with a status also counted as a status change; dated in the database session's timezone | Only a status that differs from the previous version; dated in deployment-local time |
 | Patients | Dated by the earliest change-log time in the database session's timezone | The same change-log time, in deployment-local time |
@@ -196,7 +196,7 @@ change decides which wording the matrix shows.
 | `vitals` | Vitals recorded | Vitals recorded |
 | `deaths` | Deaths record | Deaths recorded |
 | `diagnoses` | Diagnoses recorded | Diagnoses recorded |
-| `documents` | Patient letter creation | Documents created |
+| `documents` | Patient letter creation | Patient letter creation |
 | `registry_enrolments` | Patients added to program registry | Patients added to a program registry |
 | `registry_status_changes` | Status changed on program registry | Program registry status changes |
 | `referrals` | Number of referrals | Referrals |
@@ -231,3 +231,4 @@ analytics pipeline. Each has its own change linked from the Linear card.
 | Date | Author | Change |
 |---|---|---|
 | 2026-11-30 | bes-maui | Initial draft |
+| 2026-12-03 | bes-maui | `documents` reads `metric__encounter_document`, so only documents attached to an encounter count, labelled patient letter creation as in the old model |
