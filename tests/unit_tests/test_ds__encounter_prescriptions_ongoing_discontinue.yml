@@ -1,0 +1,64 @@
+unit_tests:
+  - name: test_ds__encounter_prescriptions_ongoing_discontinue
+    model: ds__encounter_prescriptions
+    description: >
+      Sending an ongoing medication to pharmacy copies it into an encounter prescription, and a
+      later discontinue is saved on the ongoing original. rx_copy carries the ongoing original's
+      discontinued flag and reason, once although it sits on two pharmacy orders. rx_plain was
+      not sent from an ongoing medication, so both columns are null.
+    given:
+      - input: ref('encounter_prescriptions')
+        format: sql
+        rows: |
+          select 'enc_001' as encounter_id, 'rx_copy' as prescription_id, false as is_selected_for_discharge
+          union all
+          select 'enc_001', 'rx_plain', false
+      - input: ref('encounters')
+        format: sql
+        rows: |
+          select 'enc_001' as id, 'pat_001' as patient_id, 'loc_001' as location_id
+      - input: ref('patients')
+        format: sql
+        rows: |
+          select 'pat_001' as id, 'P001' as display_id, 'Jane' as first_name, 'Doe' as last_name, '1990-01-01'::date as date_of_birth, 'female' as sex, null::text as village_id
+      - input: ref('prescriptions')
+        format: sql
+        rows: |
+          select '2024-01-05 09:00:00'::timestamp as datetime, 'med_001'::text as medication_id, null::text as prescriber_id, null::text as route, 10::int as quantity, null::int as repeats, false::boolean as is_ongoing, null::boolean as is_prn, null::boolean as is_variable_dose, null::numeric as dose_amount, null::text as dosing_unit, null::text as dispensing_unit, null::numeric as unit_conversion, null::text as frequency, false::boolean as is_discontinued, null::text as discontinued_by_id, null::text as discontinuing_reason, null::timestamp as discontinued_datetime, 'rx_copy'::text as id
+          union all
+          select '2024-01-05 10:00:00'::timestamp as datetime, 'med_001'::text as medication_id, null::text as prescriber_id, null::text as route, 5::int as quantity, null::int as repeats, false::boolean as is_ongoing, null::boolean as is_prn, null::boolean as is_variable_dose, null::numeric as dose_amount, null::text as dosing_unit, null::text as dispensing_unit, null::numeric as unit_conversion, null::text as frequency, false::boolean as is_discontinued, null::text as discontinued_by_id, null::text as discontinuing_reason, null::timestamp as discontinued_datetime, 'rx_plain'::text as id
+          union all
+          select '2024-01-01 09:00:00'::timestamp as datetime, 'med_001'::text as medication_id, null::text as prescriber_id, null::text as route, 30::int as quantity, null::int as repeats, true::boolean as is_ongoing, null::boolean as is_prn, null::boolean as is_variable_dose, null::numeric as dose_amount, null::text as dosing_unit, null::text as dispensing_unit, null::numeric as unit_conversion, null::text as frequency, true::boolean as is_discontinued, null::text as discontinued_by_id, 'Wrong entry'::text as discontinuing_reason, '2024-01-06 09:00:00'::timestamp as discontinued_datetime, 'rx_ongoing'::text as id
+      - input: ref('pharmacy_order_prescriptions')
+        format: sql
+        rows: |
+          select 'rx_copy' as prescription_id, 'rx_ongoing' as ongoing_prescription_id
+          union all
+          select 'rx_copy', 'rx_ongoing'
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'loc_001' as id, 'fac_001' as facility_id
+      - input: ref('facilities')
+        format: sql
+        rows: |
+          select 'fac_001' as id, 'Clinic' as name, null::text as sensitive_network_id
+      - input: ref('patient_additional_data')
+        format: sql
+        rows: |
+          select null::text as patient_id, null::text as primary_contact_number, null::text as secondary_contact_number
+          where false
+      - input: ref('reference_data')
+        format: sql
+        rows: |
+          select 'med_001' as id, 'Amoxicillin' as name, 'AMX' as code
+      - input: ref('users')
+        format: sql
+        rows: |
+          select null::text as id, null::text as display_name
+          where false
+    expect:
+      format: dict
+      rows:
+        - {prescription_id: rx_copy, ongoing_prescription_id: rx_ongoing, ongoing_is_discontinued: true, ongoing_discontinuing_reason: Wrong entry}
+        - {prescription_id: rx_plain, ongoing_prescription_id: null, ongoing_is_discontinued: null, ongoing_discontinuing_reason: null}
