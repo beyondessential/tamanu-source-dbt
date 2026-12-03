@@ -78,7 +78,7 @@ unit_tests:
         format: sql
         rows: |
           select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false
-      - input: ref('metric__document')
+      - input: ref('metric__encounter_document')
         format: sql
         rows: |
           select null::date as period_start, null::varchar as facility_id, null::varchar as sex, 1::numeric as value_numeric where false

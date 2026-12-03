@@ -1,13 +1,12 @@
--- metric__document -- D5 metric view for the document indicator registered in
--- documentations/metrics/ehr_use.yml: document.
+-- metric__encounter_document -- D5 metric view for the encounter_document indicator registered in
+-- documentations/metrics/ehr_use.yml: encounter_document.
 --
--- Documents attached to a patient or an encounter, one row per document,
--- dated to the day it was created. A document on an encounter takes the facility of the
--- clinical__visit_detail segment active when it was created; a document attached to the patient
--- alone has no facility.
+-- Documents attached to an encounter, one row per document, dated to the day it was created,
+-- taking the facility of the clinical__visit_detail segment active when it was created. A
+-- document attached to the patient alone is not counted.
 --
 -- The registry carries the definition; this model is its implementation.
--- See specs/dbt-model/metric__document.md for BL-001..BL-005.
+-- See specs/dbt-model/metric__encounter_document.md for BL-001..BL-005.
 
 with document_metadata as (
     select * from {{ ref('document_metadata') }}
@@ -25,19 +24,15 @@ locations as (
     select * from {{ ref('locations') }}
 ),
 
--- BL-001, BL-002
-documents as (
+-- BL-001: only documents attached to an encounter
+-- BL-002
+encounter_documents as (
     select
         dm.id as event_id,
         dm.encounter_id as visit_occurrence_id,
-        dm.patient_id,
         dm.created_datetime as event_datetime
     from document_metadata dm
-),
-
-encounter_documents as (
-    select * from documents
-    where visit_occurrence_id is not null
+    where dm.encounter_id is not null
 ),
 
 -- BL-003: the segment active when the document was created, with the first-segment clamp
@@ -46,7 +41,7 @@ active_segment as (
 ),
 
 event_rows as (
-    -- BL-001: a document on an encounter takes the encounter's patient.
+    -- BL-001: the patient is the encounter's patient.
     -- BL-003: inner join -- a document whose encounter has no segment is excluded
     select
         d.event_id,
@@ -60,22 +55,11 @@ event_rows as (
         on vd.visit_detail_id = s.visit_detail_id
     join locations loc
         on loc.id = vd.care_site_id
-
-    union all
-
-    -- BL-003: a document attached to the patient alone is kept with no facility
-    select
-        d.event_id,
-        d.event_datetime,
-        null::varchar as facility_id,
-        d.patient_id as person_id
-    from documents d
-    where d.visit_occurrence_id is null
 )
 
 -- D5 wide format: value_boolean is unused by this metric
 select
-    'document'::text as metric_id,
+    'encounter_document'::text as metric_id,
     null::text as variant_id,
     er.event_id::varchar as subject_id,
     -- BL-002
