@@ -14,6 +14,9 @@ models:
       - name: id
         data_type: character varying(255)
         description: "{{ doc('generic__id') }} in users."
+      - name: created_datetime
+        data_type: timestamp
+        description: "{{ doc('generic__created_at') }} in users, in deployment-local time."
       - name: display_id
         data_type: character varying(255)
         description: "{{ doc('users__display_id') }}"
