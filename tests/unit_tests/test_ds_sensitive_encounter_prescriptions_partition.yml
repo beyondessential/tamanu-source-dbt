@@ -56,6 +56,11 @@ unit_tests:
         rows: |
           select null::text as id, null::text as display_name
           where false
+      - input: ref('pharmacy_order_prescriptions')
+        format: sql
+        rows: |
+          select null::text as prescription_id, null::text as ongoing_prescription_id
+          where false
     expect:
       format: dict
       rows:
