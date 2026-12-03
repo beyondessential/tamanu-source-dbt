@@ -44,7 +44,7 @@ D5 standard columns: `metric_id` (`'user_account'`), `variant_id` (NULL), `subje
 ## Business logic
 
 - **BL-001:** Rows are users other than the system user; `subject_id` is the user id.
-- **BL-002:** `period_start` is the date of `users_metadata.created_datetime` converted to `var("timezone")` (the metadata column is a `timestamptz`); a user with no metadata row, because the deployment's change log never recorded it, is dated by `users.created_datetime` instead.
+- **BL-002:** `period_start` is the date of `users_metadata.created_datetime` converted to `var("timezone")` (the metadata column is a `timestamptz`); a user with no metadata row has no creation time and is excluded.
 - **BL-003:** No facility or sex: a user can access several facilities and has no recorded sex.
 - **BL-004:** `role_id` and `visibility_status` are carried so a consumer can restrict to activated or non-admin users, as `metric__user_login` does.
 - **BL-005:** Classified `internal` (`sensitive-facility-partition.md` BL-020, BL-023). `users` is not partitioned, so it covers every user.
@@ -56,7 +56,6 @@ D5 standard columns: `metric_id` (`'user_account'`), `variant_id` (NULL), `subje
 | AC-001 | `metric_id` is registered in `metric_definitions` | Purpose | `relationships` (error) |
 | AC-002 | `subject_id` is unique | BL-001 | `unique` (error) |
 | AC-003 | The system user has no row | BL-001 | unit test |
-| AC-004 | A user with no metadata row is dated by its own creation time | BL-002 | unit test |
 
 ## Change log
 
