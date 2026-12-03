@@ -36,7 +36,10 @@ select
     pr.is_discontinued,
     pr.discontinued_by_id,
     pr.discontinuing_reason,
-    pr.discontinued_datetime
+    pr.discontinued_datetime,
+    ongoing_link.ongoing_prescription_id,
+    ongoing.is_discontinued as ongoing_is_discontinued,
+    ongoing.discontinuing_reason as ongoing_discontinuing_reason
 from {{ partition_ref('encounter_prescriptions', network) }} ep
 join {{ partition_ref('encounters', network) }} e on e.id = ep.encounter_id
 join {{ ref("patients") }} p on p.id = e.patient_id
@@ -52,5 +55,18 @@ left join {{ ref('reference_data') }} vil on vil.id = p.village_id
 -- recorded without a prescriber would drop out of the dataset entirely
 left join {{ ref('users') }} prescriber on prescriber.id = pr.prescriber_id
 join {{ ref("reference_data")}} m on m.id = pr.medication_id
+-- Sending an ongoing medication to pharmacy copies it into an encounter prescription; a later
+-- discontinue is saved on the ongoing original, not the copy. One row per copy keeps the
+-- dataset's grain if the copy sits on more than one pharmacy order.
+left join (
+    select distinct on (prescription_id)
+        prescription_id,
+        ongoing_prescription_id
+    from {{ partition_ref('pharmacy_order_prescriptions', network) }}
+    where ongoing_prescription_id is not null
+    order by prescription_id, ongoing_prescription_id
+) ongoing_link on ongoing_link.prescription_id = pr.id
+left join {{ partition_ref('prescriptions', network) }} ongoing
+    on ongoing.id = ongoing_link.ongoing_prescription_id
 
 {% endmacro %}
