@@ -23,6 +23,16 @@ sources:
             data_tests:
               - unique
               - not_null
+              # Every live user but the system user has a change-log entry: users_metadata takes its
+              # creation time from logs.changes, so an unlogged user drops out of the metrics dated by
+              # it (metric__user_account, ds__ehr_use_monthly). Warns when change logging is off or a
+              # batch of users was written without going through it.
+              - dbt_utils.relationships_where:
+                  arguments:
+                    to: source('logs__tamanu', 'changes')
+                    field: record_id
+                    from_condition: deleted_at is null and id <> '00000000-0000-0000-0000-000000000000'
+                    to_condition: table_name = 'users'
           - name: created_at
             data_type: timestamp with time zone
             description: "{{ doc('generic__created_at') }} in users."
