@@ -20,18 +20,14 @@ person as (
 ),
 
 -- BL-002: the earliest change-log time, as the legacy model dated patients. It is a timestamptz,
--- so convert it to deployment-local time before taking the date. A patient the change log never
--- recorded (a deployment that does not log patients, say) falls back to the record's own
--- creation time, which the base already holds in deployment-local time.
+-- so convert it to deployment-local time before taking the date. A patient with no change-log
+-- row has no creation time and is excluded.
 registrations as (
     select
         p.id as person_id,
-        coalesce(
-            (pm.created_datetime at time zone '{{ var("timezone") }}')::date,
-            p.created_datetime::date
-        ) as registration_date
+        (pm.created_datetime at time zone '{{ var("timezone") }}')::date as registration_date
     from patients p
-    left join patients_metadata pm
+    join patients_metadata pm
         on pm.id = p.id
 )
 
