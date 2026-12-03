@@ -28,7 +28,7 @@ where status in ('pending', 'cancelled')
         else village_id = {{ parameter('villageId') }}
     end
     and
-    -- BL-002 (see specs/reports/report-facility-options.md): optional facility filter. Nothing selected means every facility.
+    -- BL-002: optional facility filter. Nothing selected means every facility. (see specs/reports/report-facility-options.md)
     case
         when {{ parameter('facilityId') }} is null then true
         else facility_id = {{ parameter('facilityId') }}
