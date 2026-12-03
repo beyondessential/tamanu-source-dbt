@@ -54,14 +54,14 @@ metrics:
   owner: bes-maui
   status: approved
   spec_path: specs/dbt-model/metric__survey_response.md
-- metric_id: document
+- metric_id: encounter_document
   kind: metric
-  name: Documents
+  name: Encounter documents
   description: >-
-    Documents attached to a patient or encounter, letters and uploads alike, dated to the day
-    created.
+    Documents attached to an encounter, letters and uploads alike, dated to the day created. A
+    document attached to the patient alone is not counted.
   numerator_description: >-
-    Documents created in the period.
+    Documents attached to an encounter created in the period.
   denominator_description: null
   data_source: tamanu
   definition_source: BES
@@ -76,7 +76,7 @@ metrics:
   variant_of: null
   owner: bes-maui
   status: approved
-  spec_path: specs/dbt-model/metric__document.md
+  spec_path: specs/dbt-model/metric__encounter_document.md
 - metric_id: patient_registration
   kind: metric
   name: Patient registrations
