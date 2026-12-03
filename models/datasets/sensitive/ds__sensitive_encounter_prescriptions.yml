@@ -76,3 +76,12 @@ models:
       - name: quantity
         data_type: integer
         description: "{{ doc('prescriptions__quantity') }}"
+      - name: ongoing_prescription_id
+        data_type: character varying(255)
+        description: "{{ doc('pharmacy_order_prescriptions__ongoing_prescription_id') }} Null when the prescription wasn't sent to pharmacy from an ongoing medication."
+      - name: ongoing_is_discontinued
+        data_type: boolean
+        description: Whether the ongoing medication this prescription was sent to pharmacy from has since been discontinued. A discontinue is saved on the ongoing medication, not on this copy.
+      - name: ongoing_discontinuing_reason
+        data_type: character varying(255)
+        description: Discontinuing reason recorded on the ongoing medication this prescription was sent to pharmacy from.

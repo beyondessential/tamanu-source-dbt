@@ -293,6 +293,8 @@ report.reporting.prescriptionAdministeredDateTime,Administered date and time
 report.reporting.prescriptionAdministrationStatus,Administration status
 report.reporting.prescriptionDate,Prescription date
 report.reporting.prescriptionDiscontinuingReason,Discontinuing reason
+report.reporting.prescriptionOngoingMedicationDiscontinued,Ongoing medication discontinued
+report.reporting.prescriptionOngoingMedicationDiscontinuingReason,Ongoing medication discontinuing reason
 report.reporting.prescriptionDispensingUnit,Dispensing unit
 report.reporting.prescriptionDose,Dose
 report.reporting.prescriptionDoseAmount,Dose amount
