@@ -7,6 +7,11 @@
 -- reconcile by construction. Payments are invoice-grained and are NOT represented here
 -- (BL-007) -- see ds__encounter_invoices. See specs/dbt-model/ds__encounter_invoice_items.md.
 
+-- Env-aware materialisation (spec Identity table): a table on analytics targets, a view everywhere else.
+{{ config(
+    materialized=('table' if target.name.startswith('analytics') else 'view'),
+) }}
+
 with items as (
     select * from {{ ref('int__encounter_invoice_item_amounts') }}
 ),
