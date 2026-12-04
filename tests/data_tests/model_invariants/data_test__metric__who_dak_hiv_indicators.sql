@@ -14,13 +14,13 @@ with metric as (
 pairs as (
     select * from (
         values
-        ('who_dak_hiv_hts_test_positive', 'who_dak_hiv_hts_test'),
-        ('who_dak_hiv_hts_client_positive', 'who_dak_hiv_hts_client_tested'),
-        ('who_dak_hiv_art_viral_suppression', 'who_dak_hiv_art_routine_viral_load'),
-        ('who_dak_hiv_art_late_initiation', 'who_dak_hiv_art_cd4_at_initiation'),
-        ('who_dak_hiv_dsd_enrolled', 'who_dak_hiv_dsd_eligible'),
-        ('who_dak_hiv_dsd_retained', 'who_dak_hiv_dsd_retention_eligible'),
-        ('who_dak_hiv_art_toxicity', 'who_dak_hiv_art_on_art')
+            ('who_dak_hiv_hts_test_positive', 'who_dak_hiv_hts_test'),
+            ('who_dak_hiv_hts_client_positive', 'who_dak_hiv_hts_client_tested'),
+            ('who_dak_hiv_art_viral_suppression', 'who_dak_hiv_art_routine_viral_load'),
+            ('who_dak_hiv_art_late_initiation', 'who_dak_hiv_art_cd4_at_initiation'),
+            ('who_dak_hiv_dsd_enrolled', 'who_dak_hiv_dsd_eligible'),
+            ('who_dak_hiv_dsd_retained', 'who_dak_hiv_dsd_retention_eligible'),
+            ('who_dak_hiv_art_toxicity', 'who_dak_hiv_art_on_art')
     ) t (numerator_metric_id, denominator_metric_id)
 ),
 
