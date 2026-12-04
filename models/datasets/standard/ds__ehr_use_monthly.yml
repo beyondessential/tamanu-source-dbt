@@ -7,6 +7,10 @@ models:
       clinical events by type, referrals, users, and patients with more than one encounter or
       facility. One row per measure, month, facility and sex, with the month's count and the
       running total over all history. IO 1.3 is this table filtered to women.
+      From December 2026, when this table replaced bes__phr_mel_1_1, a record with no date is
+      not counted, and a record dated in the future counts only in the month it is dated, so it
+      is not in the current totals. The old model counted both, and records dated before 1995,
+      in every month.
     config:
       tags:
         - datasets
