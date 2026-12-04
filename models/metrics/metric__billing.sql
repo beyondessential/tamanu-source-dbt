@@ -96,18 +96,18 @@ invoice_rows as (
     cross join lateral (
         values
         -- BL-006: the invoice count, 1 per invoice
-        ('invoice', 1::numeric),
-        -- BL-004: the invoice amounts
-        ('invoice_total', ic.invoice_total),
-        ('invoice_item_adjustment', ic.item_adjustment),
-        ('invoice_insurance_coverage', ic.insurance_coverage),
-        ('invoice_discount', ic.invoice_discount),
-        ('invoice_patient_total', ic.patient_total),
-        ('invoice_patient_paid', ic.patient_paid),
-        -- BL-005: negative when the invoice is overpaid
-        ('invoice_patient_balance', ic.patient_total - ic.patient_paid),
-        -- BL-020: 1 when seen by billing, so a sum counts the invoices seen
-        ('invoice_seen_by_billing', case when ic.is_seen_by_billing then 1 else 0 end::numeric)
+            ('invoice', 1::numeric),
+            -- BL-004: the invoice amounts
+            ('invoice_total', ic.invoice_total),
+            ('invoice_item_adjustment', ic.item_adjustment),
+            ('invoice_insurance_coverage', ic.insurance_coverage),
+            ('invoice_discount', ic.invoice_discount),
+            ('invoice_patient_total', ic.patient_total),
+            ('invoice_patient_paid', ic.patient_paid),
+            -- BL-005: negative when the invoice is overpaid
+            ('invoice_patient_balance', ic.patient_total - ic.patient_paid),
+            -- BL-020: 1 when seen by billing, so a sum counts the invoices seen
+            ('invoice_seen_by_billing', case when ic.is_seen_by_billing then 1 else 0 end::numeric)
     ) m (metric_id, value_numeric)
 ),
 
