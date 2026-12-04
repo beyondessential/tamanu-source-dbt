@@ -34,8 +34,8 @@ where
         else village_id = {{ parameter('villageId') }}
     end
     and
-    -- BL-005 (see specs/reports/report-facility-options.md): multi-select. Nothing selected means every facility.
-    -- BL-006: the selection goes through multi_select_filter(), which stays valid when empty.
+    -- BL-005: multi-select. Nothing selected means every facility. (see specs/reports/report-facility-options.md)
+    -- BL-006: the selection goes through multi_select_filter(), which stays valid when empty. (see specs/reports/report-facility-options.md)
     {{ multi_select_filter('facility_id::text', 'facilityId') }}
     and
     case

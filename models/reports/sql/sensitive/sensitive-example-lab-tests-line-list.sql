@@ -41,7 +41,7 @@ where {{ to_user_selected_timezone('requested_datetime') }}
         else lab_test_category_id = {{ parameter('testCategoryId') }}
     end
     and
-    -- BL-002 (see specs/reports/report-facility-options.md): optional facility filter. Nothing selected means every facility.
+    -- BL-002: optional facility filter. Nothing selected means every facility. (see specs/reports/report-facility-options.md)
     case
         when {{ parameter('facilityId') }} is null then true
         else facility_id = {{ parameter('facilityId') }}

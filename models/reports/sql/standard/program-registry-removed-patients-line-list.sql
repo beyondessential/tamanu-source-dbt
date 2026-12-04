@@ -28,7 +28,7 @@ where registration_status = 'inactive'
         else program_registry_id = {{ parameter('registryId') }}
     end
     and
-    -- BL-003 (see specs/reports/report-facility-options.md): optional facility filter. Nothing selected means every facility.
+    -- BL-003: optional facility filter. Nothing selected means every facility. (see specs/reports/report-facility-options.md)
     case
         when {{ parameter('facilityId') }} is null then true
         else registering_facility_id = {{ parameter('facilityId') }}

@@ -1,7 +1,6 @@
 """Guards the data sources of the standard reports that run on the central server only.
 
-BL-004 (see specs/reports/report-facility-options.md): these reports offer "All facilities" only,
-because their rows have no facility link or a facility server holds only part of their data.
+See specs/reports/report-facility-options.md for the BL clauses this module implements.
 """
 
 import json
@@ -22,6 +21,7 @@ ALL_FACILITIES_ONLY = [
 ]
 
 
+# BL-004: these reports offer "All facilities" only, because their rows have no facility link or a facility server holds only part of their data.
 @pytest.mark.parametrize("report", ALL_FACILITIES_ONLY)
 def test_ac_003_report_offers_all_facilities_only(report):
     config = json.loads((CONFIGS / f"{report}.json").read_text(encoding="utf-8"))

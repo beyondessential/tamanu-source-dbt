@@ -43,7 +43,7 @@ where {{ to_user_selected_timezone('requested_datetime') }}
     -- BL-002: the selection goes through multi_select_filter(), which stays valid when empty.
     {{ multi_select_filter('status_id::text', 'statusId') }}
     and
-    -- BL-005 (see specs/reports/report-facility-options.md): multi-select. Nothing selected means every facility.
-    -- BL-006: the selection goes through multi_select_filter(), which stays valid when empty.
+    -- BL-005: multi-select. Nothing selected means every facility. (see specs/reports/report-facility-options.md)
+    -- BL-006: the selection goes through multi_select_filter(), which stays valid when empty. (see specs/reports/report-facility-options.md)
     {{ multi_select_filter('facility_id::text', 'facilityId') }}
 order by requested_datetime

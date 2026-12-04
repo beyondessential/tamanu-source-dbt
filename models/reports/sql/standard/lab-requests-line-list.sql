@@ -46,7 +46,7 @@ where case
     {{ to_user_selected_timezone('requested_datetime') }}
     <= {{ parameter('toDate', default_value='2024-01-31', data_type='date') }}
     and
-    -- BL-002 (see specs/reports/report-facility-options.md): optional facility filter. Nothing selected means every facility.
+    -- BL-002: optional facility filter. Nothing selected means every facility. (see specs/reports/report-facility-options.md)
     case
         when {{ parameter('facilityId') }} is null then true
         else facility_id = {{ parameter('facilityId') }}
