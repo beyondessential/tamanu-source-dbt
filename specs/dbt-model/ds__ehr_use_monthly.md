@@ -124,7 +124,8 @@ columns its BL-002 rule names (`metric_id`, `encounter_type`, `survey_type`, `is
   casing; NULL becomes `'not recorded'` so a Tupaia array filter keeps the row. `users` has no
   sex and stays NULL.
 - **BL-008 (months):** months run in deployment-local time and end at the current month, or at
-  the combination's last event month if an event is dated later.
+  the combination's last event month if an event is dated later. A row with no date is not
+  counted; a row dated in the future counts only in its own month.
 - **BL-009 (materialisation and classification):** materialised as a `table` on `analytics*`
   targets and a `view` otherwise, set in the model's own config because `datasets` default to
   `view`. Classified `internal`: rows are counts by month, facility and sex with no subject id,
@@ -171,6 +172,7 @@ records and the test patient are excluded in both.
 | Patients | Dated by the earliest change-log time in the database session's timezone | The same change-log time, in deployment-local time |
 | Users | Every user, including the system user; dated by the earliest change-log time in the database session's timezone | The system user excluded; the same change-log time, in deployment-local time |
 | Sensitive facilities | Counted | Counted only where the source metric covers them: births, deaths, vaccinations, patients and users; `metric__program_registry_enrolment` is partitioned and the other metrics read the standard partition (`sensitive-facility-partition.md` BL-020 to BL-022) |
+| Records with no date, or dated before 1995 or more than ten years ahead | Counted in every month | No date: not counted. Any other date: counted in its own month, so a future date is not in the current totals. Applies from December 2026 |
 | Breakdown | Country totals; women only in a separate model | Facility and sex on every row |
 
 ## Labels
