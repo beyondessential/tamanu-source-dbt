@@ -1,3 +1,8 @@
+-- Env-aware materialisation: a table on analytics targets, a view everywhere else.
+{{ config(
+    materialized=('table' if target.name.startswith('analytics') else 'view'),
+) }}
+
 with -- BL-015 (see specs/reports/deceased-patients-line-list.md): a death is listed whichever partition
 -- its record, encounter and facility are in, so each split base is read from every partition
 all_contributing_death_causes as (

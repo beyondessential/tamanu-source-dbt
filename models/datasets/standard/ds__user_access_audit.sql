@@ -1,3 +1,8 @@
+-- Env-aware materialisation: a table on analytics targets, a view everywhere else.
+{{ config(
+    materialized=('table' if target.name.startswith('analytics') else 'view'),
+) }}
+
 with user_designations_agg as (
     -- BL-003: comma-separated, alphabetically sorted, deduplicated
     -- BL-005: label resolved from reference_data.name

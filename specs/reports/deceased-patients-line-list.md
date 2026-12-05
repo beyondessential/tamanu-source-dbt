@@ -7,13 +7,13 @@
 | **Name** | `deceased-patients-line-list` (built on `ds__deaths`) |
 | **Type** | dbt model (Tamanu report) |
 | **Layer** | `report` (built on `ds__`) |
-| **Materialisation** | `view` |
+| **Materialisation** | report `view`; `ds__deaths` env-aware -- `table` on `analytics*`, `view` everywhere else |
 | **Status** | `implemented` |
 | **Owner** | Maui team |
 | **Linear issue** | [MAUI-6671](https://linear.app/bes/issue/MAUI-6671/update-deceased-patients-line-list-to-show-all-records), [MAUI-7187](https://linear.app/bes/issue/MAUI-7187/align-the-deceased-patients-line-list-facility-with-the-tupaia-death) (facility) |
 | **Repo** | `tamanu-source-dbt` |
 | **Created** | 2026-06-17 |
-| **Last updated** | 2026-11-24 |
+| **Last updated** | 2026-12-05 |
 
 ## Purpose
 

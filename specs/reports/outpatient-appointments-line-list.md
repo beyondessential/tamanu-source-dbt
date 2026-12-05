@@ -7,13 +7,13 @@
 | **Name** | `outpatient-appointments-line-list` |
 | **Type** | Tamanu report (shared macro + standard/sensitive wrappers) over the `ds__outpatient_appointments` dataset |
 | **Layer** | `ds`, `report` |
-| **Materialisation** | dataset `view`; report `view` |
+| **Materialisation** | dataset env-aware -- `table` on `analytics*`, `view` everywhere else; report `view` |
 | **Status** | `implemented` |
 | **Owner** | Maui team |
 | **Linear issue** | _none yet — this spec was written alongside the performance rework_ |
 | **Repo** | `tamanu-source-dbt` |
 | **Created** | 2026-09-07 |
-| **Last updated** | 2026-11-24 |
+| **Last updated** | 2026-12-05 |
 
 ## Purpose
 
