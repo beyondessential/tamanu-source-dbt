@@ -7,13 +7,13 @@
 | **Name** | `emergency-triage-line-list` (+ `sensitive-<network>-emergency-triage-line-list`) + `ds__emergency_triage` (+ `ds__sn_<network>_emergency_triage`) |
 | **Type** | Tamanu in-product report + supporting dataset |
 | **Layer** | `ds` + `report` |
-| **Materialisation** | `view` |
+| **Materialisation** | report `view`; `ds__emergency_triage` and `ds__encounters_emergency` env-aware -- `table` on `analytics*`, `view` everywhere else |
 | **Status** | `review` |
 | **Owner** | `bes-maui` (Maui team) |
 | **Linear issue** | [MAUI-6778](https://linear.app/bes/issue/MAUI-6778/tamanu-report-new-ttm-emergency-triage-report) |
 | **Repo** | `tamanu-source-dbt` |
 | **Created** | 2026-08-11 |
-| **Last updated** | 2026-11-24 |
+| **Last updated** | 2026-12-05 |
 
 ## Purpose
 

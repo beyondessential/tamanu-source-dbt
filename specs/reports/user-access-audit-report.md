@@ -7,13 +7,13 @@
 | **Name** | `user-access-audit-report` (and supporting `ds__user_access_audit`) |
 | **Type** | dbt model (Tamanu report + supporting dataset) |
 | **Layer** | `report` (built on `ds__`) |
-| **Materialisation** | `view` |
+| **Materialisation** | report `view`; `ds__user_access_audit` env-aware -- `table` on `analytics*`, `view` everywhere else |
 | **Status** | `implemented` |
 | **Owner** | Maui team |
 | **Linear issue** | [MAUI-6642](https://linear.app/bes/issue/MAUI-6642/create-new-user-management-audit-report-for-palau-team) |
 | **Repo** | `tamanu-source-dbt` |
 | **Created** | 2026-06-08 |
-| **Last updated** | 2026-06-08 |
+| **Last updated** | 2026-12-05 |
 
 ## Purpose
 
