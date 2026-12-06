@@ -40,6 +40,10 @@ models:
           name: ac_006_metric__encounter_every_encounter
           arguments:
             compare_model: ref('clinical__visit_occurrence')
+          config:
+            # Two empty tables give no rows to sum, so dbt_utils' own fail_calc returns NULL
+            # and the test errors instead of passing at zero.
+            fail_calc: coalesce(sum(coalesce(diff_count, 0)), 0)
       - dbt_expectations.expect_column_values_to_be_null:
           name: ac_004_metric__encounter_period_end_null
           arguments:

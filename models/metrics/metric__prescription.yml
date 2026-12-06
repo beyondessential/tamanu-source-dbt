@@ -37,6 +37,9 @@ models:
             compare_model: ref('encounter_prescriptions')
           config:
             severity: warn
+            # Two empty tables give no rows to sum, so dbt_utils' own fail_calc returns NULL
+            # and the test errors instead of passing at zero.
+            fail_calc: coalesce(sum(coalesce(diff_count, 0)), 0)
     columns:
       - name: metric_id
         data_type: text
