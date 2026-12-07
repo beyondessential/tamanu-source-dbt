@@ -251,7 +251,7 @@ The same location `facility_id` and `location_id` come from.
 reason as department.
 {% enddocs %}
 
-{% docs metric__outpatient_visit__visit_start_hour %}
+{% docs metric__outpatient_visit__opd_start__hour %}
 The hour of the day the visit began, 0 to 23: the hour of the intake segment's start, in the
 deployment's local wall-clock time, as Tamanu records it (BL-016). A visit starting at 08:45
 reads 8.
