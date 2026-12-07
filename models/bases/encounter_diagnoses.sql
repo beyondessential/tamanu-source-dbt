@@ -1,6 +1,7 @@
 {{ incremental_from_table(
     key='id',
-    table='encounter_diagnoses'
+    table='encounter_diagnoses',
+    parents={'encounters': 'encounter_id'}
 ) }}
 select
     ed.id,
@@ -10,7 +11,7 @@ select
     ed.encounter_id,
     ed.diagnosis_id,
     ed.clinician_id as diagnosed_by_id,
-    ed.updated_at_sync_tick
+    greatest(ed.updated_at_sync_tick, e.updated_at_sync_tick) as updated_at_sync_tick
 from {{ source('tamanu', 'encounter_diagnoses') }} ed
 join {{ source('tamanu', 'encounters') }} e on e.id = ed.encounter_id
 where ed.deleted_at is null
@@ -18,5 +19,8 @@ where ed.deleted_at is null
     and e.deleted_at is null
     and e.patient_id != '{{ var("test_patient") }}'
     {%- if is_incremental() %}
-    and ed.updated_at_sync_tick >= {{ last_sync_tick() }}
+    and (
+        ed.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or e.updated_at_sync_tick >= {{ last_sync_tick() }}
+    )
     {%- endif %}
