@@ -1,7 +1,11 @@
 -- See specs/dbt-model/ds__prescription_administrations.md for BL-010.
 {{ incremental_from_table(
     key='id',
-    table='medication_administration_record_doses'
+    table='medication_administration_record_doses',
+    parents={
+        'medication_administration_records': 'mar_id',
+        'prescriptions': 'medication_administration_records.prescription_id'
+    }
 ) }}
 select
     d.id,
@@ -12,7 +16,9 @@ select
     d.given_by_user_id,
     d.recorded_by_user_id,
     d.reason_for_change,
-    d.updated_at_sync_tick
+    greatest(
+        d.updated_at_sync_tick, mar.updated_at_sync_tick, p.updated_at_sync_tick
+    ) as updated_at_sync_tick
 from {{ source('tamanu', 'medication_administration_record_doses') }} d
 -- every dose hangs off a MAR record and, through it, a prescription
 join {{ source('tamanu', 'medication_administration_records') }} mar on mar.id = d.mar_id
@@ -33,5 +39,9 @@ where d.deleted_at is null
             and e.patient_id = '{{ var("test_patient") }}'
     )
     {%- if is_incremental() %}
-    and d.updated_at_sync_tick >= {{ last_sync_tick() }}
+    and (
+        d.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or mar.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or p.updated_at_sync_tick >= {{ last_sync_tick() }}
+    )
     {%- endif %}
