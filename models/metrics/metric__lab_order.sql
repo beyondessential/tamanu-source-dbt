@@ -80,6 +80,8 @@ panel_orders as (
         r.turnaround__minutes,
         r.request_to_collection__minutes,
         r.collection_to_published__minutes,
+        r.requested__hour,
+        r.requested__is_weekend,
         true as is_panel,
         -- BL-007: emitted as recorded, coalesced so an array filter cannot drop the row
         coalesce(ltp.code, 'Not recorded') as lab_order_code,
@@ -107,6 +109,8 @@ test_orders as (
         r.turnaround__minutes,
         r.request_to_collection__minutes,
         r.collection_to_published__minutes,
+        r.requested__hour,
+        r.requested__is_weekend,
         false as is_panel,
         -- BL-007
         coalesce(ltt.code, 'Not recorded') as lab_order_code,
@@ -186,7 +190,10 @@ select
     o.lab_request_id::varchar as lab_request_id,
     -- BL-019: request to collection and collection to publication, computed per request
     o.request_to_collection__minutes,
-    o.collection_to_published__minutes
+    o.collection_to_published__minutes,
+    -- BL-022: the local hour and weekend flag of the request's placement, computed per request
+    o.requested__hour,
+    o.requested__is_weekend
 from orders o
 -- BL-010: inner join -- an order whose encounter resolves to no segment is excluded rather
 -- than attributed to a NULL facility. An encounter_type missing from map__omop_visit_type

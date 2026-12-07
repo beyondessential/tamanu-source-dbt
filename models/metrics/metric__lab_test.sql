@@ -69,6 +69,8 @@ tests as (
         r.turnaround__minutes,
         r.request_to_collection__minutes,
         r.collection_to_published__minutes,
+        r.requested__hour,
+        r.requested__is_weekend,
         -- BL-004: the test type, as recorded and ungrouped
         coalesce(ltt.code, 'Not recorded') as lab_test_code,
         coalesce(ltt.name, ltt.code, 'Not recorded') as lab_test,
@@ -138,7 +140,11 @@ select
     -- BL-008: the parent request, so a consumer can count distinct requests
     t.lab_request_id::varchar as lab_request_id,
     t.request_to_collection__minutes,
-    t.collection_to_published__minutes
+    t.collection_to_published__minutes,
+    -- BL-010: the local hour and weekend flag of the request's placement, shared by every test
+    -- on the request
+    t.requested__hour,
+    t.requested__is_weekend
 from tests t
 -- BL-006: inner join -- a test whose encounter resolves to no segment is excluded, as its order
 -- line is in metric__lab_order

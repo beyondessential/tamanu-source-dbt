@@ -78,7 +78,7 @@ timestamps. Collapsing them onto the panel request would leave no single status 
 
 ## Output schema
 
-D5 wide format, plus fourteen disaggregation columns, four measures and the request id.
+D5 wide format, plus sixteen disaggregation columns, four measures and the request id.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -109,6 +109,8 @@ D5 wide format, plus fourteen disaggregation columns, four measures and the requ
 | `lab_request_id` | varchar(255) | The line's request, for a distinct count of requests (BL-020). `not_null` |
 | `request_to_collection__minutes` | numeric | Minutes from request to sample collection (BL-019) |
 | `collection_to_published__minutes` | numeric | Minutes from sample collection to publication, for a published request (BL-019) |
+| `requested__hour` | integer | Local hour the request was placed, 0–23 (BL-022). `not_null` |
+| `requested__is_weekend` | boolean | The request was placed on a Saturday or Sunday (BL-022). `not_null` |
 
 ## Data tables
 
@@ -293,6 +295,20 @@ dbt's. This model therefore carries no `data_table_*` meta.
   time; their change-log entry, made by the System user, is when Tamanu actually published
   them, so a backlog it works through shows as busy days.
 
+- **BL-022 (time of placement):** `requested__hour` is the hour of `requested_datetime`, 0–23, as
+  an integer, and `requested__is_weekend` is true when `requested_datetime`'s date is a Saturday
+  or Sunday. Both are computed per request in `int__lab_request_status_dates`, so every line of a
+  request shares them, and both are NULL there when `requested_datetime` is. Tamanu stores naive
+  timestamps in the deployment's central timezone (`var('timezone')`), so both are already
+  local; a deployment spanning timezones gets the central zone's hour and date. Named and
+  derived as `metric__emergency_visit`'s `ed_start__hour` (its BL-016) is. Both are
+  disaggregations, so a card can count requests placed out of hours.
+
+  **No out-of-hours flag.** Which hours count as out of hours (for example outside 9am–5pm on
+  weekdays) is a presentation choice a deployment may set differently, so this model emits the
+  hour and the weekend flag and the consumer's data table bands them, as `metric__emergency_visit`
+  BL-019 leaves its bands to the consumer.
+
 ## Acceptance criteria
 
 | ID | Criterion | Implements | Test |
@@ -318,13 +334,16 @@ dbt's. This model therefore carries no `data_table_*` meta.
 | AC-019 | Deleted and entered-in-error requests are dropped and a request with no status kept; a request closes at its publication -- its recorded date, else the `logged_at` of its earliest change-log entry leaving it published -- or at the `logged_at` of its earliest change-log entry leaving it cancelled, and a cancelled request with no such entry stays open, with no fallback to the request's own times; a cancellation before the request still closes it at that time; each turnaround is NULL where its two times are out of order | BL-005, BL-016 to BL-019, BL-021 | unit test `test_int__lab_request_status_dates_rules` |
 | AC-020 | `lab_request_id` is `not_null` | BL-020 | `ac_metric__lab_order_lab_request_id_not_null` |
 | AC-021 | `request_to_collection__minutes` and `collection_to_published__minutes` are never negative | BL-019 | `ac_metric__lab_order_request_to_collection_non_negative`, `ac_metric__lab_order_collection_to_published_non_negative` |
+| AC-022 | `requested__hour` is the local hour of `requested_datetime` -- 0 at midnight, 23 at 23:59 -- and `requested__is_weekend` is true on a Saturday or Sunday and false on a Friday or Monday; both are NULL when `requested_datetime` is; every line of a request carries its request's values | BL-022 | unit tests `test_int__lab_request_status_dates_requested_hour`, `test_metric__lab_order_grain` |
+| AC-023 | `requested__hour` is `not_null` and between 0 and 23; `requested__is_weekend` is `not_null` | BL-022 | `ac_metric__lab_order_requested__hour_not_null`, `ac_metric__lab_order_requested__hour_range`, `ac_metric__lab_order_requested__is_weekend_not_null` |
 
 ## Registry entry
 
 One active row in `documentations/metrics/lab.yml` -- `lab_order`, `kind: metric`,
 `subject_grain: lab_order`, `status: draft`, `spec_path` pointing here, with
 `disaggregations: facility_id, encounter_type, visit_detail_concept_id, visit_detail_concept_name, sex, is_completed,
-request_status, cancellation_reason, is_panel, department, location_group_name, lab_order, lab_order_code, lab_test_category`.
+request_status, cancellation_reason, is_panel, department, location_group_name, lab_order, lab_order_code, lab_test_category,
+requested__hour, requested__is_weekend`.
 `lab_request_id` is not a disaggregation: a consumer only takes a distinct count over it
 (BL-020). The numerator counts lines on `period_start`, or on `period_end` for a consumer
 counting publications or cancellations on their own dates.
@@ -336,7 +355,8 @@ Regenerate `macros/metric_definitions.sql` with
 `assert__metric_definitions__disaggregations` by this change. The first three are also
 `metric__ed_lab_order`'s columns, which were not in the allowlist on main, so that metric warned
 on them until now. `facility_id`, `encounter_type`, `sex`, `is_completed` and `department` are already admitted
-by earlier metrics.
+by earlier metrics. `requested__hour` and `requested__is_weekend` were allowlisted with BL-022
+(MAUI-7145), shared with `lab_test`.
 
 ## Dependencies
 
@@ -413,6 +433,7 @@ by earlier metrics.
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | BL-022: `requested__hour` (the local hour the request was placed, 0–23) and `requested__is_weekend` added as disaggregations, computed in `int__lab_request_status_dates` and mirroring `metric__emergency_visit`'s `ed_start__hour`, so a card can count requests placed out of hours; the out-of-hours banding stays the consumer's (MAUI-7145). New AC-022, AC-023 |
 | 2026-11-29 | `period_end` is the request closing, published or cancelled, with the cancellation timed by the `logged_at` of the request's earliest cancelled change-log entry, with no fallback, a publication with no recorded date timed by its earliest published change-log entry, each shown as recorded (BL-017, BL-018, BL-021); `lab_request_id` and the two collection turnarounds added (BL-019, BL-020); request-level logic moved into `int__lab_request_status_dates`, shared with the new `metric__lab_test`. Acceptance criteria numbered. Backported to 2.64: `request_status`, `cancellation_reason`, `location_group_name` and `turnaround__minutes` were already present, so no column beyond these was added, and the panel rule keeps this branch's one-panel-per-request structure (MAUI-7145) |
 | 2026-10-20 | `turnaround__minutes` added, request to publication, for the Laboratory category summary (BL-016) (MAUI-7028) |
 | 2026-10-20 | `request_status`, `cancellation_reason` and `location_group_name` added for the Laboratory dashboard (BL-014, BL-015) (MAUI-7028) |

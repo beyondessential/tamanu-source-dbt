@@ -71,17 +71,52 @@ unit_tests:
     expect:
       format: sql
       rows: |
-        select 'r1' as lab_request_id, 'e1' as visit_occurrence_id, '2026-03-01 08:00:00'::timestamp as requested_datetime, '2026-03-01 08:30:00'::timestamp as collected_datetime, '2026-03-01 11:30:00'::timestamp as published_datetime, true as is_completed, 'published'::varchar as request_status, null::varchar as reason_for_cancellation, 'cat1'::varchar as lab_test_category_id, 'ltpr1'::varchar as lab_test_panel_request_id, '2026-03-01 11:30:00'::timestamp as closed_datetime, 210::numeric as turnaround__minutes, 30::numeric as request_to_collection__minutes, 180::numeric as collection_to_published__minutes
-        union all select 'r2', 'e1', '2026-03-01 09:00:00'::timestamp, '2026-03-01 09:20:00'::timestamp, null::timestamp, false, 'results_pending', null, 'cat1', null, null::timestamp, null::numeric, 20::numeric, null::numeric
-        union all select 'r3', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', 'clinical', null, null, '2026-03-01 11:15:00'::timestamp, null::numeric, null::numeric, null::numeric
-        union all select 'r4', 'e1', '2026-03-01 12:00:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', 'duplicate', null, null, null::timestamp, null::numeric, null::numeric, null::numeric
-        union all select 'r5', 'e1', '2026-03-01 12:30:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric
-        union all select 'r6', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', null, null, null, '2026-03-01 09:00:00'::timestamp, null::numeric, null::numeric, null::numeric
-        union all select 'r7', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric
-        union all select 'r10', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, null, null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric
-        union all select 'r11', 'e1', '2026-03-01 15:00:00'::timestamp, '2026-03-01 16:00:00'::timestamp, '2026-03-01 14:00:00'::timestamp, true, 'published', null, null, null, '2026-03-01 14:00:00'::timestamp, null::numeric, 60::numeric, null::numeric
-        union all select 'r12', 'e1', '2026-03-01 10:00:00'::timestamp, '2026-03-01 09:00:00'::timestamp, null::timestamp, false, 'rejected', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric
-        union all select 'r13', 'e1', '2026-03-01 12:00:00'::timestamp, '2026-03-01 12:15:00'::timestamp, '2026-03-01 13:00:00'::timestamp, true, 'published', null, null, null, '2026-03-01 13:00:00'::timestamp, 60::numeric, 15::numeric, 45::numeric
-        union all select 'r14', 'e1', '2026-03-01 12:00:00'::timestamp, null::timestamp, null::timestamp, true, 'published', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric
-        union all select 'r15', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, '2026-03-01 11:00:00'::timestamp, true, 'published', null, null, null, '2026-03-01 11:00:00'::timestamp, 60::numeric, null::numeric, null::numeric
-        union all select 'r16', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, 'invalidated', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric
+        select 'r1' as lab_request_id, 'e1' as visit_occurrence_id, '2026-03-01 08:00:00'::timestamp as requested_datetime, '2026-03-01 08:30:00'::timestamp as collected_datetime, '2026-03-01 11:30:00'::timestamp as published_datetime, true as is_completed, 'published'::varchar as request_status, null::varchar as reason_for_cancellation, 'cat1'::varchar as lab_test_category_id, 'ltpr1'::varchar as lab_test_panel_request_id, '2026-03-01 11:30:00'::timestamp as closed_datetime, 210::numeric as turnaround__minutes, 30::numeric as request_to_collection__minutes, 180::numeric as collection_to_published__minutes, 8 as requested__hour, true as requested__is_weekend
+        union all select 'r2', 'e1', '2026-03-01 09:00:00'::timestamp, '2026-03-01 09:20:00'::timestamp, null::timestamp, false, 'results_pending', null, 'cat1', null, null::timestamp, null::numeric, 20::numeric, null::numeric, 9, true
+        union all select 'r3', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', 'clinical', null, null, '2026-03-01 11:15:00'::timestamp, null::numeric, null::numeric, null::numeric, 10, true
+        union all select 'r4', 'e1', '2026-03-01 12:00:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', 'duplicate', null, null, null::timestamp, null::numeric, null::numeric, null::numeric, 12, true
+        union all select 'r5', 'e1', '2026-03-01 12:30:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric, 12, true
+        union all select 'r6', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', null, null, null, '2026-03-01 09:00:00'::timestamp, null::numeric, null::numeric, null::numeric, 10, true
+        union all select 'r7', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, 'cancelled', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric, 10, true
+        union all select 'r10', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, null, null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric, 10, true
+        union all select 'r11', 'e1', '2026-03-01 15:00:00'::timestamp, '2026-03-01 16:00:00'::timestamp, '2026-03-01 14:00:00'::timestamp, true, 'published', null, null, null, '2026-03-01 14:00:00'::timestamp, null::numeric, 60::numeric, null::numeric, 15, true
+        union all select 'r12', 'e1', '2026-03-01 10:00:00'::timestamp, '2026-03-01 09:00:00'::timestamp, null::timestamp, false, 'rejected', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric, 10, true
+        union all select 'r13', 'e1', '2026-03-01 12:00:00'::timestamp, '2026-03-01 12:15:00'::timestamp, '2026-03-01 13:00:00'::timestamp, true, 'published', null, null, null, '2026-03-01 13:00:00'::timestamp, 60::numeric, 15::numeric, 45::numeric, 12, true
+        union all select 'r14', 'e1', '2026-03-01 12:00:00'::timestamp, null::timestamp, null::timestamp, true, 'published', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric, 12, true
+        union all select 'r15', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, '2026-03-01 11:00:00'::timestamp, true, 'published', null, null, null, '2026-03-01 11:00:00'::timestamp, 60::numeric, null::numeric, null::numeric, 10, true
+        union all select 'r16', 'e1', '2026-03-01 10:00:00'::timestamp, null::timestamp, null::timestamp, false, 'invalidated', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric, 10, true
+
+  - name: test_int__lab_request_status_dates_requested_hour
+    model: int__lab_request_status_dates
+    description: >
+      The local hour and weekend flag of a request's placement (specs/dbt-model/metric__lab_order.md
+      BL-022), one request per case. Base times are already deployment-local, so no conversion.
+        h1  Friday 23:59 -> hour 23, not a weekend
+        h2  Saturday 00:00 -> hour 0 (midnight), a weekend
+        h3  Sunday 13:30 -> hour 13, a weekend
+        h4  Monday 09:00 -> hour 9, not a weekend
+        h5  no requested_datetime -> both NULL
+    given:
+      - input: ref('lab_requests')
+        format: sql
+        rows: |
+          select 'h1' as id, 'e1' as encounter_id, '2026-03-06 23:59:00'::timestamp as requested_datetime, null::timestamp as collected_datetime, null::timestamp as published_datetime, 'results_pending'::varchar as status, null::varchar as reason_for_cancellation, null::varchar as lab_test_category_id, null::varchar as lab_test_panel_request_id
+          union all select 'h2', 'e1', '2026-03-07 00:00:00'::timestamp, null::timestamp, null::timestamp, 'results_pending', null, null, null
+          union all select 'h3', 'e1', '2026-03-08 13:30:00'::timestamp, null::timestamp, null::timestamp, 'results_pending', null, null, null
+          union all select 'h4', 'e1', '2026-03-09 09:00:00'::timestamp, null::timestamp, null::timestamp, 'results_pending', null, null, null
+          union all select 'h5', 'e1', null::timestamp, null::timestamp, null::timestamp, 'results_pending', null, null, null
+
+      - input: ref('lab_requests_change_logs')
+        format: sql
+        rows: |
+          select null::varchar as lab_request_id, null::timestamp as logged_at, null::jsonb as record_data
+          where false
+
+    expect:
+      format: sql
+      rows: |
+        select 'h1' as lab_request_id, 'e1' as visit_occurrence_id, '2026-03-06 23:59:00'::timestamp as requested_datetime, null::timestamp as collected_datetime, null::timestamp as published_datetime, false as is_completed, 'results_pending'::varchar as request_status, null::varchar as reason_for_cancellation, null::varchar as lab_test_category_id, null::varchar as lab_test_panel_request_id, null::timestamp as closed_datetime, null::numeric as turnaround__minutes, null::numeric as request_to_collection__minutes, null::numeric as collection_to_published__minutes, 23 as requested__hour, false as requested__is_weekend
+        union all select 'h2', 'e1', '2026-03-07 00:00:00'::timestamp, null::timestamp, null::timestamp, false, 'results_pending', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric, 0, true
+        union all select 'h3', 'e1', '2026-03-08 13:30:00'::timestamp, null::timestamp, null::timestamp, false, 'results_pending', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric, 13, true
+        union all select 'h4', 'e1', '2026-03-09 09:00:00'::timestamp, null::timestamp, null::timestamp, false, 'results_pending', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric, 9, false
+        union all select 'h5', 'e1', null::timestamp, null::timestamp, null::timestamp, false, 'results_pending', null, null, null, null::timestamp, null::numeric, null::numeric, null::numeric, null::int, null::boolean
