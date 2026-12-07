@@ -1,6 +1,7 @@
 {{ incremental_from_table(
     key='id',
-    table='appointments'
+    table='appointments',
+    parents={'appointment_schedules': 'schedule_id'}
 ) }}
 select
     a.id,
@@ -26,12 +27,15 @@ select
     s.is_fully_generated,
     s.generated_until_date,
     s.cancelled_at_date,
-    a.updated_at_sync_tick
+    greatest(a.updated_at_sync_tick, s.updated_at_sync_tick) as updated_at_sync_tick
 from {{ source('tamanu', 'appointments') }} a
 left join {{ source('tamanu', 'appointment_schedules') }} s on s.id = a.schedule_id
 where a.deleted_at is null
     and a.patient_id != '{{ var("test_patient") }}'
     and a.appointment_type_id notnull
 {%- if is_incremental() %}
-    and a.updated_at_sync_tick >= {{ last_sync_tick() }}
+    and (
+        a.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or s.updated_at_sync_tick >= {{ last_sync_tick() }}
+    )
     {%- endif %}
