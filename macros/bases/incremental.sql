@@ -1,7 +1,7 @@
 -- MAUI-7082: incremental on analytics targets, a view everywhere else. The cursor is
 -- updated_at_sync_tick: central assigns it and it only rises, unlike the facility's updated_at.
--- Rows that go stale through a parent (e.g. a deleted encounter) are not tracked: the weekly
--- full refresh removes them.
+-- Rows that go stale through a parent (e.g. a deleted encounter) are tracked only where the
+-- model lists its `parents`; for the rest the weekly full refresh removes them.
 
 
 -- incremental_from_logs: changes are found in logs.changes for `table`, e.g. 'patients'.
@@ -13,13 +13,21 @@
 --   [['record_id'], ['source_record_type', 'source_record_id']]. The key and
 --   updated_at_sync_tick are always indexed. dbt creates indexes when it builds the table,
 --   so a new one appears at the next full refresh.
+-- parents maps each table whose changes also change this model's rows to the column holding
+--   its id, e.g. {'encounters': 'encounter_id'}. A parent reached through another parent names
+--   that one: {'invoices': 'invoice_id', 'encounters': 'invoices.encounter_id'}. A table that
+--   points at this one instead names its own column:
+--   {'encounter_prescriptions.prescription_id': 'id'}. Rows whose
+--   parent changed are then deleted along with the changed ones. The model's SQL does the
+--   rest: it selects the highest tick of the tables it joins as updated_at_sync_tick, and
+--   filters on each of their ticks.
 {%- macro incremental_from_logs(key, table, key_type=none, indexes=[]) -%}
     {{- incremental_settings(key, {'from_logs': table, 'key_type': key_type}, indexes) -}}
 {%- endmacro %}
 
 
-{%- macro incremental_from_table(key, table, source='tamanu', indexes=[]) -%}
-    {{- incremental_settings(key, {'from_table': table, 'source': source}, indexes) -}}
+{%- macro incremental_from_table(key, table, source='tamanu', indexes=[], parents={}) -%}
+    {{- incremental_settings(key, {'from_table': table, 'source': source, 'parents': parents}, indexes) -}}
 {%- endmacro %}
 
 
@@ -49,6 +57,8 @@
     {%- set options = config.get('incremental') or {} -%}
     {%- set source_table = options.get('from_logs') or options.get('from_table') -%}
     {%- set columns = get_quoted_csv(arg_dict['dest_columns'] | map(attribute='name')) -%}
+    {%- set parents = options.get('parents') or {} -%}
+    {%- set source_name = options.get('source') or 'tamanu' -%}
 
     delete from {{ target_relation }}
     where {{ key }} in (
@@ -63,11 +73,39 @@
             source_name=options.get('source') or 'tamanu'
         ) }}
         {%- endif %}
+        {%- for parent in parents %}
+        union
+        select t.{{ key }}
+        from {{ source(source_name, source_table) }} t
+        {{ joins_up_to(parent, parents, source_name) }}
+        where {{ parent.split('.')[0] }}.updated_at_sync_tick >= {{ last_sync_tick() }}
+        {%- endfor %}
     );
 
     insert into {{ target_relation }} ({{ columns }})
     select {{ columns }}
     from {{ arg_dict['temp_relation'] }}
+{%- endmacro %}
+
+
+-- The joins from the model's table (t) up to `parent`, through the parents it is reached by.
+-- A parent is joined on its id, or on its own column when it is written 'table.column'.
+{% macro joins_up_to(parent, parents, source_name) -%}
+    {%- set joins = [] -%}
+    {%- set at = namespace(parent=parent) -%}
+    {%- for step in parents if at.parent -%}
+        {%- set table, dot, own_column = at.parent.partition('.') -%}
+        {%- set through, dot, column = parents[at.parent].rpartition('.') -%}
+        {%- do joins.insert(0,
+            'join ' ~ source(source_name, table) ~ ' ' ~ table
+            ~ ' on ' ~ table ~ '.' ~ (own_column or 'id') ~ ' = ' ~ (through or 't') ~ '.' ~ column
+        ) -%}
+        {%- set at.parent = '' -%}
+        {%- for other in parents if other.split('.')[0] == through -%}
+            {%- set at.parent = other -%}
+        {%- endfor -%}
+    {%- endfor -%}
+    {{ joins | join('\n        ') }}
 {%- endmacro %}
 
 
