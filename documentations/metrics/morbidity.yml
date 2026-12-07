@@ -44,6 +44,8 @@ metrics:
   - diagnosis_id
   - patient_location_id
   - is_primary
+  - location_group_id
+  - location_group_name
   variant_of: null
   owner: bes-maui
   status: approved
