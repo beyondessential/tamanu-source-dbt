@@ -1,6 +1,7 @@
 {{ incremental_from_table(
     key='id',
-    table='lab_requests'
+    table='lab_requests',
+    parents={'encounters': 'encounter_id'}
 ) }}
 select
     lr.id,
@@ -23,12 +24,15 @@ select
     lr.published_date::timestamp as published_datetime,
     lr.encounter_id,
     lr.department_id,
-    lr.updated_at_sync_tick
+    greatest(lr.updated_at_sync_tick, e.updated_at_sync_tick) as updated_at_sync_tick
 from {{ source('tamanu', 'lab_requests') }} lr
 join {{ source('tamanu', 'encounters') }} e on e.id = lr.encounter_id
 where lr.deleted_at is null
     and e.deleted_at is null
     and e.patient_id != '{{ var("test_patient") }}'
 {%- if is_incremental() %}
-    and lr.updated_at_sync_tick >= {{ last_sync_tick() }}
+    and (
+        lr.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or e.updated_at_sync_tick >= {{ last_sync_tick() }}
+    )
     {%- endif %}
