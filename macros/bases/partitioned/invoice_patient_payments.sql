@@ -6,7 +6,12 @@ select
     ipp.invoice_payment_id,
     ipp.method_id,
     ipp.cheque_number,
-    ipp.updated_at_sync_tick
+    greatest(
+        ipp.updated_at_sync_tick,
+        ipay.updated_at_sync_tick,
+        i.updated_at_sync_tick,
+        e.updated_at_sync_tick
+    ) as updated_at_sync_tick
 from {{ source('tamanu', 'invoice_patient_payments') }} ipp
 join {{ source('tamanu', 'invoice_payments') }} ipay on ipay.id = ipp.invoice_payment_id
 join {{ source('tamanu', 'invoices') }} i on i.id = ipay.invoice_id
@@ -20,6 +25,11 @@ where
     -- BL-005: the row follows its encounter's partition
     and {{ location_id_in_partition('e.location_id', network) }}
 {%- if is_incremental() %}
-    and ipp.updated_at_sync_tick >= {{ last_sync_tick() }}
+    and (
+        ipp.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or ipay.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or i.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or e.updated_at_sync_tick >= {{ last_sync_tick() }}
+    )
     {%- endif %}
 {%- endmacro %}

@@ -2,6 +2,7 @@
 {{ config(tags=['restricted']) }}
 {{ incremental_from_table(
     key='id',
-    table='triages'
+    table='triages',
+    parents={'encounters': 'encounter_id'}
 ) }}
 {{ triages_base(network='example') }}

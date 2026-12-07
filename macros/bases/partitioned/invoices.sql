@@ -9,7 +9,7 @@ select
     i.patient_payment_status,
     i.insurance_plan_payment_status,
     i.encounter_id,
-    i.updated_at_sync_tick
+    greatest(i.updated_at_sync_tick, e.updated_at_sync_tick) as updated_at_sync_tick
 from {{ source('tamanu', 'invoices') }} i
 join {{ source('tamanu', 'encounters') }} e on e.id = i.encounter_id
 where
@@ -19,6 +19,9 @@ where
     -- BL-005: the row follows its encounter's partition
     and {{ location_id_in_partition('e.location_id', network) }}
 {%- if is_incremental() %}
-    and i.updated_at_sync_tick >= {{ last_sync_tick() }}
+    and (
+        i.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or e.updated_at_sync_tick >= {{ last_sync_tick() }}
+    )
     {%- endif %}
 {%- endmacro %}

@@ -14,7 +14,7 @@ select
     ir.location_id,
     ir.location_group_id,
     ir.reason_for_cancellation,
-    ir.updated_at_sync_tick
+    greatest(ir.updated_at_sync_tick, e.updated_at_sync_tick) as updated_at_sync_tick
 from {{ source('tamanu', 'imaging_requests') }} ir
 join {{ source('tamanu', 'encounters') }} e on e.id = ir.encounter_id
 where ir.deleted_at is null
@@ -23,6 +23,9 @@ where ir.deleted_at is null
     -- BL-005: the row follows its encounter's partition
     and {{ location_id_in_partition('e.location_id', network) }}
 {%- if is_incremental() %}
-    and ir.updated_at_sync_tick >= {{ last_sync_tick() }}
+    and (
+        ir.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or e.updated_at_sync_tick >= {{ last_sync_tick() }}
+    )
     {%- endif %}
 {%- endmacro %}

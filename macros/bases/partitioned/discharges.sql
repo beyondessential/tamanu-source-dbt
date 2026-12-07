@@ -18,7 +18,7 @@ select
     d.encounter_id,
     d.discharger_id as discharged_by_id,
     d.disposition_id,
-    d.updated_at_sync_tick
+    greatest(d.updated_at_sync_tick, e.updated_at_sync_tick) as updated_at_sync_tick
 from {{ source('tamanu', 'discharges') }} d
 join {{ source('tamanu', 'encounters') }} e on e.id = d.encounter_id
 where d.deleted_at is null
@@ -38,6 +38,10 @@ where d.deleted_at is null
         select d3.encounter_id
         from {{ source('tamanu', 'discharges') }} d3
         where d3.updated_at_sync_tick >= {{ last_sync_tick() }}
+        union
+        select e2.id
+        from {{ source('tamanu', 'encounters') }} e2
+        where e2.updated_at_sync_tick >= {{ last_sync_tick() }}
     )
     {%- endif %}
 {%- endmacro %}

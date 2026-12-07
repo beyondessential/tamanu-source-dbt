@@ -11,7 +11,7 @@ select
     pprc.clinician_id as recorded_by_id,
     pprc.deletion_date::timestamp as deleted_datetime,
     pprc.deletion_clinician_id as deleted_by_id,
-    pprc.updated_at_sync_tick
+    greatest(pprc.updated_at_sync_tick, ppr.updated_at_sync_tick) as updated_at_sync_tick
 from {{ source('tamanu', 'patient_program_registration_conditions') }} pprc
 join {{ source('tamanu', 'patient_program_registrations') }} ppr
     on ppr.id = pprc.patient_program_registration_id
@@ -20,6 +20,9 @@ where pprc.deleted_at is null
     -- BL-005: the row follows its registration's partition
     and {{ facility_id_in_partition('ppr.registering_facility_id', network) }}
 {%- if is_incremental() %}
-    and pprc.updated_at_sync_tick >= {{ last_sync_tick() }}
+    and (
+        pprc.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or ppr.updated_at_sync_tick >= {{ last_sync_tick() }}
+    )
     {%- endif %}
 {%- endmacro %}

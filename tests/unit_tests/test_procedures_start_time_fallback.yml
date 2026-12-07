@@ -26,7 +26,7 @@ unit_tests:
       - input: source('tamanu', 'encounters')
         format: sql
         rows: |
-          select 'e1' as id, 'pat1' as patient_id, null::timestamp as deleted_at, 'loc1' as location_id
+          select 'e1' as id, 'pat1' as patient_id, null::timestamp as deleted_at, 'loc1' as location_id, 1::bigint as updated_at_sync_tick
 
       - input: source('tamanu', 'locations')
         format: sql

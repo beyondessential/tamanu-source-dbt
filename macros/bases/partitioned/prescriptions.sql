@@ -58,6 +58,23 @@ where p.deleted_at is null
     -- BL-006: the prescription follows the encounter it is prescribed in
     and {{ prescription_id_in_partition('p.id', network) }}
 {%- if is_incremental() %}
-    and p.updated_at_sync_tick >= {{ last_sync_tick() }}
+    -- the prescription changed, or one of its links to a patient did
+    and p.id in (
+        select p2.id
+        from {{ source('tamanu', 'prescriptions') }} p2
+        where p2.updated_at_sync_tick >= {{ last_sync_tick() }}
+        union
+        select ep.prescription_id
+        from {{ source('tamanu', 'encounter_prescriptions') }} ep
+        join {{ source('tamanu', 'encounters') }} e on e.id = ep.encounter_id
+        where ep.updated_at_sync_tick >= {{ last_sync_tick() }}
+            or e.updated_at_sync_tick >= {{ last_sync_tick() }}
+        union
+        select pop.prescription_id
+        from {{ source('tamanu', 'patient_ongoing_prescriptions') }} pop
+        join {{ source('tamanu', 'patients') }} pt on pt.id = pop.patient_id
+        where pop.updated_at_sync_tick >= {{ last_sync_tick() }}
+            or pt.updated_at_sync_tick >= {{ last_sync_tick() }}
+    )
     {%- endif %}
 {%- endmacro %}
