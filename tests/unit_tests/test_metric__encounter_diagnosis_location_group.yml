@@ -1,0 +1,54 @@
+unit_tests:
+  - name: ac_013_metric__encounter_diagnosis_location_group
+    model: metric__encounter_diagnosis
+    description: >
+      BL-013. d1 was recorded on an encounter at a location in the Orthopaedic Clinic group, so it
+      reads that group's id and name. d2's encounter location belongs to no group, and d3's
+      location points at a group that no longer resolves, so both read a NULL id and
+      'Not recorded' -- kept, not dropped, and one row each.
+    given:
+      - input: ref('clinical__condition_occurrence')
+        format: sql
+        rows: |
+          select 'd1' as condition_occurrence_id, 'e1' as visit_occurrence_id, 'p1' as person_id, '2026-01-10'::date as condition_start_date, true as is_primary, 'S82.0' as condition_source_value, 'Fracture of patella' as condition_source_name, 'confirmed' as condition_status_source_value, 'icd10-S82.0' as diagnosis_id, 'encounter diagnosis' as condition_type_source_value
+          union all
+          select 'd2', 'e2', 'p1', '2026-01-11'::date, true, 'S82.0', 'Fracture of patella', 'confirmed', 'icd10-S82.0', 'encounter diagnosis'
+          union all
+          select 'd3', 'e3', 'p1', '2026-01-12'::date, true, 'S82.0', 'Fracture of patella', 'confirmed', 'icd10-S82.0', 'encounter diagnosis'
+
+      - input: ref('clinical__visit_occurrence')
+        format: sql
+        rows: |
+          select 'e1' as visit_occurrence_id, 'clinic' as visit_source_value, 9202 as visit_concept_id, 'Outpatient Visit' as visit_concept_name, 'loc_ortho' as care_site_id
+          union all
+          select 'e2', 'clinic', 9202, 'Outpatient Visit', 'loc_plain'
+          union all
+          select 'e3', 'clinic', 9202, 'Outpatient Visit', 'loc_orphan'
+
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'p1' as person_id, 'female' as gender_source_value, 'village_1' as location_id, 1980 as year_of_birth, 1 as month_of_birth, 20 as day_of_birth
+
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'loc_ortho' as id, 'fac1' as facility_id, 'lg_ortho' as location_group_id
+          union all
+          select 'loc_plain', 'fac1', null::text
+          union all
+          select 'loc_orphan', 'fac1', 'lg_deleted'
+
+      - input: ref('location_groups')
+        format: sql
+        rows: |
+          select 'lg_ortho' as id, 'Orthopaedic Clinic' as name
+
+    expect:
+      format: sql
+      rows: |
+        select 'encounter_diagnosis' as metric_id, null::text as variant_id, 'd1' as subject_id, '2026-01-10'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac1' as facility_id, 'clinic' as encounter_type, 9202 as visit_concept_id, 'Outpatient Visit' as visit_concept_name, 'female' as sex, 'S82.0' as diagnosis_code, 'Fracture of patella' as diagnosis, 'confirmed' as diagnosis_certainty, 'icd10-S82.0' as diagnosis_id, 'village_1' as patient_location_id, true as is_primary, 45 as age_years, 'lg_ortho' as location_group_id, 'Orthopaedic Clinic' as location_group_name
+        union all
+        select 'encounter_diagnosis', null::text, 'd2', '2026-01-11'::date, null::date, 'day', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'female', 'S82.0', 'Fracture of patella', 'confirmed', 'icd10-S82.0', 'village_1', true, 45, null::text, 'Not recorded'
+        union all
+        select 'encounter_diagnosis', null::text, 'd3', '2026-01-12'::date, null::date, 'day', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'female', 'S82.0', 'Fracture of patella', 'confirmed', 'icd10-S82.0', 'village_1', true, 45, null::text, 'Not recorded'

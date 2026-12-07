@@ -174,5 +174,15 @@ models:
       - name: age_years
         data_type: integer
         description: "{{ doc('metric__encounter_diagnosis__age_years') }}"
+      - name: location_group_id
+        data_type: character varying(255)
+        description: "{{ doc('metric__encounter_diagnosis__location_group_id') }}"
+      - name: location_group_name
+        data_type: text
+        description: "{{ doc('metric__encounter_diagnosis__location_group_name') }}"
+        data_tests:
+          # BL-013: never NULL, so a Tupaia array filter on it drops no diagnosis.
+          - not_null:
+              name: ac_013_metric__encounter_diagnosis_location_group_name_not_null
         # BL-008: a measure, not a dimension -- the age classification is the consumer's, so
         # this is absent from the registry's disaggregations and is banded by the data table.
