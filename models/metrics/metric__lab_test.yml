@@ -259,3 +259,25 @@ models:
               name: ac_014_metric__lab_test_collection_to_published_non_negative
               arguments:
                 min_value: 0
+      - name: requested__hour
+        data_type: integer
+        description: >-
+          Hour of the day the request was placed, 0 to 23, shared by every test on the request.
+          Already a local hour (var('timezone')), as metric__emergency_visit's ed_start__hour is,
+          and unbanded: which hours count as out of hours is the consumer's banding.
+        data_tests:
+          - not_null:
+              name: ac_016_metric__lab_test_requested__hour_not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              name: ac_016_metric__lab_test_requested__hour_range
+              arguments:
+                min_value: 0
+                max_value: 23
+      - name: requested__is_weekend
+        data_type: boolean
+        description: >-
+          True when the request was placed on a Saturday or Sunday, by the local date of
+          period_start. Shared by every test on the request.
+        data_tests:
+          - not_null:
+              name: ac_016_metric__lab_test_requested__is_weekend_not_null
