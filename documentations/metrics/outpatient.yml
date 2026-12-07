@@ -47,7 +47,7 @@ metrics:
   - is_auto_discharge
   - department
   - location_group_name
-  - opd_start__hour
+  - visit_start__hour
   variant_of: null
   owner: bes-maui
   status: approved
