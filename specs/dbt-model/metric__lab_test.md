@@ -68,6 +68,8 @@ D5 wide format, plus disaggregations, measures and the request id.
 | `lab_request_id` | varchar(255) | The test's request, for a distinct count of requests (BL-008). `not_null` (AC-013) |
 | `request_to_collection__minutes` | numeric | Minutes from request to sample collection (BL-002) |
 | `collection_to_published__minutes` | numeric | Minutes from sample collection to publication (BL-002) |
+| `requested__hour` | integer | Local hour the request was placed, 0–23 (BL-010). `not_null` (AC-016) |
+| `requested__is_weekend` | boolean | The request was placed on a Saturday or Sunday (BL-010). `not_null` (AC-016) |
 
 ## Business logic
 
@@ -105,6 +107,12 @@ D5 wide format, plus disaggregations, measures and the request id.
 - **BL-009 (sensitive test types are not filtered):** `lab_test_types.is_sensitive` is not
   applied, as in `metric__lab_order` BL-012.
 
+- **BL-010 (time of placement):** `requested__hour` and `requested__is_weekend` are the request's
+  local hour of placement, 0–23, and whether it was placed on a Saturday or Sunday, from
+  `int__lab_request_status_dates` under `metric__lab_order` BL-022, so every test on a request
+  shares them. Both are disaggregations; which hours count as out of hours is the consumer's
+  banding, not this model's.
+
 ## Acceptance criteria
 
 | ID | Criterion | Implements | Test |
@@ -123,11 +131,13 @@ D5 wide format, plus disaggregations, measures and the request id.
 | AC-012 | `lab_test`, `lab_test_code`, `lab_test_panel`, `lab_test_panel_code`, `lab_test_category` are `not_null` | BL-002, BL-004, BL-005 | `not_null` |
 | AC-013 | `lab_request_id` is `not_null` | BL-008 | `not_null` |
 | AC-014 | `request_to_collection__minutes` and `collection_to_published__minutes` are never negative | BL-002 | `dbt_utils.accepted_range` |
-| AC-015 | Tests inside and outside a panel each yield a row naming their panel or `'Not in a panel'`; a published request's tests end at publication and a cancelled one's at its cancellation; a deleted request's tests do not surface; a missing panel reads `'Not recorded'`; setting follows the segment at the request | BL-001 to BL-008 | unit test `ac_015_metric__lab_test_projection` |
+| AC-015 | Tests inside and outside a panel each yield a row naming their panel or `'Not in a panel'`; a published request's tests end at publication and a cancelled one's at its cancellation; a deleted request's tests do not surface; a missing panel reads `'Not recorded'`; setting follows the segment at the request; every test carries its request's hour and weekend flag | BL-001 to BL-008, BL-010 | unit test `ac_015_metric__lab_test_projection` |
+| AC-016 | `requested__hour` is `not_null` and between 0 and 23; `requested__is_weekend` is `not_null` | BL-010 | `not_null` + `dbt_expectations.expect_column_values_to_be_between` |
 
 The request-level rules this model reads -- membership, the cancellation time,
 and the turnarounds -- are tested once, in `test_int__lab_request_status_dates_rules`
-(`metric__lab_order` AC-019).
+(`metric__lab_order` AC-019), and the hour and weekend flag in
+`test_int__lab_request_status_dates_requested_hour` (`metric__lab_order` AC-022).
 
 ## Registry entry
 
@@ -135,7 +145,8 @@ and the turnarounds -- are tested once, in `test_int__lab_request_status_dates_r
 `subject_grain: lab_test`, `spec_path` pointing here. `disaggregations: facility_id,
 encounter_type, visit_detail_concept_id, visit_detail_concept_name, sex, is_completed,
 request_status, cancellation_reason, department, location_group_name, lab_test, lab_test_code,
-lab_test_panel, lab_test_panel_code, lab_test_category`. `lab_request_id` is not a
+lab_test_panel, lab_test_panel_code, lab_test_category, requested__hour,
+requested__is_weekend`. `lab_request_id` is not a
 disaggregation (BL-008). `lab_test`, `lab_test_code`, `lab_test_panel` and `lab_test_panel_code`
 are allowlisted in `assert__metric_definitions__disaggregations`.
 
@@ -171,4 +182,5 @@ are allowlisted in `assert__metric_definitions__disaggregations`.
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | BL-010: `requested__hour` and `requested__is_weekend` added as disaggregations, the request's local hour and weekend flag of placement, shared with `metric__lab_order` (its BL-022), so a card can count requests placed out of hours (MAUI-7145). New AC-016 |
 | 2026-11-29 | Added: one row per lab test, panel tests included, with the request's closing time as `period_end` (MAUI-7145) |
