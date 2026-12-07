@@ -104,7 +104,7 @@ discharge_segments as (
         visit_occurrence_id,
         care_site_id
     from visit_detail
-    order by visit_occurrence_id, visit_detail_start_datetime desc, visit_detail_id desc
+    order by visit_occurrence_id asc, visit_detail_start_datetime desc, visit_detail_id desc
 ),
 
 -- BL-003: one row per admission, attributed to that admission segment. An encounter with no
