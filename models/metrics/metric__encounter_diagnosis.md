@@ -159,3 +159,16 @@ A measure, not a dimension: continuous, so it is absent from the registry's disa
 and no data table exposes it as a filter. The bands the standard data tables apply are in
 tupaia-data-product.
 {% enddocs %}
+
+{% docs metric__encounter_diagnosis__location_group_id %}
+The Tamanu id of the location group (clinic or area) of the encounter's location -- the
+location `facility_id` comes from (BL-013). NULL where the location belongs to no group, or its
+group no longer resolves.
+{% enddocs %}
+
+{% docs metric__encounter_diagnosis__location_group_name %}
+The name of that location group, for a "diagnoses at this clinic" card (BL-013). 'Not recorded'
+where the location belongs to no group. Never NULL, because a Tupaia array filter drops a NULL
+row. The same resolution as `metric__encounter`'s `location_group_name`, so the two read
+against one clinic list.
+{% enddocs %}
