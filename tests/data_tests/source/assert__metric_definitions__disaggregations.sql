@@ -32,6 +32,8 @@ where trim(d) not in (
         'triage_score',
         -- ed_visit's arrival hour
         'ed_start__hour',
+        -- opd_visit's intake hour, the hour the patient was taken in (MAUI-7098)
+        'opd_start__hour',
         -- ed_stay's encounter discharge disposition
         'discharge_disposition',
         -- inpatient_admission's ward (department) the patient was admitted to

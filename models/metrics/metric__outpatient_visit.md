@@ -250,3 +250,12 @@ The same location `facility_id` and `location_id` come from.
 'Not recorded' where the location belongs to no group. Never NULL, for the same array-filter
 reason as department.
 {% enddocs %}
+
+{% docs metric__outpatient_visit__opd_start__hour %}
+The hour of the day the visit began, 0 to 23: the hour of the intake segment's start, in the
+deployment's local wall-clock time, as Tamanu records it (BL-016). A visit starting at 08:45
+reads 8.
+
+For a "visits by hour of day" split. Unlabelled -- how an hour is shown ('08:00', '8am') is the
+consumer's choice.
+{% enddocs %}

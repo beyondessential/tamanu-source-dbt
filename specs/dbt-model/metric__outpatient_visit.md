@@ -84,6 +84,7 @@ D5 wide format, plus seven disaggregation columns and two measure attributes.
 | `opd_time__minutes` | numeric | Time in the outpatient department, minutes to 2 dp (BL-011). A measure, not a dimension. NULL while open |
 | `department` | text | Intake segment's own department, resolved to a name (BL-013). Never NULL |
 | `location_group_name` | text | Location group (clinic/area) of the intake segment's location, resolved to a name (BL-015). Never NULL (AC-017) |
+| `opd_start__hour` | integer | Hour of the day the visit began, 0 to 23, local time (BL-016). Never NULL (AC-018) |
 
 ## Data tables
 
@@ -309,6 +310,10 @@ This model therefore carries no `data_table_*` meta.
   whose group has been deleted, keeps the visit, for the array-filter reason BL-013 gives. The
   same column name and resolution as `metric__encounter`'s `location_group_name`, so the two
   read against one clinic list.
+
+- **BL-016 (start hour):** `opd_start__hour` is the hour (0 to 23) of the intake segment's
+  `visit_detail_start_datetime`, when the patient was taken in rather than a later handover.
+  It is local wall-clock time as Tamanu records it, with no time zone conversion, and unlabelled.
 ## Acceptance criteria
 
 | ID | Criterion | Implements | Test type |
@@ -330,6 +335,7 @@ This model therefore carries no `data_table_*` meta.
 | AC-015 | `department` is `not_null` | BL-013 | `not_null` (`ac_017_metric__outpatient_visit_department_not_null`) |
 | AC-016 | `clinician_designation` and `admission_clinician_designation` are `not_null`; a clinician with two designations reads both, alphabetical and comma-separated, on one row; none, no clinician and no admission read `'Not recorded'` | BL-014 | `not_null` (`ac_018_…`) + unit test `ac_014_metric__outpatient_visit_derivations` |
 | AC-017 | `location_group_name` is `not_null`; it is the intake location's group, and `'Not recorded'` for a location in no group | BL-015 | `not_null` (`ac_017_metric__outpatient_visit_location_group_name_not_null`) + unit test `ac_014_metric__outpatient_visit_derivations` |
+| AC-018 | `opd_start__hour` is `not_null` and between 0 and 23; it is the intake segment's hour, not a later handover's | BL-016 | `not_null` + `dbt_expectations.expect_column_values_to_be_between` (`ac_018_…`) + unit test `ac_014_metric__outpatient_visit_derivations` |
 
 ## Registry entry
 
