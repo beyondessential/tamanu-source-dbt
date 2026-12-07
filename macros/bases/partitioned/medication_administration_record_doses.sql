@@ -10,7 +10,9 @@ select
     d.given_by_user_id,
     d.recorded_by_user_id,
     d.reason_for_change,
-    d.updated_at_sync_tick
+    greatest(
+        d.updated_at_sync_tick, mar.updated_at_sync_tick, p.updated_at_sync_tick
+    ) as updated_at_sync_tick
 from {{ source('tamanu', 'medication_administration_record_doses') }} d
 -- every dose hangs off a MAR record and, through it, a prescription
 join {{ source('tamanu', 'medication_administration_records') }} mar on mar.id = d.mar_id
@@ -33,6 +35,10 @@ where d.deleted_at is null
     -- BL-005, BL-006: the row follows its prescription's partition
     and {{ prescription_id_in_partition('p.id', network) }}
 {%- if is_incremental() %}
-    and d.updated_at_sync_tick >= {{ last_sync_tick() }}
+    and (
+        d.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or mar.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or p.updated_at_sync_tick >= {{ last_sync_tick() }}
+    )
     {%- endif %}
 {%- endmacro %}

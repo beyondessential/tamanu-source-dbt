@@ -13,7 +13,7 @@ select
     mar.is_auto_generated,
     mar.is_error,
     mar.error_notes,
-    mar.updated_at_sync_tick
+    greatest(mar.updated_at_sync_tick, p.updated_at_sync_tick) as updated_at_sync_tick
 from {{ source('tamanu', 'medication_administration_records') }} mar
 join {{ source('tamanu', 'prescriptions') }} p on p.id = mar.prescription_id
 -- BL-001: exclude deleted records and records whose prescription is deleted
@@ -32,6 +32,9 @@ where mar.deleted_at is null
     -- BL-005, BL-006: the row follows its prescription's partition
     and {{ prescription_id_in_partition('p.id', network) }}
 {%- if is_incremental() %}
-    and mar.updated_at_sync_tick >= {{ last_sync_tick() }}
+    and (
+        mar.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or p.updated_at_sync_tick >= {{ last_sync_tick() }}
+    )
     {%- endif %}
 {%- endmacro %}

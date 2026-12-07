@@ -2,6 +2,7 @@
 {{ config(tags=['restricted']) }}
 {{ incremental_from_table(
     key='id',
-    table='invoices'
+    table='invoices',
+    parents={'encounters': 'encounter_id'}
 ) }}
 {{ invoices_base(network='example') }}

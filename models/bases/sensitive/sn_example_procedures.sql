@@ -2,6 +2,7 @@
 {{ config(tags=['restricted']) }}
 {{ incremental_from_table(
     key='id',
-    table='procedures'
+    table='procedures',
+    parents={'encounters': 'encounter_id'}
 ) }}
 {{ procedures_base(network='example') }}

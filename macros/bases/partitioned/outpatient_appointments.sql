@@ -25,7 +25,7 @@ select
     s.is_fully_generated,
     s.generated_until_date,
     s.cancelled_at_date,
-    a.updated_at_sync_tick
+    greatest(a.updated_at_sync_tick, s.updated_at_sync_tick) as updated_at_sync_tick
 from {{ source('tamanu', 'appointments') }} a
 left join {{ source('tamanu', 'appointment_schedules') }} s on s.id = a.schedule_id
 where a.deleted_at is null
@@ -34,6 +34,9 @@ where a.deleted_at is null
     -- BL-001: the appointment's location group decides the partition
     and {{ location_group_id_in_partition('a.location_group_id', network) }}
 {%- if is_incremental() %}
-    and a.updated_at_sync_tick >= {{ last_sync_tick() }}
+    and (
+        a.updated_at_sync_tick >= {{ last_sync_tick() }}
+        or s.updated_at_sync_tick >= {{ last_sync_tick() }}
+    )
     {%- endif %}
 {%- endmacro %}
