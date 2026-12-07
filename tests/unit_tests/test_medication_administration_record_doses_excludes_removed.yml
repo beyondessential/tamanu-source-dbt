@@ -21,15 +21,15 @@ unit_tests:
       - input: source('tamanu', 'medication_administration_records')
         format: sql
         rows: |
-          select 'mar_1' as id, 'rx_1' as prescription_id, null::timestamptz as deleted_at
-          union all select 'mar_2', 'rx_1', '2026-04-02 11:00:00'::timestamptz
-          union all select 'mar_3', 'rx_test', null::timestamptz
+          select 'mar_1' as id, 'rx_1' as prescription_id, null::timestamptz as deleted_at, 1::bigint as updated_at_sync_tick
+          union all select 'mar_2', 'rx_1', '2026-04-02 11:00:00'::timestamptz, 1::bigint
+          union all select 'mar_3', 'rx_test', null::timestamptz, 1::bigint
 
       - input: source('tamanu', 'prescriptions')
         format: sql
         rows: |
-          select 'rx_1' as id, null::timestamptz as deleted_at
-          union all select 'rx_test', null::timestamptz
+          select 'rx_1' as id, null::timestamptz as deleted_at, 1::bigint as updated_at_sync_tick
+          union all select 'rx_test', null::timestamptz, 1::bigint
 
       - input: source('tamanu', 'encounter_prescriptions')
         format: sql
