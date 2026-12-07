@@ -96,15 +96,15 @@ admission_segments as (
 -- BL-027: the segment the patient was in when discharged -- the encounter's latest segment,
 -- whatever its visit concept, so a patient moved out of the admitting ward is discharged from
 -- the ward they left, not the one they were admitted to.
+-- One row per encounter through `distinct on`, not a rank filtered in the join: the planner
+-- cannot tell how few rows a `rank = 1` filter keeps, and joins every admission to every
+-- segment in a nested loop.
 discharge_segments as (
-    select
+    select distinct on (visit_occurrence_id)
         visit_occurrence_id,
-        care_site_id,
-        row_number() over (
-            partition by visit_occurrence_id
-            order by visit_detail_start_datetime desc, visit_detail_id desc
-        ) as discharge_rank
+        care_site_id
     from visit_detail
+    order by visit_occurrence_id asc, visit_detail_start_datetime desc, visit_detail_id desc
 ),
 
 -- BL-003: one row per admission, attributed to that admission segment. An encounter with no
@@ -190,7 +190,6 @@ admissions as (
     -- location or a location in no group must not drop the admission.
     left join discharge_segments dis_seg
         on dis_seg.visit_occurrence_id = adm.visit_occurrence_id
-        and dis_seg.discharge_rank = 1
     left join locations dis_loc
         on dis_loc.id = dis_seg.care_site_id
     left join location_groups dis_lg
