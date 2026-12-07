@@ -58,6 +58,8 @@ metrics:
   - lab_order
   - lab_order_code
   - lab_test_category
+  - requested__hour
+  - requested__is_weekend
   variant_of: null
   owner: bes-maui
   status: approved
@@ -105,6 +107,8 @@ metrics:
   - lab_test_panel
   - lab_test_panel_code
   - lab_test_category
+  - requested__hour
+  - requested__is_weekend
   variant_of: null
   owner: bes-maui
   status: approved
