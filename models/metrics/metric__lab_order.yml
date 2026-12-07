@@ -279,3 +279,29 @@ models:
               name: ac_metric__lab_order_collection_to_published_non_negative
               arguments:
                 min_value: 0
+      - name: requested__hour
+        data_type: integer
+        description: >-
+          Hour of the day the request was placed, 0 to 23. Tamanu stores naive timestamps in the
+          deployment's central timezone (var('timezone')), so this is already a local hour and no
+          conversion is applied; a deployment whose facilities span timezones gets the central
+          zone's hour. An integer rather than a label, as metric__emergency_visit's ed_start__hour
+          is, so it sorts and buckets naturally: which hours count as out of hours is the
+          consumer's banding, not this model's.
+        data_tests:
+          - not_null:
+              name: ac_metric__lab_order_requested__hour_not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              name: ac_metric__lab_order_requested__hour_range
+              arguments:
+                min_value: 0
+                max_value: 23
+      - name: requested__is_weekend
+        data_type: boolean
+        description: >-
+          True when the request was placed on a Saturday or Sunday, by the local date of
+          period_start. Read with requested__hour to count requests placed out of hours; the
+          out-of-hours rule itself is the consumer's.
+        data_tests:
+          - not_null:
+              name: ac_metric__lab_order_requested__is_weekend_not_null
