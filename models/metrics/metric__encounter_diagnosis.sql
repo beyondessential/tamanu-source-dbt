@@ -24,6 +24,10 @@ locations as (
     select * from {{ ref('locations') }}
 ),
 
+location_groups as (
+    select * from {{ ref('location_groups') }}
+),
+
 -- BL-003: the encounter-diagnosis branch of clinical__condition_occurrence. Certainty
 -- 'disproven' and 'error' are already excluded upstream, by bases/encounter_diagnoses, so
 -- this model inherits that rule rather than restating it -- a restatement here would drift
@@ -59,6 +63,11 @@ diagnoses as (
         cco.diagnosis_id,
         -- BL-012: the patient's home village, for a card filtered by area of residence
         pr.location_id as patient_location_id,
+        -- BL-013: the location group (clinic or area) of the encounter's location -- the
+        -- location facility_id comes from. NULL id and 'Not recorded' where the location has
+        -- no group or the group does not resolve, as metric__encounter BL-009.
+        lg.id as location_group_id,
+        coalesce(lg.name, 'Not recorded') as location_group_name,
         -- age in whole years at the diagnosis; the NULL rule lives in the macro
         {{ age_years('cco.condition_start_date', 'pr') }} as age_years
     from condition_occurrence cco
@@ -77,6 +86,10 @@ diagnoses as (
     -- anomaly, excluded from the metric rather than surfacing with a NULL facility_id
     join locations loc
         on loc.id = vo.care_site_id
+    -- BL-013: left join -- a location in no group, or a since-deleted group, keeps the
+    -- diagnosis. A location has at most one group, so this cannot add rows.
+    left join location_groups lg
+        on lg.id = loc.location_group_id
     where cco.condition_type_source_value = 'encounter diagnosis'
 )
 
@@ -115,5 +128,8 @@ select
     -- BL-008: age in whole years at the diagnosis. Unbanded -- an age classification is a
     -- presentation choice a deployment may set differently, so the consumer's data table
     -- bands it.
-    age_years
+    age_years,
+    -- BL-013
+    location_group_id,
+    location_group_name
 from diagnoses

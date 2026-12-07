@@ -147,6 +147,8 @@ outpatient_visits as (
         coalesce(dept.name, 'Not recorded') as department,
         -- BL-015
         coalesce(lg.name, 'Not recorded') as location_group_name,
+        -- BL-016: the hour of the day the patient was taken in, local wall-clock time
+        extract(hour from i.visit_detail_start_datetime)::integer as visit_start_hour,
         -- BL-011: intake to the departure resolved above, falling back to the encounter
         -- end. NULL while the encounter is open and nothing has ended the episode.
         case
@@ -240,5 +242,7 @@ select
     -- BL-013
     department,
     -- BL-015
-    location_group_name
+    location_group_name,
+    -- BL-016
+    visit_start_hour
 from outpatient_visits
