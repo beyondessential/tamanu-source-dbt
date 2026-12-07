@@ -59,3 +59,11 @@ models:
         description: >-
           Whole minutes from the sample being collected to the request's publication. NULL unless
           published with a collection recorded at or before the publication.
+      - name: requested__hour
+        description: >-
+          Hour of the day the request was placed, 0 to 23 (BL-022). requested_datetime is already
+          deployment-local, so no conversion is applied. NULL when requested_datetime is.
+      - name: requested__is_weekend
+        description: >-
+          Whether the request was placed on a Saturday or Sunday, by requested_datetime's local
+          date (BL-022). NULL when requested_datetime is.
