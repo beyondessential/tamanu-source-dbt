@@ -1,5 +1,6 @@
 -- int__lab_request_status_dates -- one row per live lab request, carrying its lifecycle: when it
--- was placed, collected, published or cancelled, when it closed, and the minutes between.
+-- was placed, collected, published or cancelled, when it closed, the minutes between, and the
+-- hour and weekday of its placement.
 --
 -- Shared by metric__lab_order and metric__lab_test, so an order line and a test agree on which
 -- requests count and on when each one closed.
@@ -90,5 +91,12 @@ select
     case
         when is_completed and published_datetime >= collected_datetime
             then round(extract(epoch from (published_datetime - collected_datetime)) / 60)
-    end::numeric as collection_to_published__minutes
+    end::numeric as collection_to_published__minutes,
+    -- BL-022: the hour of the day the request was placed, 0-23, and whether it was placed on a
+    -- Saturday or Sunday. requested_datetime is already deployment-local (var('timezone')), so
+    -- neither needs a conversion. Both are NULL when requested_datetime is.
+    extract(hour from requested_datetime)::int as requested__hour,
+    extract(isodow from requested_datetime) in (6, 7) as requested__is_weekend
+-- BL-022: no out-of-hours flag here. Which hours count as out of hours is a presentation choice
+-- a deployment may set differently, so the consumer's data table bands requested__hour.
 from live_requests

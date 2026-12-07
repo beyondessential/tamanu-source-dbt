@@ -34,6 +34,10 @@ where trim(t.d) not in (
         'ed_start__hour',
         -- opd_visit's visit start hour, the same 0-23 convention as ed_start__hour
         'visit_start__hour',
+        -- lab_order's and lab_test's request placement hour, the same 0-23 convention as
+        -- ed_start__hour, and whether the request was placed at a weekend (MAUI-7145)
+        'requested__hour',
+        'requested__is_weekend',
         -- ed_stay's encounter discharge disposition
         'discharge_disposition',
         -- inpatient_admission's ward (department) the patient was admitted to
