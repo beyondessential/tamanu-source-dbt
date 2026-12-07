@@ -85,11 +85,11 @@ x-fixtures:
     input: source('tamanu', 'lab_requests')
     format: sql
     rows: |
-      select 'lr_std'::text as id, 'enc_std'::text as encounter_id, null::timestamptz as deleted_at
+      select 'lr_std'::text as id, 'enc_std'::text as encounter_id, null::timestamptz as deleted_at, 1::bigint as updated_at_sync_tick
       union all
-      select 'lr_ex', 'enc_ex', null::timestamptz
+      select 'lr_ex', 'enc_ex', null::timestamptz, 1::bigint
       union all
-      select 'lr_oth', 'enc_oth', null::timestamptz
+      select 'lr_oth', 'enc_oth', null::timestamptz, 1::bigint
   lab_tests: &lab_tests
     input: source('tamanu', 'lab_tests')
     format: sql
