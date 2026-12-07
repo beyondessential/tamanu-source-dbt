@@ -47,6 +47,8 @@ metrics:
   - is_primary
   - diagnosis__icd10_chapter
   - diagnosis__icd10_block
+  - location_group_id
+  - location_group_name
   variant_of: null
   owner: bes-maui
   status: approved

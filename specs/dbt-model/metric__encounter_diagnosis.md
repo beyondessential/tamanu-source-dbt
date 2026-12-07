@@ -87,6 +87,8 @@ D5 wide format, plus eleven disaggregation columns and one measure attribute.
 | `diagnosis__icd10_chapter` | text | ICD-10 chapter of `diagnosis_code` (BL-006). Never NULL (AC-012) |
 | `diagnosis__icd10_block` | text | ICD-10 block of `diagnosis_code` (BL-006). Never NULL (AC-012) |
 | `age_years` | integer | Age in whole years at the diagnosis, unbanded (BL-008). A measure, not a dimension |
+| `location_group_id` | varchar(255) | Location group of the encounter's location (BL-013). NULL where there is none |
+| `location_group_name` | text | That location group's name, `'Not recorded'` where there is none (BL-013, AC-014) |
 
 ## Data tables
 
@@ -189,6 +191,9 @@ diagnosis are left to that layer. This model therefore carries no `data_table_*`
 - **BL-012 (home village):** `patient_location_id` is the patient's home village, from
   `clinical__person.location_id`, so a consumer can count diagnoses by area of residence. It
   is NULL where the patient has no village; the consumer labels that gap.
+- **BL-013 (location group):** `location_group_id` and `location_group_name` are the location
+  group (clinic or area) of the encounter's location, resolved as `metric__encounter` does. A
+  location in no group, or whose group does not resolve, keeps the diagnosis with a NULL id and `'Not recorded'`.
 
 ## Acceptance criteria
 
@@ -207,6 +212,7 @@ diagnosis are left to that layer. This model therefore carries no `data_table_*`
 | AC-011 | `encounter_type` is `not_null` | BL-005 | `not_null` |
 | AC-012 | `diagnosis__icd10_chapter` and `diagnosis__icd10_block` are `not_null`, group an ICD-10 code to its chapter and block, and read `'Not recorded'` with no code and `'Unclassified'` for a code outside ICD-10 | BL-006 | `not_null` + unit test `ac_012_metric__encounter_diagnosis_icd10` |
 | AC-013 | `diagnosis_id` is `not_null` | BL-011 | `not_null` |
+| AC-014 | `location_group_name` is `not_null`; it is the encounter location's group, and a NULL id with `'Not recorded'` for a location in no group or whose group does not resolve | BL-013 | `not_null` + unit test `ac_014_metric__encounter_diagnosis_location_group` |
 
 ## Registry entry
 
@@ -273,3 +279,4 @@ which keeps the registry and the model from drifting.
 |---|---|---|
 | 2026-08-25 | Maui team | Initial spec and implementation |
 | 2026-11-13 | Maui team | BL-006 (MAUI-7122): `diagnosis__icd10_chapter` and `diagnosis__icd10_block` emitted, for Naoero's morbidity cards. The general `diagnosis__icd10_block` macro added. AC-012 added |
+| 2026-12-07 | Maui team | Add `location_group_id` / `location_group_name` (BL-013, AC-014), for Samoa's Orthopaedic clinic top-diagnoses card (MAUI-7098) |
