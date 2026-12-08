@@ -191,7 +191,14 @@ models:
       # earns the heavier materialisation, so an unrecognised target falls through to view
       # rather than materialising a table by default.
       # BL-015: the same rule for the billing metrics (see specs/dbt-model/metric__billing.md)
-      +materialized: "{{ 'table' if target.name.startswith('analytics') else 'view' }}"
+      +materialized: "{{ 'incremental' if target.name.startswith('analytics') else 'view' }}"
+      # On the analytics replica each run writes only the rows that differ into the existing
+      # table (macros/metrics/incremental.sql), so the table is never swapped out from under
+      # a dashboard reading it. The result is exact, so a metric needs no full refresh and
+      # ignores --full-refresh, which would bring the swap back.
+      +incremental_strategy: diff+merge
+      +on_schema_change: sync_all_columns
+      +full_refresh: false
       # Tupaia reads the metrics from `public_tupaia`, so that is where they build on the
       # analytics replica. Absolute, not a suffix -- see macros/generate_schema_name.sql,
       # without which dbt resolves this to `analytics_public_tupaia`. Empty on every other
