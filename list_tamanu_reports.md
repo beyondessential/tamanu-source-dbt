@@ -190,7 +190,7 @@ Facility, Area
 
 **Report Description**
 
-This report shows the total quantity of medication selected for discharge for a given drug within a specified date range, based on what clinicians recorded at discharge rather than pharmacy dispensing records. For deployments that record dispensing via the pharmacy dispensing module instead, use the 'Medication dispensed summary' report.
+This report shows the total quantity of medication selected for discharge for each of the selected drugs (all drugs when none are selected) within a specified date range, based on what clinicians recorded at discharge rather than pharmacy dispensing records. For deployments that record dispensing via the pharmacy dispensing module instead, use the 'Medication dispensed summary' report.
 
 **Filters**
 
@@ -389,7 +389,7 @@ This report lists all patients that have a pending referral for the selected par
 
 **Filters**
 
-Village, Doctor/Nurse
+Facility, Village, Doctor/Nurse
 
 **Default date range**: allTime
 
@@ -421,7 +421,7 @@ The report includes lab requests for all statuses and if a request has been canc
 
 **Filters**
 
-Requesting clinician, Test category, Status
+Facility, Requesting clinician, Test category, Status
 
 **Default date range**: 7days
 
@@ -451,7 +451,7 @@ This report generates a list of all patients that have had a lab test created. P
 
 **Filters**
 
-Status, Test category
+Facility, Status, Test category
 
 **Default date range**: 7days
 
@@ -492,7 +492,7 @@ Facility, Medication, Department, Location
 
 **Report Description**
 
-This report shows quantity of medication dispensed for a given drug within a specified date range, based on dispense records.
+This report shows quantity of medication dispensed for each of the selected drugs (all drugs when none are selected) within a specified date range, based on dispense records.
 
 **Filters**
 
@@ -537,7 +537,7 @@ This report generates a summary showing the number of triage (emergency room enc
 
 **Filters**
 
-Patient (or leave blank for all patients)
+Facility, Patient (or leave blank for all patients)
 
 **Default date range**: 30days
 
@@ -589,7 +589,7 @@ Registering facility: Facility selected when patient is first added to the regis
 
 **Filters**
 
-Registry, Subdivision, Division
+Facility, Registry, Subdivision, Division
 
 **Default date range**: allTime
 
@@ -612,7 +612,7 @@ Removed by: Name of user who removed the patient from the registry
 
 **Filters**
 
-Registry
+Facility, Registry
 
 **Default date range**: allTime
 
@@ -623,11 +623,11 @@ Registry
 
 **Report Description**
 
-This report lists all patients that have had the specified diagnosis/es recorded. Diagnoses with a certainty of 'Confirmed', 'Suspected', or 'Emergency' are included. Diagnoses with a certainty of 'Disproven' or 'Recorded in error' are excluded.
+This report lists all patients that have had any of the selected diagnoses recorded (all diagnoses when none are selected). Diagnoses with a certainty of 'Confirmed', 'Suspected', or 'Emergency' are included. Diagnoses with a certainty of 'Disproven' or 'Recorded in error' are excluded.
 
 **Filters**
 
-Facility, Village, Diagnosis, Diagnosis 2, Diagnosis 3, Diagnosis 4, Diagnosis 5, Clinician
+Facility, Village, Diagnosis, Clinician
 
 **Default date range**: 24hours
 
