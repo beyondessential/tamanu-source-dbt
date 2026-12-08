@@ -20,7 +20,10 @@
     {%- endfor -%}
     {#- uuid, not text: half the memory for the same 128 bits -#}
     {%- set row_hash = 'md5(row(' ~ quoted | join(', ') ~ ')::text)::uuid' -%}
-    {%- set changed = adapter.quote(temp_relation.identifier ~ '__changed') %}
+    {#- A prefix, not a suffix: Postgres cuts a name at 63 characters, and dbt's temporary
+        name already fills them for a long model name, so a suffix would be cut off and the
+        two tables would share a name. -#}
+    {%- set changed = adapter.quote('changed__' ~ temp_relation.identifier) %}
 
     create temporary table {{ changed }} on commit drop as
     with old_rows as (
