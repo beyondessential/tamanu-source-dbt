@@ -24,7 +24,7 @@ dashboard items, through a Tupaia data table per deployment [TBD: OQ-002].
 | **Linear issue** | [MAUI-7255](https://linear.app/bes/issue/MAUI-7255) |
 | **Repo** | `tamanu-source-dbt` |
 | **Created** | 2026-11-30 |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-08 |
 
 ## Grain
 
@@ -147,6 +147,10 @@ columns its BL-002 rule names (`metric_id`, `encounter_type`, `survey_type`, `is
 | AC-007 | A gap month carries the previous cumulative total, including for a NULL `facility_id` combination | BL-005, BL-006 | unit test |
 | AC-008 | On each deployment's replica, monthly totals reconcile with `bes__phr_mel_1_1` for overlapping months, every class of mismatch explained by a listed difference | All | manual reconciliation, results on the Linear card |
 
+The data tests (AC-001 to AC-004) run on `analytics*` targets, as the metric data tests do, or where
+`metric_data_tests` is set. Off analytics the model is a view over the metrics it reads, so each
+test re-runs all of them.
+
 ## Differences from `bes__phr_mel_1_1`
 
 The old model reported country totals, so facility attribution changed its numbers only through
@@ -234,3 +238,4 @@ analytics pipeline. Each has its own change linked from the Linear card.
 |---|---|---|
 | 2026-11-30 | bes-maui | Initial draft |
 | 2026-12-03 | bes-maui | `documents` reads `metric__encounter_document`, so only documents attached to an encounter count, labelled patient letter creation as in the old model |
+| 2026-12-08 | bes-maui | Data tests run on `analytics*` targets, or where `metric_data_tests` is set, as the metric data tests do |

@@ -267,7 +267,29 @@ data_tests:
     metrics:
       # Metrics are views off analytics, so each test re-runs the whole metric (minutes on a
       # full database). Run them where metrics are tables; force with --vars '{metric_data_tests: true}'.
-      +enabled: "{{ target.name.startswith('analytics') or var('metric_data_tests', false) }}"
+      +enabled: &metric_data_tests "{{ target.name.startswith('analytics') or var('metric_data_tests', false) }}"
+    # ds__ehr_use_monthly is a view over the metrics off analytics, so its data tests re-run every
+    # metric it reads (hours on a full database). They follow the metric tests above.
+    datasets:
+      standard:
+        ac_001_ds__ehr_use_monthly_grain:
+          +enabled: *metric_data_tests
+        ac_001_ds__ehr_use_monthly_period_start_not_null:
+          +enabled: *metric_data_tests
+        ac_002_ds__ehr_use_monthly_measure_not_null:
+          +enabled: *metric_data_tests
+        ac_002_ds__ehr_use_monthly_measure_values:
+          +enabled: *metric_data_tests
+        ac_002_ds__ehr_use_monthly_measure_group_not_null:
+          +enabled: *metric_data_tests
+        ac_002_ds__ehr_use_monthly_measure_label_not_null:
+          +enabled: *metric_data_tests
+        ac_002_ds__ehr_use_monthly_sex_not_null:
+          +enabled: *metric_data_tests
+        ac_002_ds__ehr_use_monthly_value_numeric_not_null:
+          +enabled: *metric_data_tests
+        ac_003_ds__ehr_use_monthly_cumulative_value_not_null:
+          +enabled: *metric_data_tests
     # Each kind of singular test has its own folder and is tagged with the folder's name, so it
     # runs on its own with `dbt test --select tag:<folder>`. A singular test's path follows its
     # folder under test-paths, so this `data_tests` is tests/data_tests/, not the resource type
@@ -276,9 +298,13 @@ data_tests:
       model_invariants:
         +tags:
           - model_invariants
+        data_test__ds__ehr_use_monthly:
+          +enabled: *metric_data_tests
       logical_integrity:
         +tags:
           - logical_integrity
+        logical__ds__ehr_use_monthly:
+          +enabled: *metric_data_tests
       source_asserts:
         +tags:
           - source_asserts
