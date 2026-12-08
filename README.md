@@ -128,8 +128,11 @@ This script generates a list of all reports in the repository and outputs the re
 To generate a report list:
 
 ```
-python list_tamanu_reports.py
+python scripts/list_tamanu_reports.py
 ```
+
+Commit the regenerated `list_tamanu_reports.md` with any change to a report config. CI fails
+when the committed list differs from what the script produces.
 
 ## Importing reports to a deployment
 

@@ -2,14 +2,10 @@ name: Checks
 
 # Runs on every PR and every push to main: unit tests for the helper scripts,
 # plus a guard that the committed generated macros (translation +
-# metric-definition), WHO DAK map models and the fixture sensitive network's models are still
-# in sync with their sources. All are
+# metric-definition), WHO DAK map models, the fixture sensitive network's models and
+# list_tamanu_reports.md are still in sync with their sources. All are
 # generated but committed, so they can silently drift if someone edits a CSV
-# and forgets to regenerate.
-#
-# list_tamanu_reports.md is NOT guarded here -- it's regenerated and committed
-# to main automatically by release-reporting-assets.yml's list-reports job on every
-# release cut from main, so it can't drift for long.
+# or a report config and forgets to regenerate.
 #
 # dbt-unit-tests runs against an ephemeral Postgres on the lowest supported version, so a
 # model using newer syntax fails `dbt parse` here. It first runs a full `dbt parse`, which
@@ -68,6 +64,7 @@ jobs:
           python scripts/generate_metric_definitions_macro.py
           python scripts/generate_who_dak_maps.py
           python scripts/generate_sensitive_network_models.py --networks example
+          python scripts/list_tamanu_reports.py
 
       - name: Fail if generated files drift from their sources
         # git status also catches a generated model that was never committed.
@@ -75,18 +72,19 @@ jobs:
         # BL-013: the fixture network's models match the standard models they are generated from
         # (see specs/dbt-model/sensitive-facility-partition.md)
         run: |
-          if [ -n "$(git status --porcelain -- macros/default_translations.sql macros/metric_definitions.sql models)" ]; then
-            echo "::error::Generated macros, WHO DAK map models or sensitive network models are out of sync with their sources."
+          if [ -n "$(git status --porcelain -- macros/default_translations.sql macros/metric_definitions.sql models list_tamanu_reports.md)" ]; then
+            echo "::error::Generated macros, WHO DAK map models, sensitive network models or list_tamanu_reports.md are out of sync with their sources."
             echo "Run the generators and commit the result:"
             echo "  python scripts/generate_translation_macro.py"
             echo "  python scripts/generate_metric_definitions_macro.py"
             echo "  python scripts/generate_who_dak_maps.py"
             echo "  python scripts/generate_sensitive_network_models.py --networks example"
+            echo "  python scripts/list_tamanu_reports.py"
             git status --short -- models
-            git diff -- macros/default_translations.sql macros/metric_definitions.sql models/maps/who_dak
+            git diff -- macros/default_translations.sql macros/metric_definitions.sql models/maps/who_dak list_tamanu_reports.md
             exit 1
           fi
-          echo "Generated macros and models are in sync."
+          echo "Generated macros, models and the report list are in sync."
 
   dbt-unit-tests:
     name: dbt unit tests
