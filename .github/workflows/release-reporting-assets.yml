@@ -186,12 +186,19 @@ jobs:
           path: compiled/v${{ steps.version.outputs.version }}/
           if-no-files-found: error
 
+      # The release carries the schema, the docs and one zip of the report JSON files.
+      # S3 and the meta-server still take the JSON files one by one, from the artifact above.
       - name: Attach compiled assets to release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
+          set -euo pipefail
+          dir="compiled/v$VERSION"
+          zip_file="$RUNNER_TEMP/reports-v$VERSION-standard.zip"
+          (cd "$dir" && zip -q -j "$zip_file" ./*.json)
           gh release upload "${{ steps.version.outputs.tag }}" \
-            compiled/v${{ steps.version.outputs.version }}/* \
+            "$dir"/reporting-schema-* "$dir"/reporting-docs-* "$zip_file" \
             --clobber
 
   publish:
