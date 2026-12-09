@@ -190,3 +190,19 @@ models:
         data_tests:
           - not_null:
               name: ac_metric__procedure_department_not_null
+      - name: location_group_id
+        data_type: character varying(255)
+        description: >-
+          The Tamanu id of the location group (clinic or area) of the segment's care site --
+          the location facility_id comes from (BL-011). NULL where the location belongs to no
+          group, or its group no longer resolves.
+      - name: location_group_name
+        data_type: text
+        description: >-
+          The name of that location group, for a "procedures at this clinic" card (BL-011).
+          'Not recorded' where the location belongs to no group. Never NULL, because a Tupaia
+          array filter drops a NULL row.
+        data_tests:
+          # BL-011: never NULL, so a Tupaia array filter on it drops no procedure.
+          - not_null:
+              name: ac_020_metric__procedure_location_group_name_not_null
