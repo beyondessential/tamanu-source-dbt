@@ -41,7 +41,6 @@ metrics:
   - procedure_code
   - is_completed
   - department
-  - location_group_id
   - location_group_name
   variant_of: null
   owner: bes-maui
