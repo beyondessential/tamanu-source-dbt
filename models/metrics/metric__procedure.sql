@@ -18,7 +18,7 @@
 -- population, not this one's.
 --
 -- The registry carries the definition; this model is its implementation.
--- See specs/dbt-model/metric__procedure.md for BL-001..BL-010.
+-- See specs/dbt-model/metric__procedure.md for BL-001..BL-011.
 
 with procedure_occurrence as (
     select * from {{ ref('clinical__procedure_occurrence') }}
@@ -34,6 +34,11 @@ person as (
 
 locations as (
     select * from {{ ref('locations') }}
+),
+
+-- BL-011: the location group (clinic or area) of the segment's care site
+location_groups as (
+    select * from {{ ref('location_groups') }}
 ),
 
 -- BL-009: department, resolved to a name for metric_filters scoping. It comes off the
@@ -66,7 +71,12 @@ procedures as (
         {{ age_years('po.procedure_date', 'pr') }} as age_years,
         -- the resolved segment's own department, coalesced so an array filter cannot drop
         -- the row
-        coalesce(dept.name, 'Not recorded') as department
+        coalesce(dept.name, 'Not recorded') as department,
+        -- BL-011: the location group (clinic or area) of the segment's care site -- the
+        -- location facility_id comes from. NULL id and 'Not recorded' where the location has
+        -- no group or the group does not resolve, as metric__encounter_diagnosis BL-013.
+        lg.id as location_group_id,
+        coalesce(lg.name, 'Not recorded') as location_group_name
     from procedure_occurrence po
     -- BL-003: inner join on the segment FK clinical__procedure_occurrence resolves (its
     -- BL-005), so every metric over that model agrees on which segment a procedure belongs
@@ -85,6 +95,10 @@ procedures as (
         on loc.id = vd.care_site_id
     left join departments dept
         on dept.id = vd.department_id
+    -- BL-011: left join -- a location in no group, or a since-deleted group, keeps the
+    -- procedure. A location has at most one group, so this cannot add rows.
+    left join location_groups lg
+        on lg.id = loc.location_group_id
     -- BL-001: procedure branch only -- imaging is metric__imaging_request's population
     where po.procedure_type_source_value = 'procedure'
 )
@@ -111,5 +125,8 @@ select
     procedure_code,
     is_completed,
     age_years,
-    department
+    department,
+    -- BL-011
+    location_group_id,
+    location_group_name
 from procedures
