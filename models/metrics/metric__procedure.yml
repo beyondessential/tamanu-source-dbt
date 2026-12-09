@@ -190,3 +190,12 @@ models:
         data_tests:
           - not_null:
               name: ac_metric__procedure_department_not_null
+      - name: location_group_name
+        data_type: text
+        description: >-
+          The area: the location group of the procedure's own location (e.g. Operating
+          Theatre), not the segment's -- a procedure can be performed outside the ward the
+          patient is in. Never NULL -- falls back to 'Not recorded'.
+        data_tests:
+          - not_null:
+              name: ac_metric__procedure_location_group_name_not_null
