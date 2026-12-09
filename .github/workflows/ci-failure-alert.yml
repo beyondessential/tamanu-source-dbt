@@ -1,0 +1,21 @@
+name: CI failure alert
+
+# Posts to Slack when a workflow in this repo fails on a release or a push to a
+# watched branch. The shared workflow: beyondessential/maui-team
+# .github/workflows/README.md § ci-failure-alert.yml. Keep this name: the filter
+# below and the shared workflow exclude this workflow by it.
+
+on:
+  workflow_run:
+    workflows: ['*', '!CI failure alert']
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  alert:
+    if: contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)
+    uses: beyondessential/maui-team/.github/workflows/ci-failure-alert.yml@main
+    secrets: inherit
+    with:
+      push-branches: 'main,[0-9]*.[0-9]*'
