@@ -644,6 +644,7 @@ imaging_request_areas as (
         ira.imaging_request_id,
         case
             when ir.imaging_type = 'xRay' then 'X-Ray'
+            when ir.imaging_type = 'cArm' then 'C-arm'
             when ir.imaging_type = 'ctScan' then 'CT Scan'
             when ir.imaging_type = 'ecg' then 'Electrocardiogram (ECG)'
             when ir.imaging_type = 'mri' then 'MRI'
@@ -709,7 +710,8 @@ encounter_notes as (
         string_agg(concat(
             'Note type: ',
             {{ translate_column_value('NOTE_TYPE_LABELS', 'n.note_type') }},
-            ', Content: ', n.content,
+            -- BL-029: the plain text, without Tamanu's <b>, <i> and <u> style tags
+            ', Content: ', regexp_replace(n.content, '</?[biu]>', '', 'g'),
             ', Note date: ', to_char({{ to_user_selected_timezone('n.datetime') }}, '{{ var("datetime_format") }}')
         ),
         E'\n'

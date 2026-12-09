@@ -162,6 +162,8 @@ had since it was split into a core and a wrapper; recording them changed no outp
   `disproven` or `error`, as Tamanu does. They order primary first, then by `datetime`.
 - **BL-016:** `notes` leaves out `system` notes. The filter runs after BL-011's revision
   ranking, so a note whose current revision is a system note is left out entirely.
+- **BL-029:** `notes` removes the `<b>`, `<i>` and `<u>` style tags from each note's content,
+  as Tamanu's `stripNoteContentStyles` does, and keeps any other text that looks like a tag.
 - **BL-017:** The location-group history records a group only when it **changes** from
   the previous history row's (`lag()` by `datetime`), plus the creation row, so a move
   between two rooms of one ward is not a new area. The same rule drives `location_groups`,
@@ -328,6 +330,7 @@ not expected to agree and should not be reconciled.
 | AC-032 | With no group selected every encounter is returned, including one in no group. | BL-026 | `test_encounter_summary_encounter_type_filter_unset` |
 | AC-033 | With no group selected the output is unchanged by BL-025–BL-027, and the plan reads `encounter_history` once with no filter selected. | BL-026, BL-027 | Row-level `except all` both directions against the release database, both date fields, 7-day, 3-month and full windows, every group; `EXPLAIN (ANALYZE)` counts the `encounter_history` scans. Recorded on the PR. |
 | AC-034 | Each of `departmentId`, `locationGroupId` and `encounterTypeGroup`, alone and combined, returns the rows the outer-`where` form returned. | BL-028 | `test_encounter_summary_encounter_type_filter_*` and `test_encounter_summary_history_consolidation` |
+| AC-035 | A styled note appears in `notes` without its `<b>`, `<i>` and `<u>` tags, and another tag-like string in it is kept. | BL-029 | `test_enc_summary_encounter_notes` — fails when the tags are not removed |
 
 ## Open questions
 
@@ -370,3 +373,4 @@ not expected to agree and should not be reconciled.
 | 2026-10-28 | BL-025/BL-026: `encounterTypeGroup` filter, classified as the visit metrics behind the Tupaia counts classify an encounter rather than by its type at discharge (MAUI-7063). BL-027: `encounter_history` read once and shared. Numbered to avoid BL-012–BL-024 and AC-016–AC-028, already used by `main`. |
 | 2026-11-24 | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |
 | 2026-12-02 | BL-028: the department, area and encounter type filters move from the outer `where` into the scope CTE, where the planner can estimate them. `encounter_type_groups` is removed, its rule now stated in the scope filter. BL-004, BL-005 and BL-027 reworded to match. Output unchanged. |
+| 2026-12-09 | BL-029: `notes` removes the style tags Tamanu 2.70 stores in encounter note content (MAUI-7258). |

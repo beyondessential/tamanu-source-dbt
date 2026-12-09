@@ -140,7 +140,7 @@ Provides autocomplete functionality using predefined API endpoints.
 
 **Available Suggester Endpoints:**
 - `allergy`, `angiogramImagingArea`, `appointmentType`, `arrivalMode`, `bookableLocationGroup`
-- `bookingType`, `carePlan`, `catchment`, `colonoscopyImagingArea`, `contactRelationship`
+- `bookingType`, `cArmImagingArea`, `carePlan`, `catchment`, `colonoscopyImagingArea`, `contactRelationship`
 - `country`, `ctScanImagingArea`, `department`, `designation`, `diagnosis`
 - `diet`, `dischargeDepartment`, `dischargeDisposition`, `dischargeLocationGroup`, `dischargingClinician`
 - `diseaseCoding`, `division`, `drug`

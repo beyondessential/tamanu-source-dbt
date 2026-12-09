@@ -7,7 +7,8 @@ unit_tests:
       sitting on top of that branch: the revision dedup keeps only the latest note of a
       revision chain, and system notes are excluded. BL-011: a same-second edit resolves on
       created_datetime -- note_3a revises note_3z within the same second, and the root's id
-      sorts last, so an id tie-break alone would keep the draft.
+      sorts last, so an id tie-break alone would keep the draft. BL-029: note_1 is styled, and
+      its <b>, <i> and <u> tags are removed while its <br> is kept as text.
 
       Before BL-009 no unit test touched notes at all -- every fixture stubbed the table
       out with `where false` -- so the entire notes path was uncovered.
@@ -184,7 +185,7 @@ unit_tests:
           -- coalesce(updated_note_id, id) = 'note_2a' and only the later survives.
           -- note_3a revises note_3z within the same second: created_datetime picks note_3a.
           -- note_sys is dropped by note_type, not by the branch.
-          select 'note_1' as id, '2024-01-16 08:00:00'::timestamp as datetime, 'First note' as content, 'nursing' as note_type, 'Encounter' as record_type, 'enc_001' as record_id, null::text as updated_note_id, '2024-01-16 08:00:00'::timestamp as created_datetime, null::text as visibility_status
+          select 'note_1' as id, '2024-01-16 08:00:00'::timestamp as datetime, '<b>First</b> <i>styled</i> <u>note</u> <br>' as content, 'nursing' as note_type, 'Encounter' as record_type, 'enc_001' as record_id, null::text as updated_note_id, '2024-01-16 08:00:00'::timestamp as created_datetime, null::text as visibility_status
           union all
           select 'note_2a', '2024-01-17 09:00:00'::timestamp, 'Original text', 'nursing', 'Encounter', 'enc_001', null::text, '2024-01-17 09:00:00'::timestamp, null::text
           union all
@@ -257,7 +258,7 @@ unit_tests:
           null::text           as "Lab requests",
           null::text           as "Imaging requests",
           concat(
-            'Note type: nursing, Content: First note, Note date: 2024-01-16 08:00',
+            'Note type: nursing, Content: First styled note <br>, Note date: 2024-01-16 08:00',
             chr(10),
             'Note type: nursing, Content: Revised text, Note date: 2024-01-17 15:00',
             chr(10),

@@ -15,13 +15,11 @@
 
     Returns: CASE expression producing the readable label, or the raw value unchanged where
     it does not match one of the values mapped below (never NULL unless the input itself
-    is) -- kept generic rather than naming a count, so this docstring can't drift out of
-    sync with the CASE the way it previously did (it named "fifteen" while only mapping
-    fourteen; imaging_requests.imaging_type currently has fifteen accepted values, all
-    mapped below).
+    is).
 #}
     case
         when {{ imaging_type_column }} = 'xRay' then 'X-Ray'
+        when {{ imaging_type_column }} = 'cArm' then 'C-arm'
         when {{ imaging_type_column }} = 'ctScan' then 'CT Scan'
         when {{ imaging_type_column }} = 'ultrasound' then 'Ultrasound'
         when {{ imaging_type_column }} = 'mri' then 'MRI'
