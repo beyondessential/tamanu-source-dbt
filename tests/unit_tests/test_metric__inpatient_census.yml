@@ -1,0 +1,281 @@
+version: 2
+
+# See specs/dbt-model/metric__inpatient_census.md for the BL and AC clauses these tests assert.
+
+unit_tests:
+  - name: ac_010_metric__inpatient_census_ward_transfer
+    model: metric__inpatient_census
+    description: >
+      BL-002: enc_1 arrives in ED (seg_1a, 9203, no row), is admitted to ward A on 1 January
+      (seg_1b), has a clinician handover there on 2 January (seg_1c, no extra row) and moves to
+      ward B on 3 January (seg_1d) until discharge on 5 January. It counts in ward A on 1 and 2
+      January, in ward B on 3 and 4 January -- the day of the move goes to the ward moved to --
+      and not on the discharge day. BL-008: enc_2's location does not resolve, so it has no row.
+      BL-009: the department follows the segment. BL-010: age on the census day, the birthday
+      falling on 4 January. BL-011: no location here is a bed.
+    overrides:
+      vars:
+        test_current_date: '2024-01-10'
+    given:
+      - input: ref('clinical__visit_detail')
+        format: sql
+        rows: |
+          select 'seg_1a' as visit_detail_id, 'enc_1' as visit_occurrence_id, 'pat_1' as person_id, 9203 as visit_detail_concept_id, '2024-01-01 08:00'::timestamp as visit_detail_start_datetime, '2024-01-01 10:00'::timestamp as visit_detail_end_datetime, 'loc_ed' as care_site_id, 'dep_ed' as department_id
+          union all
+          select 'seg_1b', 'enc_1', 'pat_1', 9201, '2024-01-01 10:00'::timestamp, '2024-01-02 09:00'::timestamp, 'loc_a', 'dep_med'
+          union all
+          select 'seg_1c', 'enc_1', 'pat_1', 9201, '2024-01-02 09:00'::timestamp, '2024-01-03 11:30'::timestamp, 'loc_a', 'dep_med'
+          union all
+          select 'seg_1d', 'enc_1', 'pat_1', 9201, '2024-01-03 11:30'::timestamp, '2024-01-05 14:00'::timestamp, 'loc_b', 'dep_surg'
+          union all
+          select 'seg_2a', 'enc_2', 'pat_2', 9201, '2024-01-02 10:00'::timestamp, '2024-01-04 10:00'::timestamp, 'loc_gone', null::text
+
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'pat_1' as person_id, 'female' as gender_source_value, 1990 as year_of_birth, 1 as month_of_birth, 4 as day_of_birth
+          union all
+          select 'pat_2', 'male', null::int, null::int, null::int
+
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'loc_ed' as id, 'fac_1' as facility_id, null::text as location_group_id, null::int as max_occupancy, 'current' as visibility_status
+          union all
+          select 'loc_a', 'fac_1', 'lg_a', null::int, 'current'
+          union all
+          select 'loc_b', 'fac_1', 'lg_b', null::int, 'current'
+
+      - input: ref('location_groups')
+        format: sql
+        rows: |
+          select 'lg_a' as id, 'Ward A' as name
+          union all
+          select 'lg_b', 'Ward B'
+
+    expect:
+      format: sql
+      rows: |
+        select 'inpatient_census' as metric_id, null::text as variant_id, 'enc_1'::varchar as subject_id, '2024-01-01'::date as period_start, '2024-01-01'::date as period_end, 'day'::text as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac_1' as facility_id, 'female' as sex, 33 as age_years, 'loc_a' as location_id, 'lg_a' as location_group_id, 'Ward A' as location_group_name, 'dep_med' as department_id, false as is_bed, false as is_same_day
+        union all
+        select 'inpatient_census', null::text, 'enc_1'::varchar, '2024-01-02'::date, '2024-01-02'::date, 'day'::text, 1::numeric, null::boolean, 'fac_1', 'female', 33, 'loc_a', 'lg_a', 'Ward A', 'dep_med', false, false
+        union all
+        select 'inpatient_census', null::text, 'enc_1'::varchar, '2024-01-03'::date, '2024-01-03'::date, 'day'::text, 1::numeric, null::boolean, 'fac_1', 'female', 33, 'loc_b', 'lg_b', 'Ward B', 'dep_surg', false, false
+        union all
+        select 'inpatient_census', null::text, 'enc_1'::varchar, '2024-01-04'::date, '2024-01-04'::date, 'day'::text, 1::numeric, null::boolean, 'fac_1', 'female', 34, 'loc_b', 'lg_b', 'Ward B', 'dep_surg', false, false
+
+  - name: ac_011_metric__inpatient_census_same_day_stay
+    model: metric__inpatient_census
+    description: >
+      BL-003: enc_1 is admitted to ward A and discharged from an ungrouped room on 3 January, so
+      it has one row on that date, in the room it was discharged from, flagged is_same_day.
+      BL-002: enc_2 is admitted at 22:00 and discharged at 06:00 the next morning, so it has one
+      row on its admission date, not flagged.
+    overrides:
+      vars:
+        test_current_date: '2024-01-10'
+    given:
+      - input: ref('clinical__visit_detail')
+        format: sql
+        rows: |
+          select 'seg_1a' as visit_detail_id, 'enc_1' as visit_occurrence_id, 'pat_1' as person_id, 9201 as visit_detail_concept_id, '2024-01-03 08:00'::timestamp as visit_detail_start_datetime, '2024-01-03 12:00'::timestamp as visit_detail_end_datetime, 'loc_a' as care_site_id, 'dep_med' as department_id
+          union all
+          select 'seg_1b', 'enc_1', 'pat_1', 9201, '2024-01-03 12:00'::timestamp, '2024-01-03 17:00'::timestamp, 'loc_room', 'dep_med'
+          union all
+          select 'seg_2a', 'enc_2', 'pat_1', 9201, '2024-01-06 22:00'::timestamp, '2024-01-07 06:00'::timestamp, 'loc_a', 'dep_med'
+
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'pat_1' as person_id, 'male' as gender_source_value, null::int as year_of_birth, null::int as month_of_birth, null::int as day_of_birth
+
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'loc_a' as id, 'fac_1' as facility_id, 'lg_a' as location_group_id, null::int as max_occupancy, 'current' as visibility_status
+          union all
+          select 'loc_room', 'fac_1', null::text, null::int, 'current'
+
+      - input: ref('location_groups')
+        format: sql
+        rows: |
+          select 'lg_a' as id, 'Ward A' as name
+
+    expect:
+      format: sql
+      rows: |
+        select 'inpatient_census' as metric_id, null::text as variant_id, 'enc_1'::varchar as subject_id, '2024-01-03'::date as period_start, '2024-01-03'::date as period_end, 'day'::text as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac_1' as facility_id, 'male' as sex, null::int as age_years, 'loc_room' as location_id, null::text as location_group_id, 'Not recorded' as location_group_name, 'dep_med' as department_id, false as is_bed, true as is_same_day
+        union all
+        select 'inpatient_census', null::text, 'enc_2'::varchar, '2024-01-06'::date, '2024-01-06'::date, 'day'::text, 1::numeric, null::boolean, 'fac_1', 'male', null::int, 'loc_a', 'lg_a', 'Ward A', 'dep_med', false, false
+
+  - name: ac_012_metric__inpatient_census_open_stay
+    model: metric__inpatient_census
+    description: >
+      BL-004: today is 5 January. enc_1, admitted on 2 January and still admitted, is counted on
+      2, 3 and 4 January and not today. enc_2, admitted and discharged today, and enc_3, admitted
+      today and still admitted, have no row until the day has ended.
+    overrides:
+      vars:
+        test_current_date: '2024-01-05'
+    given:
+      - input: ref('clinical__visit_detail')
+        format: sql
+        rows: |
+          select 'seg_1a' as visit_detail_id, 'enc_1' as visit_occurrence_id, 'pat_1' as person_id, 9201 as visit_detail_concept_id, '2024-01-02 15:00'::timestamp as visit_detail_start_datetime, null::timestamp as visit_detail_end_datetime, 'loc_a' as care_site_id, 'dep_med' as department_id
+          union all
+          select 'seg_2a', 'enc_2', 'pat_2', 9201, '2024-01-05 08:00'::timestamp, '2024-01-05 11:00'::timestamp, 'loc_a', 'dep_med'
+          union all
+          select 'seg_3a', 'enc_3', 'pat_2', 9201, '2024-01-05 09:00'::timestamp, null::timestamp, 'loc_a', 'dep_med'
+
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'pat_1' as person_id, 'female' as gender_source_value, null::int as year_of_birth, null::int as month_of_birth, null::int as day_of_birth
+          union all
+          select 'pat_2', 'male', null::int, null::int, null::int
+
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'loc_a' as id, 'fac_1' as facility_id, 'lg_a' as location_group_id, null::int as max_occupancy, 'current' as visibility_status
+
+      - input: ref('location_groups')
+        format: sql
+        rows: |
+          select 'lg_a' as id, 'Ward A' as name
+
+    expect:
+      format: sql
+      rows: |
+        select 'inpatient_census' as metric_id, null::text as variant_id, 'enc_1'::varchar as subject_id, '2024-01-02'::date as period_start, '2024-01-02'::date as period_end, 'day'::text as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac_1' as facility_id, 'female' as sex, null::int as age_years, 'loc_a' as location_id, 'lg_a' as location_group_id, 'Ward A' as location_group_name, 'dep_med' as department_id, false as is_bed, false as is_same_day
+        union all
+        select 'inpatient_census', null::text, 'enc_1'::varchar, '2024-01-03'::date, '2024-01-03'::date, 'day'::text, 1::numeric, null::boolean, 'fac_1', 'female', null::int, 'loc_a', 'lg_a', 'Ward A', 'dep_med', false, false
+        union all
+        select 'inpatient_census', null::text, 'enc_1'::varchar, '2024-01-04'::date, '2024-01-04'::date, 'day'::text, 1::numeric, null::boolean, 'fac_1', 'female', null::int, 'loc_a', 'lg_a', 'Ward A', 'dep_med', false, false
+
+  - name: ac_013_metric__inpatient_census_spans_months
+    model: metric__inpatient_census
+    description: >
+      BL-002: enc_1 is admitted on 30 December 2023 and discharged on 2 February 2024, so it has
+      one row per day from 30 December to 1 February -- across a year end and a month end -- and
+      none on its discharge day.
+    overrides:
+      vars:
+        test_current_date: '2024-06-01'
+    given:
+      - input: ref('clinical__visit_detail')
+        format: sql
+        rows: |
+          select 'seg_1a' as visit_detail_id, 'enc_1' as visit_occurrence_id, 'pat_1' as person_id, 9201 as visit_detail_concept_id, '2023-12-30 10:00'::timestamp as visit_detail_start_datetime, '2024-02-02 09:00'::timestamp as visit_detail_end_datetime, 'loc_a' as care_site_id, 'dep_med' as department_id
+
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'pat_1' as person_id, 'female' as gender_source_value, null::int as year_of_birth, null::int as month_of_birth, null::int as day_of_birth
+
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'loc_a' as id, 'fac_1' as facility_id, 'lg_a' as location_group_id, null::int as max_occupancy, 'current' as visibility_status
+
+      - input: ref('location_groups')
+        format: sql
+        rows: |
+          select 'lg_a' as id, 'Ward A' as name
+
+    expect:
+      format: sql
+      rows: |
+        select 'inpatient_census' as metric_id, null::text as variant_id, 'enc_1'::varchar as subject_id, d::date as period_start, d::date as period_end, 'day'::text as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac_1' as facility_id, 'female' as sex, null::int as age_years, 'loc_a' as location_id, 'lg_a' as location_group_id, 'Ward A' as location_group_name, 'dep_med' as department_id, false as is_bed, false as is_same_day
+        from generate_series('2023-12-30'::timestamp, '2024-02-01'::timestamp, interval '1 day') d
+
+  - name: ac_013_metric__inpatient_census_spine_start
+    model: metric__inpatient_census
+    description: >
+      BL-005: with the spine start at 31 January 2024, a stay admitted on 30 December 2023 and
+      discharged on 2 February 2024 has rows on 31 January and 1 February only.
+    overrides:
+      vars:
+        test_current_date: '2024-06-01'
+        inpatient_census_spine_start: '2024-01-31'
+    given:
+      - input: ref('clinical__visit_detail')
+        format: sql
+        rows: |
+          select 'seg_1a' as visit_detail_id, 'enc_1' as visit_occurrence_id, 'pat_1' as person_id, 9201 as visit_detail_concept_id, '2023-12-30 10:00'::timestamp as visit_detail_start_datetime, '2024-02-02 09:00'::timestamp as visit_detail_end_datetime, 'loc_a' as care_site_id, 'dep_med' as department_id
+
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'pat_1' as person_id, 'female' as gender_source_value, null::int as year_of_birth, null::int as month_of_birth, null::int as day_of_birth
+
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'loc_a' as id, 'fac_1' as facility_id, 'lg_a' as location_group_id, null::int as max_occupancy, 'current' as visibility_status
+
+      - input: ref('location_groups')
+        format: sql
+        rows: |
+          select 'lg_a' as id, 'Ward A' as name
+
+    expect:
+      format: sql
+      rows: |
+        select 'inpatient_census' as metric_id, null::text as variant_id, 'enc_1'::varchar as subject_id, '2024-01-31'::date as period_start, '2024-01-31'::date as period_end, 'day'::text as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac_1' as facility_id, 'female' as sex, null::int as age_years, 'loc_a' as location_id, 'lg_a' as location_group_id, 'Ward A' as location_group_name, 'dep_med' as department_id, false as is_bed, false as is_same_day
+        union all
+        select 'inpatient_census', null::text, 'enc_1'::varchar, '2024-02-01'::date, '2024-02-01'::date, 'day'::text, 1::numeric, null::boolean, 'fac_1', 'female', null::int, 'loc_a', 'lg_a', 'Ward A', 'dep_med', false, false
+
+  - name: ac_014_metric__inpatient_census_available_beds
+    model: metric__inpatient_census
+    description: >
+      BL-012: today is 4 January and fac_1's first census day is 2 January, when enc_1 was
+      admitted to bed A1. Ward A's two current beds each have a row on 2 and 3 January. A bed no
+      longer current, a corridor with no occupancy limit, and a bed at fac_2, which has no census,
+      have none. BL-011: enc_1's census rows are flagged is_bed.
+    overrides:
+      vars:
+        test_current_date: '2024-01-04'
+    given:
+      - input: ref('clinical__visit_detail')
+        format: sql
+        rows: |
+          select 'seg_1a' as visit_detail_id, 'enc_1' as visit_occurrence_id, 'pat_1' as person_id, 9201 as visit_detail_concept_id, '2024-01-02 10:00'::timestamp as visit_detail_start_datetime, null::timestamp as visit_detail_end_datetime, 'loc_a1' as care_site_id, 'dep_med' as department_id
+
+      - input: ref('clinical__person')
+        format: sql
+        rows: |
+          select 'pat_1' as person_id, 'female' as gender_source_value, 2000 as year_of_birth, 6 as month_of_birth, 15 as day_of_birth
+
+      - input: ref('locations')
+        format: sql
+        rows: |
+          select 'loc_a1' as id, 'fac_1' as facility_id, 'lg_a' as location_group_id, 1 as max_occupancy, 'current' as visibility_status
+          union all
+          select 'loc_a2', 'fac_1', 'lg_a', 1, 'current'
+          union all
+          select 'loc_old', 'fac_1', 'lg_a', 1, 'historical'
+          union all
+          select 'loc_corridor', 'fac_1', 'lg_a', null::int, 'current'
+          union all
+          select 'loc_f2', 'fac_2', null::text, 1, 'current'
+
+      - input: ref('location_groups')
+        format: sql
+        rows: |
+          select 'lg_a' as id, 'Ward A' as name
+
+    expect:
+      format: sql
+      rows: |
+        select 'inpatient_census' as metric_id, null::text as variant_id, 'enc_1'::varchar as subject_id, '2024-01-02'::date as period_start, '2024-01-02'::date as period_end, 'day'::text as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac_1' as facility_id, 'female' as sex, 23 as age_years, 'loc_a1' as location_id, 'lg_a' as location_group_id, 'Ward A' as location_group_name, 'dep_med' as department_id, true as is_bed, false as is_same_day
+        union all
+        select 'inpatient_census', null::text, 'enc_1'::varchar, '2024-01-03'::date, '2024-01-03'::date, 'day'::text, 1::numeric, null::boolean, 'fac_1', 'female', 23, 'loc_a1', 'lg_a', 'Ward A', 'dep_med', true, false
+        union all
+        select 'inpatient_available_bed', null::text, 'loc_a1'::varchar, '2024-01-02'::date, '2024-01-02'::date, 'day'::text, 1::numeric, null::boolean, 'fac_1', null::varchar, null::int, 'loc_a1', 'lg_a', 'Ward A', null::varchar, true, null::boolean
+        union all
+        select 'inpatient_available_bed', null::text, 'loc_a1'::varchar, '2024-01-03'::date, '2024-01-03'::date, 'day'::text, 1::numeric, null::boolean, 'fac_1', null::varchar, null::int, 'loc_a1', 'lg_a', 'Ward A', null::varchar, true, null::boolean
+        union all
+        select 'inpatient_available_bed', null::text, 'loc_a2'::varchar, '2024-01-02'::date, '2024-01-02'::date, 'day'::text, 1::numeric, null::boolean, 'fac_1', null::varchar, null::int, 'loc_a2', 'lg_a', 'Ward A', null::varchar, true, null::boolean
+        union all
+        select 'inpatient_available_bed', null::text, 'loc_a2'::varchar, '2024-01-03'::date, '2024-01-03'::date, 'day'::text, 1::numeric, null::boolean, 'fac_1', null::varchar, null::int, 'loc_a2', 'lg_a', 'Ward A', null::varchar, true, null::boolean

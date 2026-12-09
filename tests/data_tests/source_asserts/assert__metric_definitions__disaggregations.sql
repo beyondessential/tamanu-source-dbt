@@ -289,5 +289,8 @@ where trim(t.d) not in (
         -- referral's status as recorded, 'Not recorded' when absent
         'referral_status',
         -- program_registry_status_change's registry, as the program registry id
-        'program_registry_id'
+        'program_registry_id',
+        -- inpatient_census's and inpatient_available_bed's bed flag: the location holds one
+        -- patient, so occupancy counts the patients who are in a bed
+        'is_bed'
     )
