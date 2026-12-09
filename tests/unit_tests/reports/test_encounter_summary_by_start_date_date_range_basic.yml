@@ -176,6 +176,12 @@ unit_tests:
           select null::text as id, null::timestamp as datetime, null::text as content, null::text as note_type, null::text as record_type, null::text as record_id, null::text as updated_note_id, null::timestamp as created_datetime, null::text as visibility_status
           where false
 
+      - input: ref('map__imaging_type')
+        format: sql
+        rows: |
+          select null::text as imaging_type, null::text as label
+          where false
+
       - input: ref('imaging_requests')
         format: sql
         rows: |

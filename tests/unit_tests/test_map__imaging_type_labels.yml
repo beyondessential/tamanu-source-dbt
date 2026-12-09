@@ -1,0 +1,41 @@
+unit_tests:
+  - name: test_map__imaging_type_labels
+    model: map__imaging_type
+    description: >
+      AC-002 and AC-003 (specs/dbt-model/map__imaging_type.md). xRay takes the deployment's
+      label. ecg's setting label is blank, so it takes the standard one, as does every code the
+      setting does not label. futureType is labelled by the setting but missing from the
+      standard list, so it still appears, from the setting.
+    given:
+      - input: ref('imaging_type_settings')
+        format: sql
+        rows: |
+          select 'xRay' as imaging_type, 'X-ray' as label
+          union all
+          select 'ecg', '   '
+          union all
+          select 'futureType', 'Future scan'
+    expect:
+      format: csv
+      rows: |
+        imaging_type,label,label_source
+        angiogram,Angiogram,standard
+        cArm,C-arm,standard
+        colonoscopy,Colonoscopy,standard
+        ctScan,CT Scan,standard
+        ecg,ECG,standard
+        echocardiogram,Echocardiogram,standard
+        endoscopy,Endoscopy,standard
+        fluroscopy,Fluroscopy,standard
+        futureType,Future scan,setting
+        holterMonitor,Holter Monitor,standard
+        mammogram,Mammogram,standard
+        mammogramDiag,Mammogram (diagnostic),standard
+        mammogramScreen,Mammogram (screening),standard
+        mri,MRI,standard
+        orthopantomography,Orthopantomography,standard
+        stressTest,Stress Test,standard
+        ultrasound,Ultrasound,standard
+        vascularStudy,Vascular Study,standard
+        xRay,X-ray,setting
+        xRayPortable,X-ray (portable),standard

@@ -80,7 +80,8 @@ select
         else ir.priority
     end as priority,
     ir.imaging_type as imaging_type_id,
-    {{ imaging_type__label('ir.imaging_type') }} as imaging_type,
+    -- BL-007: the raw code where no label exists (see specs/dbt-model/map__imaging_type.md)
+    coalesce(it.label, ir.imaging_type) as imaging_type,
     areas.imaging_area,
     ir.status as status_id,
     case
@@ -116,5 +117,6 @@ left join {{ ref('users') }} ru on ru.id = ir.requested_by_id
 left join imaging_areas areas on areas.imaging_request_id = ir.id
 left join {{ ref('reference_data') }} v on v.id = p.village_id
 left join results irs on irs.imaging_request_id = ir.id
+left join {{ ref('map__imaging_type') }} it on it.imaging_type = ir.imaging_type
 
 {% endmacro %}

@@ -642,24 +642,8 @@ imaging_request_areas as (
     select
         ir.encounter_id,
         ira.imaging_request_id,
-        case
-            when ir.imaging_type = 'xRay' then 'X-Ray'
-            when ir.imaging_type = 'cArm' then 'C-arm'
-            when ir.imaging_type = 'ctScan' then 'CT Scan'
-            when ir.imaging_type = 'ecg' then 'Electrocardiogram (ECG)'
-            when ir.imaging_type = 'mri' then 'MRI'
-            when ir.imaging_type = 'ultrasound' then 'Ultrasound'
-            when ir.imaging_type = 'holterMonitor' then 'Holter Monitor'
-            when ir.imaging_type = 'echocardiogram' then 'Echocardiogram'
-            when ir.imaging_type = 'mammogram' then 'Mammogram'
-            when ir.imaging_type = 'endoscopy' then 'Endoscopy'
-            when ir.imaging_type = 'fluroscopy' then 'Fluroscopy'
-            when ir.imaging_type = 'angiogram' then 'Angiogram'
-            when ir.imaging_type = 'colonoscopy' then 'Colonoscopy'
-            when ir.imaging_type = 'vascularStudy' then 'Vascular Study'
-            when ir.imaging_type = 'stressTest' then 'Stress Test'
-            else ir.imaging_type
-        end as imaging_type,
+        -- BL-030 (specs/reports/encounter-summary.md): the label from map__imaging_type, or the raw code where none exists
+        coalesce(it.label, ir.imaging_type) as imaging_type,
         coalesce(
             string_agg(
                 area.name, ', '
@@ -685,13 +669,15 @@ imaging_request_areas as (
         on ira.imaging_request_id = ir.id
     left join {{ ref('reference_data') }} area
         on area.id = ira.area_id
+    left join {{ ref('map__imaging_type') }} it
+        on it.imaging_type = ir.imaging_type
     -- BL-011: the current revision of each imaging-request note
     left join notes_current n
         on n.record_id = ir.id
         and n.record_type = 'ImagingRequest'
     -- BL-022 (specs/reports/encounter-summary.md): live imaging requests only
     where ir.status not in ('cancelled', 'deleted', 'entered_in_error')
-    group by ir.encounter_id, ira.imaging_request_id, ir.imaging_type
+    group by ir.encounter_id, ira.imaging_request_id, ir.imaging_type, it.label
 ),
 
 encounter_imaging_requests as (

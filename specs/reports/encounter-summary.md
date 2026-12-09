@@ -164,6 +164,8 @@ had since it was split into a core and a wrapper; recording them changed no outp
   ranking, so a note whose current revision is a system note is left out entirely.
 - **BL-029:** `notes` removes the `<b>`, `<i>` and `<u>` style tags from each note's content,
   as Tamanu's `stripNoteContentStyles` does, and keeps any other text that looks like a tag.
+- **BL-030:** `imaging_requests` names each imaging type by its label in `map__imaging_type`,
+  or by its raw code where that has none.
 - **BL-017:** The location-group history records a group only when it **changes** from
   the previous history row's (`lag()` by `datetime`), plus the creation row, so a move
   between two rooms of one ward is not a new area. The same rule drives `location_groups`,
@@ -331,6 +333,7 @@ not expected to agree and should not be reconciled.
 | AC-033 | With no group selected the output is unchanged by BL-025–BL-027, and the plan reads `encounter_history` once with no filter selected. | BL-026, BL-027 | Row-level `except all` both directions against the release database, both date fields, 7-day, 3-month and full windows, every group; `EXPLAIN (ANALYZE)` counts the `encounter_history` scans. Recorded on the PR. |
 | AC-034 | Each of `departmentId`, `locationGroupId` and `encounterTypeGroup`, alone and combined, returns the rows the outer-`where` form returned. | BL-028 | `test_encounter_summary_encounter_type_filter_*` and `test_encounter_summary_history_consolidation` |
 | AC-035 | A styled note appears in `notes` without its `<b>`, `<i>` and `<u>` tags, and another tag-like string in it is kept. | BL-029 | `test_enc_summary_encounter_notes` — fails when the tags are not removed |
+| AC-036 | An imaging request is named by its type's label in `map__imaging_type`. | BL-030 | `test_enc_summary_imaging_notes` — fails when the hard-coded label returns |
 
 ## Open questions
 
@@ -374,3 +377,4 @@ not expected to agree and should not be reconciled.
 | 2026-11-24 | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |
 | 2026-12-02 | BL-028: the department, area and encounter type filters move from the outer `where` into the scope CTE, where the planner can estimate them. `encounter_type_groups` is removed, its rule now stated in the scope filter. BL-004, BL-005 and BL-027 reworded to match. Output unchanged. |
 | 2026-12-09 | BL-029: `notes` removes the style tags Tamanu 2.70 stores in encounter note content (MAUI-7258). |
+| 2026-12-10 | BL-030: `imaging_requests` takes its imaging type labels from `map__imaging_type`, so a deployment's own labels show, `ecg` reads `ECG` where the deployment sets none, and every imaging type has a label (MAUI-7310). |

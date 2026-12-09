@@ -179,9 +179,9 @@ select
     is_completed,
     -- BL-007: raw Tamanu modality value, never NULL.
     coalesce(imaging_type_code_raw, 'Not recorded') as imaging_type_code,
-    -- BL-007: readable modality label, falling back to the raw code where the shared
-    -- imaging_type__label macro doesn't recognise it, never NULL -- the same
-    -- name/code pair metric__procedure emits as procedure/procedure_code.
+    -- BL-007: readable modality label from map__imaging_type, falling back to the raw code
+    -- where it has none, never NULL -- the same name/code pair metric__procedure emits as
+    -- procedure/procedure_code.
     coalesce(imaging_type_raw, imaging_type_code_raw, 'Not recorded') as imaging_type,
     -- BL-007: aggregated body area, never NULL.
     coalesce(imaging_area_raw, 'Not recorded') as imaging_area,
