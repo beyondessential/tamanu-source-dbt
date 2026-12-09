@@ -163,6 +163,7 @@
             "arrivalMode",
             "bookableLocationGroup",
             "bookingType",
+            "cArmImagingArea",
             "carePlan",
             "catchment",
             "colonoscopyImagingArea",
