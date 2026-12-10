@@ -156,9 +156,3 @@ in the allowlist in `assert__metric_definitions__disaggregations`.
 | `metric__outpatient_visit` | The visits themselves; shares `location_group_name` (its BL-015) so appointments and visits read against one clinic list |
 | `ds__outpatient_appointments` | Report-layer appointment line list over the same base, with patient detail |
 | `metric_definitions` | The canonical registry every `metric__` view is registered against |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-11 | Maui team | Initial spec and implementation, for appointments and no-shows by clinic (MAUI-7131) |

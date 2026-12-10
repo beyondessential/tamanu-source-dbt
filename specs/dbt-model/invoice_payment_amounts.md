@@ -107,10 +107,3 @@ invoice_insurance_plan_payments ─┘                                       ├
 ## Open questions
 
 None.
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-02 | Maui team | Initial spec |
-| 2026-11-21 | Maui team | Tamanu 2.69 renames the insurer link table to `invoice_insurance_plan_payments`; no change to behaviour |

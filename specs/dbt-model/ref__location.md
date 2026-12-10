@@ -113,9 +113,3 @@ None. `ref__` models are OMOP health-system wrappers.
 | Model | Use |
 |---|---|
 | `clinical__person` | `location_id`, from `int__patient_address` |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-18 | Maui team | One row per location patients are grouped under, from the new `int__patient_address`, which a deployment may replace. The place ids ride along as extension columns (MAUI-7190) |

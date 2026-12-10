@@ -332,14 +332,3 @@ Every disaggregation must be added to the allowlist in
 | MAUI-6838 | Tupaia maternity and newborn dashboard: standard metric and visuals |
 | MAUI-7034 | Adds `patient_location_id` (BL-015), for Tuvalu's live-births-vs-birth-doses card by village |
 | MAUI-7132 | Adds `mother_age_years` and `is_mother_diabetic` (BL-016, BL-017), for Naoero's (Nauru's) maternity dashboard, replacing `data-staging`'s `fct_births` |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-08-26 | Maui team | Initial draft |
-| 2026-08-30 | Maui team | BL-009: the four disaggregations coalesce to `'Not recorded'` (new AC-015) — a raw NULL was droppable by Tupaia's array filter. BL-010: `facility_id` carried as recorded rather than left-joined to `bases/facilities`, which turned a soft-deleted facility into an apparent home birth. BL-012: corrected the `pii: false` justification — the newborn's date of birth *is* emitted as `period_start`. AC-013 restated as a source-anchored, falsifiable check. Registry `subject_grain` corrected to `patient` |
-| 2026-10-20 | Maui team | BL-015: `patient_location_id`, the newborn's village, added as a disaggregation (MAUI-7034), matching `metric__immunisation_dose`'s. AC-014 extended to cover it |
-| 2026-10-21 | Maui team | Antenatal care cross-referenced to `metric__who_dak_anc_indicators`, which folds in bookings (MAUI-6838) |
-| 2026-11-11 | Maui team | BL-016/BL-017: `mother_age_years` (measure) and `is_mother_diabetic` (disaggregation), derived from the newborn's linked mother without emitting any identifier of hers (MAUI-7132). They replace `data-staging`'s `fct_births` mother columns, which exposed the mother's patient id and matched diabetes on a hard-coded list of condition ids; matching the ICD-10 code keeps the rule deployment-neutral. New AC-016, AC-017; OQ-001 (maternal age) closed by BL-016 |
-| 2026-11-18 | Maui team | BL-015: the village is read from the newborn's patient record rather than `clinical__person.location_id`, which a deployment may key by other places (MAUI-7190) |

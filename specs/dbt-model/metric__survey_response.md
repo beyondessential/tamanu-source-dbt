@@ -61,9 +61,3 @@ D5 standard columns: `metric_id` (`'survey_response'`), `variant_id` (NULL), `su
 | AC-002 | `subject_id` is unique | BL-002 | `unique` (error) |
 | AC-003 | Every response with an encounter, an `end_datetime` and a resolved segment has a row | BL-001, BL-002, BL-003 | logical integrity |
 | AC-004 | `survey_type`, `facility_id` and `period_start` are never NULL | BL-001, BL-002, BL-003 | `not_null` |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-30 | bes-maui | Initial draft |

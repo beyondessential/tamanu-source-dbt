@@ -168,9 +168,3 @@ indicator to a national HMIS or DHIS2 reads the same metric.
 - `specs/dbt-model/clinical__episode.md` — the enrolment and its boundaries
 - `documentations/metrics/program_registry.yml` — the registered definition
 - `tupaia-data-product`, `tamanu/data_tables/program_registry_enrolment__standard.yml`
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-08-24 | Maui team | Initial spec. Registry-agnostic enrolment metric over `clinical__episode`, with the cascade as a disaggregation and retention derived from the enrolment boundaries. |

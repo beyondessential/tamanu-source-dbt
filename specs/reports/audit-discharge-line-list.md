@@ -211,17 +211,3 @@ a warning rather than failing the run. The unit tests are unaffected and do fail
 ## Open questions
 
 _None._
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-08-14 | Maui team | Initial spec and implementation, named "Audit - discharge line list", cut against the `2.54` version branch for the Kiribati deployment. Adds the `discharges_change_logs` base model, `created_datetime` on the `discharges` base model, the `ds__discharge_audit` dataset and the standard + sensitive report pair. |
-| 2026-08-21 | Maui team | Added primary and secondary diagnosis columns to the dataset and report, aggregating the encounter's diagnoses to one row (BL-010). |
-| 2026-08-21 | Maui team | Dropped the appended code from the diagnosis name columns (BL-012); the code already has its own column. `admissions.sql` unchanged, so the two datasets differ on this for now. |
-| 2026-08-21 | Maui team | Brought the spec back in line with the code where it had drifted: partial change log coverage (BL-002 and Risks), the `end_date` clamp inherited from the encounters base (BL-011), earliest-wins dedup in BL-001, the null-location blind spot shared by the dataset and AC-001's test, and the `warn` severity the acceptance tests run at. Documentation only, no code change. |
-| 2026-08-31 | Maui team | Removed `created_datetime` from the `discharges` base model and with it BL-002's fallback: `discharge_recorded_datetime` now comes from the change log alone and is null where the change log has no entry. AC-003 re-aimed at the invariant that still holds, its `not_null` tests dropped, `test_ds__discharge_audit_changelog_fallback` renamed to `test_ds__discharge_audit_no_changelog_coverage`, and the report notes updated. Consumers needing the clinician-entered discharge date join the encounters base for it, as `ds__discharge_audit` already does. |
-| 2026-10-16 | Maui team | [MAUI-7018](https://linear.app/bes/issue/MAUI-7018): BL-002's earliest entry is chosen by UTC log time (the base's `change_sequence`), so a recording followed by an edit inside a DST fall-back's repeated hour reports the recording (AC-009). Unchanged outside that hour. |
-| 2026-10-19 | Maui team | [MAUI-7017](https://linear.app/bes/issue/MAUI-7017): added BL-013/BL-014 and AC-010. The report now scopes the change-log read to candidate discharges before `discharge_audit_dataset` aggregates it, via the new `discharges_change_events` thin base and `discharges_change_log_events()` extraction macro. Output unchanged; `ds__discharge_audit` and `ds__sn_<network>_discharge_audit` are unaffected. |
-| 2026-11-10 | Maui team | [MAUI-7088](https://linear.app/bes/issue/MAUI-7088/tamanu-reports-replace-repeated-filters-with-a-multi-select): added BL-015. |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

@@ -242,10 +242,3 @@ models.
 | `int__emergency_visits` | The shared base both metrics project |
 | `ds__emergency_triage` | Report-layer emergency dataset at triage grain, with PII. Source of the waiting-time and disposition logic these metrics reuse |
 | MAUI-6694 | Queen of Sheba Hospital, Ghana — Hospital Administration → Emergency |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-09-26 | Maui team | BL-018: departure is the first move to another location or the encounter end. `planned_location_start_time` is no longer a departure signal -- Tamanu sets it when a bed is reserved, not when the move happens, so it had ended a boarding patient's stay at the booking. (MAUI-6907) |
-| 2026-09-27 | Maui team | BL-018: departure is the first move out of the intake location's location group, so a move within the emergency department no longer ends the stay. Resolves OQ-002 (MAUI-6907) |

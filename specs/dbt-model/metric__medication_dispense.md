@@ -125,10 +125,3 @@ Registered in `documentations/metrics/pharmacy.yml` as `medication_dispense`, `k
 |---|---|
 | `metric__pharmacy_order` | The same drug lines counted on their order date, with whether each has been dispensed. It carries the same OMOP Visit concept columns |
 | `clinical__drug_exposure` | Carries the same dispenses as OMOP drug exposures |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-30 | Maui team | AC-006's `fail_calc` coalesced to 0 so a deployment with no dispenses passes instead of erroring the build (BL-011, MAUI-7078) |
-| 2026-10-02 | Maui team | Initial draft (MAUI-6907) |

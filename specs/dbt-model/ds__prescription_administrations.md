@@ -113,10 +113,3 @@ medication_administration_records (new) ───┼─►  ds__prescription_adm
 medication_administration_record_doses (new)┤
 encounters/patients/...  ──────────────────┘   ds__sn_<network>_prescription_administrations ─►  sensitive-<network>-medication-administration-record-line-list
 ```
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-03 | Maui team | Initial spec |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

@@ -359,22 +359,3 @@ not expected to agree and should not be reconciled.
   perturb these inputs and widening the diff was not worth it. Each fix is a deterministic
   `order by` tiebreak (for example `id`). It changes no row's content, but it can change
   the order within a cell, so it is a visible change and wants its own PR.
-
-## Change log
-
-| Date | Change |
-|---|---|
-| 2026-09-02 | Split `encounter_summary_report` into `encounter_summary_core` (resolution) and a presentation wrapper. Division and Sub-division added where the branch did not already carry them. |
-| 2026-09-03 | `admissions_dataset` adopted this report's location-group dedup semantic; no change to this report. |
-| 2026-09-18 | BL-008: date range filtered against the stored ISO-9075 columns as well as the converted ones, so the scan prunes (MAUI-6917). `models/bases/encounters.sql` grows `start_date_iso` / `end_date_iso` to carry them. Output unchanged. |
-| 2026-09-20 | BL-009: `notes_raw` split per `record_type` so the notes join can reach an index (MAUI-6917); BL-010: deterministic ordering for the three note aggregates. BL-008's claim to have fixed the planner's row estimate corrected — it fixed the scan only. Output unchanged. |
-| 2026-09-21 | Forward-ported BL-008/009/010 from `2.54` (#1382, #1391). Numbered to avoid BL-007 and AC-006, which `main` already used for the history-actor left join, so the two lines stayed mergeable. |
-| 2026-09-27 | BL-011: every note aggregate reads each note's current revision (`notes__revision_rank`), so an edited imaging note no longer contributes the text it replaced. BL-010: same-second notes order by `created_datetime`. |
-| 2026-10-15 | BL-012: `lab_requests` follows Tamanu 2.66's one-to-many panel structure — each panel request by name plus the tests not attributed to a panel — and orders ties by name (MAUI-6163). |
-| 2026-10-15 | MAUI-7011, from the 2.66 conformance review. BL-006 corrected: eight formatted outputs, not seven, and the procedures date is formatted but not shifted. BL-013–BL-020 record resolution and presentation rules that were tested but unwritten, with `test_encounter_summary_history_consolidation` added for the four no test asserted. AC-005 now cites the test names, and its `false`-direction fixture gives the sensitive encounter a history row so it no longer passes vacuously. OQ-005 now lists every non-deterministic ordering. The `logical__encounter_summary_by_*` checks no longer inner-join the history actor, which contradicted BL-007. Output unchanged. |
-| 2026-10-15 | MAUI-7011 follow-up. **Output changes:** `vaccinations` lists only `GIVEN` administrations (BL-024) — in the 2.66 release DB 519 of 1,057 records were `NOT_GIVEN` and read as given; and an encounter with several triages is one row (BL-021), which changes nothing where triages are already unique. BL-022 and BL-023 record existing imaging and medication behaviour. BL-014 states that soft-deleted departments and locations count as deleted, and the logical checks now drop those history rows too. BL-008's count of scope-CTE references corrected (now twelve). |
-| 2026-10-28 | BL-025/BL-026: `encounterTypeGroup` filter, classified as the visit metrics behind the Tupaia counts classify an encounter rather than by its type at discharge (MAUI-7063). BL-027: `encounter_history` read once and shared. Numbered to avoid BL-012–BL-024 and AC-016–AC-028, already used by `main`. |
-| 2026-11-24 | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |
-| 2026-12-02 | BL-028: the department, area and encounter type filters move from the outer `where` into the scope CTE, where the planner can estimate them. `encounter_type_groups` is removed, its rule now stated in the scope filter. BL-004, BL-005 and BL-027 reworded to match. Output unchanged. |
-| 2026-12-09 | BL-029: `notes` removes the style tags Tamanu 2.70 stores in encounter note content (MAUI-7258). |
-| 2026-12-10 | BL-030: `imaging_requests` takes its imaging type labels from `map__imaging_type`, so a deployment's own labels show, `ecg` reads `ECG` where the deployment sets none, and every imaging type has a label (MAUI-7310). |

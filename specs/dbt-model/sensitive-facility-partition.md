@@ -136,9 +136,3 @@ source ──► <model>, network = none      ──► <model>              ─
                                        (generated in the deployment repo, one per listed network)
 every partition ──► ds__deaths, user-login-activity, clinical__observation_period, ref__care_site*, metric__birth / death / immunisation_* / patient_condition
 ```
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-24 | Maui team | Every facility-attributed base splits into a standard partition and one per sensitive network, deployments generate the per-network models, and each layer reads the partitions set here (MAUI-7220). |

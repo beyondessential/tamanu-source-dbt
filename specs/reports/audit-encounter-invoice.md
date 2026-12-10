@@ -124,16 +124,3 @@ Tests: the report has no generic-test `.yml` (report layer is exempt per `dbt-co
 ## Open questions
 
 _None._
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-06-18 | Maui team | Initial spec for the report, ported from `tamanu-dbt-fsm` into the shared standard/sensitive macro pattern. Per-invoice financials live in `ds__encounter_invoices`; the report aggregates that dataset per encounter (BL-018). |
-| 2026-06-23 | Maui team | Renamed report from `encounter-invoice-audit-line-list` to `audit-encounter-invoice` (config/SQL `audit-encounter-invoice.*`, display name "Audit - encounter invoice"). No logic change. |
-| 2026-09-02 | Maui team | Extracted the `encounters_in_scope` CTE into the shared `encounters_core()` macro; BL-001 and BL-017 now resolve there. No behaviour change — verified by a full-project compiled diff (2 of 2952 models changed, both intended, token-identical apart from the macro's superset columns and one redundant wrapping paren). |
-| 2026-09-04 | Maui team | BL-013's patient subtotal now sums `ds__encounter_invoices.patient_subtotal` (its new BL-020) instead of re-deriving the formula from the aggregated invoice/insurance/discount sums, prompted by `tamanu-dbt-fsm`'s new `daily-cash-collection-summary` report needing the same formula. The two aggregation orders agree wherever any invoice has items, but not when every non-cancelled invoice on an encounter has none: summing a null per-invoice subtotal yields null where the old expression's `coalesce(sum(...), 0)` yielded 0. The summed subtotal is therefore coalesced to 0, restoring exact equivalence, and new AC-013 (`test_encounter_invoice_audit_no_items_invoice`) pins the case. |
-| 2026-10-13 | Maui team | [MAUI-6911](https://linear.app/bes/issue/MAUI-6911): `invoiceTotal` is the total before item adjustments, matching the app's "Invoice total", and item adjustments are their own column, `invoiceItemAdjustments`. Patient subtotal and patient total are unchanged in value. |
-| 2026-11-10 | Maui team | [MAUI-7088](https://linear.app/bes/issue/MAUI-7088/tamanu-reports-replace-repeated-filters-with-a-multi-select): the patient billing type filter is a multi-select. |
-| 2026-11-22 | Maui team | BL-017 covers invoices as well as encounters: the sensitive variant reads `ds__sn_<network>_encounter_invoices`. |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

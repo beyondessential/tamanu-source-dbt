@@ -183,11 +183,3 @@ Tupaia data tables over this model are configured in `tupaia-data-product` at
 | `clinical__procedure_occurrence` | The clinical-layer source, which resolves the segment once for every metric over it (its BL-005) |
 | `metric__imaging_request` | The imaging-branch counterpart over the same clinical model, resolving facility from the same segment `care_site_id` |
 | `metric__emergency_visit`, `metric__emergency_stay` | Emergency reporting, on their own scoping rules and at encounter grain -- not a population this metric reproduces |
-
-## Change log
-
-| Date | Change | Issue |
-|---|---|---|
-| 2026-11-13 | `location_group_name`, `procedure_clinician`, `procedure_anaesthetist` and `anaesthetic` added for Naoero's Operating Theatre dashboard (BL-011, BL-012) | MAUI-7122 |
-| 2026-10-03 | `encounter_setting` retired: a consumer scopes a setting on `visit_detail_concept_id` and labels it with `visit_detail_concept_name` | -- |
-| 2026-09-28 | Facility resolved from the segment's `care_site_id`; OPD/IPD scoped metrics folded into this one behind the segment's OMOP Visit concept; `department` added | -- |

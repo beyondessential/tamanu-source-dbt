@@ -113,10 +113,3 @@ settings ──► imaging_type_settings ──► map__imaging_type ──┬�
                                                            │      └──► metric__imaging_request, metric__ed_imaging_request
                                                            └──► encounter_summary_core ──► encounter summary reports
 ```
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-12-09 | Maui team | Initial draft (MAUI-7310) |
-| 2026-12-10 | Maui team | Implemented (MAUI-7310) |

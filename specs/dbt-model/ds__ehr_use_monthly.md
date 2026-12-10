@@ -231,11 +231,3 @@ analytics pipeline. Each has its own change linked from the Linear card.
 |---|---|---|---|
 | OQ-001 | Is `ds__ehr_use_monthly` the right name? | bes-maui | 2026-12-07 |
 | OQ-002 | Does Tupaia read this through one data table per deployment (D9), from which schema, or does the BES copy job keep copying it into the BES warehouse? | bes-maui | 2026-12-07 |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-30 | bes-maui | Initial draft |
-| 2026-12-03 | bes-maui | `documents` reads `metric__encounter_document`, so only documents attached to an encounter count, labelled patient letter creation as in the old model |
-| 2026-12-08 | bes-maui | Data tests run on `analytics*` targets, or where `metric_data_tests` is set, as the metric data tests do |

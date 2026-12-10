@@ -135,10 +135,3 @@ population the patient belongs to.
 | Deployment | Repo | Implementation spec |
 |---|---|---|
 | Fiji | `tamanu-dbt-fiji` | `specs/dbt-model/metric__sti_screening.md` (pending) |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-09-05 | @beyondessential/maui | Initial draft: canonical definition of the six STI screening metric IDs (MAUI-6637) |
-| 2026-09-10 | @beyondessential/maui | Open the treatment window 14 days before the earliest positive, not 28 (BL-011, AC-012) |

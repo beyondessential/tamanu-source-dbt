@@ -124,10 +124,3 @@ Registered in `documentations/metrics/encounter.yml` as `encounter`, `kind: metr
 |---|---|
 | `encounters_core` and the report-layer dataset macros | The same attribution: the encounter record's own location, department, type and clinician |
 | `metric__outpatient_visit`, `metric__emergency_visit`, `metric__inpatient_admission` | The setting-scoped counts, attributed to a segment rather than the encounter record; an encounter that passes through more than one setting appears in more than one of them |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-01 | Maui team | Initial draft (MAUI-6906) |
-| 2026-10-08 | Maui team | Add `clinician_designation` (BL-008) and `location_group_id` / `location_group_name` (BL-009), for the Tupaia Summary dashboard's clinician table (MAUI-6906) |

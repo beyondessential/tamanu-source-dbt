@@ -133,11 +133,3 @@ Registered in `documentations/metrics/pharmacy.yml` as `pharmacy_order`, `kind: 
 |---|---|
 | `metric__ed_pharmacy_order` | The emergency-phase counterpart, resolving the segment the same way and counting only 9203 segments |
 | `metric__procedure`, `metric__lab_order` | The same segment attribution and the same OMOP Visit concept columns |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-30 | Maui team | AC-007's `fail_calc` coalesced to 0 so a deployment with no pharmacy orders passes instead of erroring the build (BL-013, MAUI-7078) |
-| 2026-10-03 | Maui team | `encounter_setting` retired: a consumer scopes a setting on `visit_detail_concept_id` and labels it with `visit_detail_concept_name` |
-| 2026-09-30 | Maui team | Spec written; facility, department and setting resolved from the active segment |

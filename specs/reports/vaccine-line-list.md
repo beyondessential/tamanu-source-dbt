@@ -44,10 +44,3 @@ plus the date range.
 | AC-001 | With one or several villages selected only rows for those villages are returned, in both variants | BL-001 | `test_vaccine_line_list_village_one_selected`, `test_vaccine_line_list_village_two_selected`, `test_vaccine_line_list_sensitive_village_one_selected`, `test_vaccine_line_list_sensitive_village_two` |
 | AC-003 | With an empty selection every row is returned | BL-001, BL-002 | `test_vaccine_line_list_village_empty_list` |
 | AC-002 | The compiled SQL binds the filter through an array constructor | BL-002 | Inspect `dbt compile` output |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-10 | Maui team | Retrospective spec, written with MAUI-7088, which made the village filter a multi-select. |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

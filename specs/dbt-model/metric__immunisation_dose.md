@@ -190,12 +190,3 @@ It bands `age_days` / `age_years` itself, maps `facility_id`, `patient_location_
 | `metric__immunisation_refusal` | Sibling: not-given attempts, same disaggregations plus reason |
 | `int__vaccine_administration_attributes` | Shared attribute model |
 | MAUI-7034 | Tuvalu immunisation dashboards need BL-009 to BL-012 |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-20 | Maui team | Spec written for the model shipped in MAUI-6808, recording BL-001 to BL-008 as implemented. Added BL-009 to BL-013 (MAUI-7034): `person_id`, `vaccine_id` / `vaccine_label` / `vaccine_category`, `location_group_id`, `age_days` / `age_years`, and the move to `classification: restricted`; AC-014 to AC-016 and AC-009 extended |
-| 2026-10-21 | Maui team | BL-004 rewritten (MAUI-7034): the location falls back to the encounter's, and doses with no location of their own or given elsewhere are kept. The old inner join on the dose's own location dropped ~34,600 of Tuvalu's ~70,700 given doses — older and migrated records held the location only on the encounter — where the legacy pipeline counted them. BL-014: `facility_source` and `is_given_elsewhere`. BL-001 restated (only the patient now excludes). AC-017 to AC-019 added |
-| 2026-11-13 | Maui team | BL-015 (MAUI-7122): `department`, the dose's encounter's department by name, for Naoero's immunisation dashboards. AC-020 added and AC-009 extended |
-| 2026-11-18 | Maui team | BL-008: the village is read from the patient record rather than `clinical__person.location_id`, which a deployment may key by other places (MAUI-7190) |

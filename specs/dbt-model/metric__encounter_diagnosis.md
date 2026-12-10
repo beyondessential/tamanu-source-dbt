@@ -272,11 +272,3 @@ which keeps the registry and the model from drifting.
 | OQ-001 | `bases/encounter_diagnoses` filters `certainty not in ('disproven', 'error')`, and `NULL not in (...)` is NULL, so a diagnosis with no certainty recorded is excluded from the morbidity count entirely. Should the base admit it with `or ed.certainty is null`? | Maui team | - |
 | OQ-002 | `clinical__visit_occurrence` inner-joins `map__omop_visit_type`, so a diagnosis on an encounter whose type is not in that map is absent from this metric. The map covers all eight current Tamanu types; nothing in CI would catch a ninth. Worth a singular test reconciling this model against the encounter branch of `clinical__condition_occurrence`? | Maui team | - |
 | OQ-003 | Should `encounter_type` and `facility_id` be attributed at segment grain off `clinical__visit_detail` (the `metric__outpatient_visit` BL-006 pattern) rather than at encounter grain, so an emergency-phase diagnosis on an admitted encounter reads as `emergency`? | Maui team | - |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-08-25 | Maui team | Initial spec and implementation |
-| 2026-11-13 | Maui team | BL-006 (MAUI-7122): `diagnosis__icd10_chapter` and `diagnosis__icd10_block` emitted, for Naoero's morbidity cards. The general `diagnosis__icd10_block` macro added. AC-012 added |
-| 2026-12-07 | Maui team | Add `location_group_id` / `location_group_name` (BL-013, AC-014), for Samoa's Orthopaedic clinic top-diagnoses card (MAUI-7098) |

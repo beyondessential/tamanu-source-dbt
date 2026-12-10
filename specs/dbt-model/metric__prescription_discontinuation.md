@@ -95,9 +95,3 @@ Registered in `documentations/metrics/pharmacy.yml` as `prescription_discontinua
 | `clinical__person` | Sex and birth date |
 | `locations`, `departments`, `reference_data` | Facility, department and medication resolution |
 | `metric_definitions` | The canonical registry |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-20 | Maui team | Initial draft (MAUI-7029) |

@@ -136,9 +136,3 @@ Two grains, registered as separate metric IDs because summing them answers diffe
 ## Open questions
 
 None outstanding.
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-09-28 | @beyondessential/maui | Add the canonical HIV viral load definition (MAUI-6864) |

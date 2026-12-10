@@ -127,10 +127,3 @@ The tests for these criteria live with the implementation in `tamanu-dbt-samoa`.
 |---|---|
 | `metric__who_dak_anc_indicators` | Counts the same contacts, from the shared `int__who_dak_anc_contacts` |
 | `tupaia-data-product` `tamanu/who-dak/anc/` | The DAK registration and end forms |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-20 | Maui team | The implementation, its tests and its inputs moved to `tamanu-dbt-samoa`, as the definition is Samoa Ministry of Health's. A same-day tie between outcome events goes to the one with a closure reason, the 140-day cut-offs count from the deployment's local date, and the contacts grain excludes postnatal contacts (MAUI-7179). |
-| 2026-11-16 | Maui team | Initial spec: pregnancies assembled from DAK ANC contacts and closed by their outcome (MAUI-7179). |

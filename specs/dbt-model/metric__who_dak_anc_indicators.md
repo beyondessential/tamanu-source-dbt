@@ -208,12 +208,3 @@ out.
 | `metric__who_dak_hiv_indicators` | The same pattern over the HIV DAK |
 | `metric__birth` | Same dashboard group |
 | `tupaia-data-product` `tamanu/who-dak/anc/` | The forms, and `dak-conformance.md` for what they carry |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-20 | Maui team | The pregnancy episode that reads these intermediates is implemented in `tamanu-dbt-samoa`. |
-| 2026-11-19 | Maui team | Native answers reach their DAK elements, and native contact forms are found, through the generated question map `map__who_dak_anc_questions` (MAUI-7199). |
-| 2026-11-17 | Maui team | Reads the profile elements LMP, EDD, gravida, miscarriages/abortions and parity, and the tetanus toxoid dose dates. A deployment can count encounters at named antenatal clinic location groups as contacts, and work out gestational age and gravida where not recorded. The forms and contacts are built in `int__who_dak_anc_submissions` and `int__who_dak_anc_contacts`, shared with `derived__episode_pregnancy_samoa` (MAUI-7179). |
-| 2026-10-21 | Maui team | Initial spec, approved. The antenatal contact count, read from the WHO DAK ANC forms or from a deployment's own forms mapped to DAK element ids. Replaces the `antenatal_contact` and `antenatal_booking` definitions — a booking is a pregnancy's first contact, not a separate metric_id (MAUI-6838). |

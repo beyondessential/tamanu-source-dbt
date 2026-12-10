@@ -119,9 +119,3 @@ Ordered — each step depends on the one before.
 | DV-003 | `.github/workflows/checks.yml` runs pytest and the generated-macro drift guard only, so no dbt unit test runs in CI | Add the job in step 1 |
 | DV-004 | Deployment repos select the package's unit tests, which fail wherever the deployment localises an asserted column | Add the exclusion in step 2 |
 | DV-005 | `report_translations_msf_ethiopia.csv` leaves `default` blank for `patientSubDivision`, `patientVillage` and `prescriptionRoute`, so a fallback to `default` renders `as ""`, which Postgres rejects as a zero-length delimited identifier | Out of scope — raise separately |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-09-17 | Maui team | Initial draft. PR #1354 carries why an untranslated intermediate does not make report logic testable without translation. |

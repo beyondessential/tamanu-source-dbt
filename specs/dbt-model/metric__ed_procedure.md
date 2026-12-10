@@ -193,10 +193,3 @@ Registered in `documentations/metrics/emergency.yml` as `ed_procedure`, `kind: m
 | `metric__emergency_visit` | The attendance population this metric's procedures sit within; both count the admitted-via-ED patient |
 | `metric__emergency_stay` | Measures the ED stay to physical departure, including boarding; this metric's emergency phase ends at the admission retype (BL-002) |
 | `metric_definitions` | The canonical registry every `metric__` view is registered against |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-09-24 | Maui team | Initial draft (MAUI-6907) |
-| 2026-09-28 | Maui team | BL-002: the untimed-procedure limitation is resolved upstream -- `bases/procedures` falls an untimed procedure's start time back to its recorded time (`clinical__procedure_occurrence` BL-006) |

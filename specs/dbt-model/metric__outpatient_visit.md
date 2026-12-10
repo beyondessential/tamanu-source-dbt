@@ -429,12 +429,3 @@ which keeps the registry and the model from drifting.
 | `macros/datasets/discharge_audit.sql` | BL-004 defines the system-discharge predicate BL-012 reuses verbatim |
 | `ref__provider` | OMOP PROVIDER wrapper over `bases/users`; supplies the clinician display names this model emits (BL-007, BL-008, BL-010) |
 | `metric_definitions` | The canonical registry every `metric__` view is registered against |
-
-## Change log
-
-| Date | Change |
-|---|---|
-| 2026-11-18 | BL-018: the village is read from the patient record rather than `clinical__person.location_id`, which a deployment may key by other places (MAUI-7190). |
-| 2026-11-13 | BL-018: `patient_location_id` (the patient's home village) added as a disaggregation, the same derivation as `metric__immunisation_dose`, for Naoero's dashboards (MAUI-7122). New AC-020. |
-| 2026-11-11 | BL-015/BL-016: `location_group_name` (the intake location's clinic/area) and `referral_source` (the encounter's referral source) added as disaggregations, for Naoero's Outpatient dashboard (MAUI-7131). BL-006 and § Data tables no longer leave the location group to the consumer. New AC-017, AC-018. |
-| 2026-11-11 | BL-017: `visit_start__hour` (the local hour the visit started, 0–23) added as a disaggregation, mirroring `metric__emergency_visit`'s `ed_start__hour`, for Naoero's visits-by-hour card (MAUI-7131). New AC-019. |

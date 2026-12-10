@@ -385,16 +385,3 @@ Two rows in `documentations/metrics/inpatient.yml`, both `kind: metric`, `unit: 
 | OQ-003 | Which Tupaia dashboard or Tamanu report is the first consumer, and does it need `admission_ward_id` resolved to a name at the data-table layer (as `principal_diagnosis__icd10_chapter` etc. are)? | bes-maui | TBD |
 | OQ-004 | `is_readmission_within_30_days` (BL-016) counts a readmission to *any* facility in the deployment, not just the discharging one — a patient discharged from one facility and admitted to another 10 days later still counts. Revisit if a consumer specifically wants same-facility-only. | bes-maui | TBD |
 | OQ-005 | On release 2.54's data, 502 closed admissions have a recorded discharge earlier than the recorded admission (already flagged by AC-012/AC-015 as WARN). BL-021 reads these as `patient_days = -1` rather than excluding the row, so a consumer must filter `patient_days = -1` out of its average length of stay (BL-023) rather than this being handled upstream. Revisit whether the row should be excluded entirely once the source data issue is understood, and whether `-1` needs promoting to a registered disaggregation of its own. | bes-maui | TBD |
-
-## Change log
-
-| Date | Change |
-|---|---|
-| 2026-10-29 | BL-019–BL-024: `inpatient_separation` metric_id with AIHW patient days and same-day flag, so average length of stay follows the AIHW definition; BL-002 points separations at it. DV-002–DV-004 record the AIHW rules Tamanu data cannot follow (MAUI-7069). |
-| 2026-11-05 | BL-025: `is_readmission_within_14_days`, BL-016's rule over 14 days, added as a disaggregation on both metric_ids for Nauru's 14-day readmissions card (MAUI-7080). |
-| 2026-11-09 | Consumers: the inpatient Tupaia length-of-stay and discharge-disposition cards read `inpatient_separation` (MAUI-7069). |
-| 2026-11-11 | BL-026: `admission_location_group_name`, the admission location's ward/area, added as a disaggregation on both metric_ids for Naoero's inpatient cards (MAUI-7131). |
-| 2026-11-13 | BL-027: `discharge_location_group_name`, the ward/area the patient was discharged from, added on `inpatient_separation` rows (NULL on `inpatient_admission`) so Naoero's inpatient ward cards count discharges against the ward the patient left (MAUI-7122). |
-| 2026-11-13 | Related: ward and department transfers within an admission are `metric__inpatient_transfer` (MAUI-7122). |
-| 2026-11-16 | BL-028/BL-029: `admission_location_group_id` and `discharge_location_group_id`, the raw Tamanu ids behind the BL-026/BL-027 names (NULL, not `'Not recorded'`, where in no group), so Naoero's maternity ward card can key on id instead of a renameable name (MAUI-7177). |
-| 2026-11-24 | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

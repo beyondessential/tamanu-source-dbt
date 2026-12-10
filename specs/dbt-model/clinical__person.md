@@ -145,11 +145,3 @@ row (D5, dbt-conventions § Documentation).
   dedicated `DEATH` table, not on `PERSON`. `patients.date_of_death` is available via
   `bases/` and can be surfaced as a future `clinical__death` domain when a consumer
   needs it.
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-14 | @julianam-w | Add `ethnicity_concept_id` and `ethnicity_source_concept_id` from the deployment's `map__omop_ethnicity` (MAUI-7184) |
-| 2026-11-18 | @julianam-w | Add `medical_area_source_value`, and read `location_id` from `int__patient_address`, which a deployment may replace (MAUI-7190) |
-| 2026-11-20 | @julianam-w | Join the ethnicity map as one concept per code, so the planner joins registration details in one pass rather than per patient (MAUI-7203) |

@@ -177,9 +177,3 @@ elements — only `metric__` / `derived__` artefacts get a `metric_definitions.c
 - **OQ-2:** `condition_concept_id` (standard SNOMED) awaits the `vocab__` layer (D2) to map
   the retained ICD-10 `condition_source_value`. Until then only the source code/name are
   emitted.
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-08-23 | Maui team | Program-registry conditions added as a second branch (BL-007..BL-011, AC-008..AC-013), resolving OQ-1. The branch is scoped through `int__program_enrolments` to the enrolments `clinical__episode` models, so a condition on an enrolment recorded in error or on a merged-away patient cannot become an orphan diagnosis. AC-007 is now the null assertion both branches actually carry, replacing an end-after-start pair test that matched no rows. |

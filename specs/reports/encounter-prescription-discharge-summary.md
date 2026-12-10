@@ -118,13 +118,3 @@ day. Matches the grain of `medication-dispensed-summary`, not the per-day grain 
 ## Open questions
 
 _None._
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-08-25 | Maui team | Initial spec and implementation, standard + sensitive pair, for Fiji (still on encounter prescriptions, never migrated to the pharmacy dispensing module). |
-| 2026-08-25 | Maui team | Briefly changed output shape to match `msf-medication-dispensed-summary-historical` (date breakdown, distinct patient count, doses); reverted the same day once the actual requester ask was confirmed as item code, item name, and a single aggregate quantity for the period, with no date breakdown -- matching `medication-dispensed-summary`'s shape instead. Removed the now-unused `prescriptionDrug`, `prescriptionPatientCount`, `prescriptionNumberOfDoses` labels from `csv/report_translations_standard.csv`. |
-| 2026-10-15 | Maui team | MAUI-7011: every AC is now asserted by a unit test (AC-005 added for BL-004), each confirmed to fail when its clause is broken. BL-003, BL-004, BL-005 and BL-009 gained code anchors. |
-| 2026-11-10 | Maui team | MAUI-7088: the drug filter is a multi-select (BL-010, AC-006). |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

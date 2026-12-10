@@ -122,10 +122,3 @@ Registered in `documentations/metrics/emergency.yml` as `ed_lab_order`, `kind: m
 | `metric__ed_pharmacy_order` | Sibling ED metric, the same request-time scoping |
 | `metric__ed_imaging_request` | Sibling ED metric, the same request-time scoping and completion gating |
 | `metric__emergency_visit` | The attendance population these orders sit within |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-15 | Maui team | Tamanu 2.66: a request holds any number of panel requests. Panel lines are keyed on the panel request, and individual lines are the tests `int__lab_test_panel_attribution` leaves without a panel (MAUI-6163) |
-| 2026-09-29 | Maui team | Initial draft (MAUI-6907) |

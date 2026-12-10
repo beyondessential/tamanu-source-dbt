@@ -120,10 +120,3 @@ to the last complete month, **in which the registration was active at the month 
 | OQ-001 | Should BL-007's removed-before-2.33.0 enrolments be counted up to an estimated end (e.g. `updated_at`) instead of never? | Data Lead | before a second registry adopts it |
 | OQ-002 | Weekly grain for registers reported weekly (a hepatitis B register) — a variant or a second model? | Data Lead | with hepatitis B migration |
 | OQ-003 | `currently_at_id` history from the change log, so facility moves are dated? | Data Lead | — |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-11 | Maui team | Initial spec. Month-end census over the registration status history. |
-| 2026-11-30 | Maui team | Generate months per enrolment and floor them at a spine start, so one mistyped enrolment date cannot stretch the spine for every registry. |

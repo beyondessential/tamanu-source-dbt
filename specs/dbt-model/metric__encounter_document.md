@@ -61,10 +61,3 @@ D5 standard columns: `metric_id` (`'encounter_document'`), `variant_id` (NULL), 
 | AC-003 | A document on an encounter takes the encounter's patient | BL-001 | unit test |
 | AC-004 | Every document whose encounter resolves to a segment has a row | BL-001, BL-003 | logical integrity |
 | AC-005 | A document attached to the patient alone has no row; a document on an encounter with no segment has no row | BL-001, BL-003 | unit test |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-30 | bes-maui | Initial draft |
-| 2026-12-03 | bes-maui | Renamed from `metric__document`; counts only documents attached to an encounter, as the old BES model did (BL-001, AC-005) |

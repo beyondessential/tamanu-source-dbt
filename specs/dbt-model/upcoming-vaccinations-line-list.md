@@ -129,9 +129,3 @@ vaccine_schedules ──────────────┼─► ds__patien
 reference_data ─────────────────┤                                          (report)
 patient_additional_data ────────┘
 ```
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-08-05 | Maui team | Document the report; add the "Exclude overseas patients" filter and `home_country_id` var |

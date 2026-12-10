@@ -340,16 +340,3 @@ _None._
   sit in `.sqlfluffignore`. A parser limitation, not an SQL defect.
 - **The report is empty where change logging is not enabled** — nothing distinguishes that
   from "no appointments were modified". Observed on a real deployment.
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-16 | Maui team | [MAUI-7018](https://linear.app/bes/issue/MAUI-7018): the change history is ordered by the sort-only UTC columns `outpatient_appointments_change_events` now exposes, and BL-024 numbers by `change_sequence` alone, so two edits inside a DST fall-back's repeated hour keep their order (AC-038). Retires the repeated-hour risk. Output is unchanged outside that hour. |
-| 2026-10-16 | Maui team | [MAUI-6960](https://linear.app/bes/issue/MAUI-6960): `outpatient_appointments_change_events` exposes `logged_at` and `record_updated_at` in local time, matching the other change-log bases. BL-039's candidate filter is now the final `WHERE`'s predicate on the same value, so it needs no widening (AC-034, AC-035), and `from_user_selected_timezone` is removed. BL-032's index wording corrected: `logged_at` has been BRIN-only since the baseline, not since `#10639`. |
-| 2026-09-02 | Maui team | BL-027 now states that blank in `prev_location_group` means unchanged *or* redacted by BL-033, with DV-012 recording that the two are indistinguishable. Deploying the partition needs `--full-refresh` on the analytics datasets. |
-| 2026-09-02 | Maui team | BL-029's reading confirmed on MAUI-6857 by its owner, closing the last open question. Neither Linear card states which timestamp the date range bounds, so the decision rests on MAUI-6183's stated purpose rather than a written requirement. |
-| 2026-09-02 | Maui team | Verified against Tamanu's source that `logged_at` is the edit time for every appointment entry: entries are authored once and copied verbatim, and the mobile exception cannot apply because appointments have no mobile representation. Retires DV-010. |
-| 2026-09-02 | Maui team | BL-029 now filters edit time rather than appointment start time, replacing a filter on `appointment_start_datetime` that neither MAUI-6183 nor MAUI-6857 stated as a requirement (MAUI-6857). The bound is `< toDate + 1 day` rather than the house `<= toDate`, because `parameter()` ignores `data_type` when compiling and `<=` would truncate to midnight outside compile only. BL-030 split — bound-side conversion to BL-039, whose candidate bounds are widened a day at each end so a non-injective round trip through the central zone cannot drop rows; facility pushdown into BL-033, which now also resolves `prev_location_group` and its id through the partition on the same equality row admission uses. AC-025 retired; AC-031 to AC-037 added. |
-| 2026-08-30 | Maui team | Initial spec, written alongside the performance rework: early appointment-id filtering (BL-030), the shared extraction macro (BL-031), the thin change-events base (BL-037), incremental materialisation keyed on `updated_at_sync_tick` (BL-032, BL-034) and its refresh limits (BL-035), and exclusion of soft-deleted appointments (BL-036). |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

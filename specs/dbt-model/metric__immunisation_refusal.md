@@ -106,10 +106,3 @@ Configured in `tupaia-data-product` at `tamanu/data_tables/`; no `data_table_*` 
 | `clinical__observation` | `clinical/` | Attempt identity and date (BL-001, BL-002) |
 | `int__vaccine_administration_attributes` | `intermediate/` | Every attribute, shared with `metric__immunisation_dose` |
 | `metric_definitions` | root | Registry (AC-003) |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-20 | Maui team | Spec written for the model shipped in MAUI-6808, recording BL-001 to BL-009 as implemented. Added BL-010 and BL-011 (MAUI-7034): the patient, scheduled-vaccine, location-group and raw-age fields, and `classification: restricted`; AC-015 to AC-017 and AC-009 extended |
-| 2026-10-21 | Maui team | BL-004 follows the dose model's rewrite (location falls back to the encounter's, nothing excluded for want of one) and BL-010 adds `facility_source` and `is_given_elsewhere` (MAUI-7034). AC-018 and AC-019 added |

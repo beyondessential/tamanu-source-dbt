@@ -155,11 +155,3 @@ month per key population the patient belongs to.
 | Deployment | Repo | Implementation spec |
 |---|---|---|
 | Fiji | `tamanu-dbt-fiji` | `specs/dbt-model/metric__hiv_testing.md` (pending) |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-09-08 | @beyondessential/maui | Initial draft: canonical definition of the six HIV screening and confirmatory testing metric IDs (MAUI-6637) |
-| 2026-09-08 | @beyondessential/maui | Drop age_years from the registered disaggregations (unbanded age invites small-cell grouping, per the sti_screening precedent) and add AC-015 to AC-018 covering is_positive semantics (BL-010 to BL-013) |
-| 2026-09-12 | @beyondessential/maui | Add is_repeat_test to the screening IDs (BL-023 to BL-025, AC-019 to AC-021), resolving OQ-001 |
