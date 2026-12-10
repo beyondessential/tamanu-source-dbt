@@ -184,10 +184,3 @@ elements (only `metric__` / `derived__` get a `metric_definitions.csv` row).
 | `clinical__episode` | `care_site_id` FK → facility-type rows (the registering facility, BL-007) |
 | `metric__` / `dataset__` | facility-level disaggregation |
 | Deployment models needing a visit's care site | read `ref__care_site_location` rather than filtering `ref__care_site` to locations (BL-009) |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-20 | @julianam-w | Build the location grain in `ref__care_site_location`, which a consumer needing only location care sites reads, so a join on `care_site_id` is estimated as one care site per row (MAUI-7203) |
-| 2026-11-24 | Maui team | BL-010, AC-013: the care sites cover every partition, so a sensitive network's visit or enrolment resolves its care site (MAUI-7220). |

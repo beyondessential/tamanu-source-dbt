@@ -367,13 +367,3 @@ Regenerate `macros/metric_definitions.sql` with
   lifecycle be reintroduced as a disaggregation? Yes: `request_status` carries it as recorded,
   so a cancelled request is told apart from a pending one, and `is_completed` keeps its
   meaning (MAUI-7122).
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-09-11 | @gagank16 | Initial draft (MAUI-6806) -- first all-settings imaging-request metric in the repo |
-| 2026-09-28 | @gagank16 | Single imaging-request metric: the OPD and IPD scoped metrics retired behind an `encounter_type` filter, `department` added |
-| 2026-11-13 | @hrazasalman | `request_status`, `cancellation_reason`, `priority` and `location_group_name` added for Nauru's Radiology dashboard (BL-013, BL-014, BL-015), resolving OQ-002 (MAUI-7122) |
-| 2026-11-13 | @hrazasalman | `turnaround__minutes` added, request to completion (BL-016) (MAUI-7122) |
-| 2026-11-30 | @hrazasalman | `period_end` is the request closing, completed or cancelled, with the cancellation timed from the change log (BL-017); `imaging_areas` and `imaging_request_id` added (BL-018, BL-019) (MAUI-7145) |

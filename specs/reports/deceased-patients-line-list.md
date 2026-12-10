@@ -145,12 +145,3 @@ _None outstanding._
 ## Divergence from current code
 
 _None._
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-06-17 | Maui team | Initial retrospective spec (MAUI-6671): default the report to all time, treat the 1970-01-01 floor as unbounded, and rework `ds__deaths` to list every deceased patient (drive from `patients`, optional death form) so deaths without a `patient_death_data` record are no longer dropped |
-| 2026-11-17 | Maui team | BL-012, BL-013: facility falls back to the encounter died in, as in `metric__death`, so filtering by facility matches the Tupaia death count (MAUI-7187). New AC-006. BL-014: the report runs on all facilities only. |
-| 2026-11-23 | Maui team | BL-015, AC-007: a death at a sensitive facility is listed, as in `metric__death`, so the report and the Tupaia death count still agree once the bases split by sensitive network (MAUI-7220). |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

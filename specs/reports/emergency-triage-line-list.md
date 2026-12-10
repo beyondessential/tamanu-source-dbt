@@ -110,11 +110,3 @@ encounter_diagnoses        ──┤
 encounter_prescriptions    ──┤
 discharges                 ──┘
 ```
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-08-11 | Maui team | Initial spec + implementation (MAUI-6778) |
-| 2026-11-10 | Maui team | MAUI-7088: the triage category filter is a multi-select (BL-014, AC-009). |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

@@ -58,9 +58,3 @@ D5 standard columns: `metric_id` (`'patient_registration'`), `variant_id` (NULL)
 | AC-001 | `metric_id` is registered in `metric_definitions` | Purpose | `relationships` (error) |
 | AC-002 | `subject_id` is unique | BL-001 | `unique` (error) |
 | AC-003 | Row count equals `clinical__person` | BL-001 | `equal_rowcount` |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-30 | bes-maui | Initial draft |

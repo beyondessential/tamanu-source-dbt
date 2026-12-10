@@ -56,9 +56,3 @@ D5 standard columns: `metric_id` (`'user_account'`), `variant_id` (NULL), `subje
 | AC-001 | `metric_id` is registered in `metric_definitions` | Purpose | `relationships` (error) |
 | AC-002 | `subject_id` is unique | BL-001 | `unique` (error) |
 | AC-003 | The system user has no row | BL-001 | unit test |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-30 | bes-maui | Initial draft |

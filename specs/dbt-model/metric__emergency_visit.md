@@ -370,12 +370,3 @@ them from configuration alone.
 | `ds__encounters_emergency` | Report-layer emergency dataset at triage grain, with PII |
 | `der__cohort_ncd_6m` | Per-subject derived artefact — the reference for `subject_id` semantics |
 | MAUI-6694 | Queen of Sheba Hospital, Ghana — Hospital Administration → Emergency |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-12 | Maui team | Added `chief_complaint`, the triage's chief complaint resolved to a name (BL-021), for an ED presenting-complaint card (MAUI-6858) |
-| 2026-09-24 | Maui team | Added `clinician`, the intake segment's own clinician resolved to a name (BL-020), so an ED dashboard can rank attendances by clinician (MAUI-6907) |
-| 2026-08-31 | Maui team | BL-003: the `clinical__visit_detail` CTE is declared `not materialized`. BL-013: the principal diagnosis is taken with `distinct on` rather than a ranked join. Together they restore a query plan that terminates on a deployment-sized encounter history |
-| 2026-11-24 | Maui team | BL-010: covers standard facilities only, reading the standard partition (`specs/dbt-model/sensitive-facility-partition.md` BL-020). |

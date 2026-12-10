@@ -113,9 +113,3 @@ _None outstanding._
 ## Divergence from current code
 
 _None._
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-06-08 | Maui team | Initial retrospective draft (MAUI-6642) |

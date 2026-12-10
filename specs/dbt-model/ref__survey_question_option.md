@@ -103,9 +103,3 @@ options yield no label has no rows.
   value that starts with `[` or `{` fails the whole view.
 - An object with a repeated key yields one row per occurrence, where the app keeps only
   the last.
-
-## Change log
-
-| Date | Change |
-|---|---|
-| 2026-11-12 | Created (MAUI-7109) |

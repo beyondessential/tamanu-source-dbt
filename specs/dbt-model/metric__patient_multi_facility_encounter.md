@@ -59,9 +59,3 @@ D5 standard columns: `metric_id` (`'patient_multi_facility_encounter'`), `varian
 | AC-002 | `subject_id` is unique | BL-002 | `unique` (error) |
 | AC-003 | Several encounters at one facility add no row | BL-002 | unit test |
 | AC-004 | A move to a second facility adds one row dated that day | BL-002 | unit test |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-30 | bes-maui | Initial draft |

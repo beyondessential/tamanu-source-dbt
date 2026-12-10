@@ -69,9 +69,3 @@ that date entry in order of preference, and the registry's clinical statuses tha
 | Deployment | Repo | Implementation spec |
 |---|---|---|
 | Fiji | `tamanu-dbt-fiji` | `specs/dbt-model/derived__cohort_hiv.md` |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-17 | @julianam-w | Initial draft of the canonical definition |

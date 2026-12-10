@@ -50,9 +50,3 @@ A user with several designations or facilities appears several times, so consume
 ## Notes
 
 Logins exist only since `user_login_attempts` was introduced (Tamanu migration `1757268197134`).
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-08 | Maui team | Initial draft |

@@ -61,9 +61,3 @@ D5 standard columns: `metric_id` (`'note'`), `variant_id` (NULL), `subject_id`, 
 | AC-003 | An edited note counts once | BL-002 | unit test |
 | AC-004 | Notes on records other than encounters are excluded | BL-001 | unit test |
 | AC-005 | `facility_id` is never NULL | BL-003 | `not_null` |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-30 | bes-maui | Initial draft |

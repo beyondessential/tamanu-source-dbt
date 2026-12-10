@@ -220,15 +220,3 @@ load-bearing.
 ## Open questions
 
 None outstanding.
-
-## Change log
-
-| Date | Change |
-|---|---|
-| 2026-09-02 | Created. Extracted from `encounter_invoice_audit_report`; adopted there first. |
-| 2026-09-05 | Adoption in `admissions_dataset` and `encounter_summary_report` completed and verified; the two questions tracking that work are closed. |
-| 2026-09-17 | Added `planned_location_id` / `planned_location_start_datetime` to the output superset (MAUI-6905), for the admissions line list report's planned-transfer columns. Passthrough only — no new business logic. |
-| 2026-10-15 | Tamanu 2.66 dropped `facilities.is_sensitive`: BL-001's partition is now `(f.sensitive_network_id is not null) = <argument>`, which is never null. Same partition, no output change (MAUI-6163). |
-| 2026-10-15 | MAUI-7011: callers table brought up to date (all four adopted, `medication_dispenses_dataset` added); AC-001 evidence corrected — only the aggregation fixture carries the sensitive facility, and the `true` direction is proved by the two sensitive-variant tests, now named; mutation table gains the constant `= false` row. |
-| 2026-11-22 | BL-001's partition moves into the facility bases: `network` picks `facilities` (standard only) or `sn_<network>_facilities`. Same partition, no output change. AC-001 evidence and the mutation table follow it. |
-| 2026-11-24 | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

@@ -99,10 +99,3 @@ the infection being fixed by the metric ID rather than carried as a column.
 | ID | Question | Owner | Due |
 |---|---|---|---|
 | OQ-001 | Whether a deployment should also register a standalone attendance metric, for indicators that count attendance rather than measure coverage over it. Not required by the coverage rate, which holds both sides in one row. | @beyondessential/maui | 2026-10-31 |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-09-18 | @beyondessential/maui | Initial definition: STI screening coverage, numerator and denominator in one metric so containment is structural (MAUI-6889) |
-| 2026-09-19 | @beyondessential/maui | BL-006 no longer requires the test to be recorded against the row's own key population. Requiring it made the mark depend on two independently derived classifications agreeing, and an implementation deriving an age-based population from a different date on each side dropped tested patients from the numerator while keeping them in the denominator (MAUI-6889) |

@@ -226,12 +226,3 @@ BL-001.
   location, entirely outside this model. Worth revisiting if a second consumer needs the
   same resolution and duplicating that segment-join becomes a real cost -- for now each
   consumer computes it itself.
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| ~2026-08 | Maui team | Initial (`procedures` only) |
-| 2026-09 | @gagank16 | Added the imaging branch and `procedure_type_source_value` discriminator |
-| 2026-09-28 | Maui team | BL-006: `bases/procedures` falls an untimed procedure's `start_time` back to `date`'s own time, so it no longer lands at midnight and resolves to the segment it was performed in |
-| 2026-12-10 | Maui team | The imaging branch's `procedure_source_name` comes from `map__imaging_type` (MAUI-7310) |

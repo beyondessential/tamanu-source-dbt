@@ -51,9 +51,3 @@ A Tamanu user runs a report for "This facility" or "All facilities". This spec f
 | AC-003 | Each report in BL-004 declares `allFacilities` as its only data source | BL-004 | `test_ac_003_report_offers_all_facilities_only` in `scripts/tests/test_report_data_sources.py` |
 | AC-004 | With two of three facilities selected only the rows of those two are returned | BL-005 | `test_imaging_requests_line_list_facility_two_selected`, `test_vaccine_audit_line_list_facility_two_selected` |
 | AC-005 | An empty selection returns every facility's rows | BL-005, BL-006 | `test_imaging_requests_line_list_facility_empty_list`, `test_vaccine_audit_line_list_facility_empty_list` |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-27 | Maui team | Spec written with MAUI-7249. The reasons each report offers "All facilities" only are in the audit comment on MAUI-7221. |

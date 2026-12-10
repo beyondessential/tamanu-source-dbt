@@ -73,11 +73,3 @@ Facility, role, designation, date range.
 
 - `user_login_attempts` has been recorded only since it was introduced (Tamanu migration `1757268197134`), so earlier logins are not visible and those users show as never logged in.
 - A user with no allowed facility, or no designation, still appears, with a blank cell.
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-08 | Maui team | Initial draft |
-| 2026-11-23 | Maui team | BL-010, AC-007: Allowed facilities names sensitive facilities too, so BL-007 still holds once the bases split by sensitive network (MAUI-7220). |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

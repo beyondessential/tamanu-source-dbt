@@ -72,9 +72,3 @@ As `metric__program_registry_census` (period, registry, currently-at, facility, 
 | ID | Question | Owner | Due |
 |---|---|---|---|
 | OQ-001 | Registries that encode several axes in one condition list (RHD: diagnosis, severity, case type) need a grouping for presentation. Configure in the data table, or add a condition-group column from a seed? | Data Lead | before RHD dashboard |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-11 | Maui team | Initial spec. |

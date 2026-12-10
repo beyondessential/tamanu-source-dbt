@@ -48,10 +48,3 @@ plus the date range.
 | AC-002 | With one or two admission statuses selected only rows with those statuses are returned, in both variants | BL-002 | `test_admissions_line_list_status_one_selected`, `test_admissions_line_list_status_two_selected`, `test_admissions_line_list_sensitive_status_two` |
 | AC-003 | With an empty selection every row is returned | BL-001, BL-002, BL-003 | `test_admissions_line_list_billing_type_empty_list`, `test_admissions_line_list_status_empty_list` |
 | AC-004 | The compiled SQL binds both filters through an array constructor | BL-003 | Inspect `dbt compile` output |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-10 | Maui team | Retrospective spec, written with MAUI-7088, which made the patient billing type filter a multi-select. |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

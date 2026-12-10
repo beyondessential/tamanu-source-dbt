@@ -46,10 +46,3 @@ plus the date range.
 | AC-001 | With nothing selected every row in scope is returned | BL-001, BL-002 | `test_vaccine_audit_line_list_status_none`, `test_vaccine_audit_line_list_status_empty_list` |
 | AC-002 | With one or two values selected only rows with those values are returned, in both variants | BL-001 | `test_vaccine_audit_line_list_status_one`, `test_vaccine_audit_line_list_status_two_selected`, `test_vaccine_audit_line_list_status_sensitive_one`, `test_vaccine_audit_line_list_status_sensitive_two` |
 | AC-003 | The compiled SQL binds the filter through an array constructor | BL-002 | Inspect `dbt compile` output|
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-10 | Maui team | Retrospective spec, written with MAUI-7088, which made the status filter a multi-select. |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

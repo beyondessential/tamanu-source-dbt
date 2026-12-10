@@ -61,9 +61,3 @@ D5 standard columns: `metric_id` (`'program_registry_status_change'`), `variant_
 | AC-002 | `subject_id` is unique | BL-002 | `unique` (error) |
 | AC-003 | A version with an unchanged status adds no row | BL-001 | unit test |
 | AC-004 | A first version adds no row, with or without a status | BL-001 | unit test |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-30 | bes-maui | Initial draft |

@@ -39,9 +39,3 @@ The check covers what Postgres resolves when it creates a view: syntax, function
 column types. The tables are empty and the target builds views, so it does not exercise runtime
 behaviour on real rows, nor the table and incremental materialisations used on `analytics_*`
 targets.
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-11 | Maui team | Initial spec |

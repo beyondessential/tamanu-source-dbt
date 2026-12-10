@@ -63,9 +63,3 @@ D5 standard columns: `metric_id` (`'referral'`), `variant_id` (NULL), `subject_i
 | AC-002 | `subject_id` is unique | BL-001 | `unique` (error) |
 | AC-003 | `is_completed` matches the status | BL-004 | unit test |
 | AC-004 | `facility_id` and `period_start` are never NULL | BL-002, BL-003 | `not_null` |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-30 | bes-maui | Initial draft |

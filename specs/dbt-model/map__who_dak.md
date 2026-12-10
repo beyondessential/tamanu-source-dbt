@@ -90,9 +90,3 @@ Questions:
 tupaia-data-product tamanu/who-dak/<domain>/map__who_dak_<domain>_*.csv
   ──copy──► csv/who_dak/ ──generate_who_dak_maps.py──► map__who_dak_<domain>_* ──► int__who_dak_*
 ```
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-19 | Maui team | Initial spec: the ANC and HIV element dictionaries and question maps (MAUI-7199). |

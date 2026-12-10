@@ -281,14 +281,3 @@ patients, patient_additional_data, users, reference_data ───────�
   `age(start_datetime, date_of_birth)`, so a future-dated appointment reports the age the
   patient *will* be. Intentional and pre-existing, but it surprises readers comparing the
   column to a patient's current age elsewhere.
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-16 | Maui team | [MAUI-7018](https://linear.app/bes/issue/MAUI-7018): BL-044's `distinct on` orders by the sort-only UTC columns `outpatient_appointments_change_events` now exposes, so the creator is right inside a DST fall-back hour too (AC-050). Unchanged anywhere else. |
-| 2026-10-16 | Maui team | [MAUI-6960](https://linear.app/bes/issue/MAUI-6960): dropped BL-043's note on `from_user_selected_timezone`, which has been removed. `outpatient_appointments_change_events` now exposes local `logged_at`, so BL-044's `distinct on` orders by local time; the creator it picks is unchanged outside a DST fall-back hour. |
-| 2026-09-17 | Maui team | Added `appointmentId` as the first column and `appointmentCreatedDateTime` as the last (MAUI-6905). `created_datetime` is new in `bases/outpatient_appointments`, where `created_at` is converted from `timestamptz` to deployment-local wall clock, and is passed through the dataset's scope CTE. |
-| 2026-09-07 | Maui team | Initial spec, written alongside the performance rework: filter pushdown into the dataset's scope CTE (BL-042, BL-046), the window-free creator lookup (BL-044), the bare-column index-prunable bounds (BL-043), the shared report macro replacing two copies of the body (BL-047), and `facilityId` applied for the first time (BL-045). BL-041 records why this report keeps the house `<= toDate` form where the audit reports cast and add a day. |
-| 2026-11-10 | Maui team | [MAUI-7088](https://linear.app/bes/issue/MAUI-7088/tamanu-reports-replace-repeated-filters-with-a-multi-select): added BL-049. |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

@@ -176,10 +176,3 @@ are allowlisted in `assert__metric_definitions__disaggregations`.
 |---|---|
 | `metric__lab_order` | The same requests counted per order line (a panel once); owns the request-level clauses BL-002 and BL-003 defer to |
 | `ds__lab_tests` | Report-layer test line list with PII -- different layer and consumer |
-
-## Change log
-
-| Date | Change |
-|---|---|
-| 2026-12-07 | BL-010: `requested__hour` and `requested__is_weekend` added as disaggregations, the request's local hour and weekend flag of placement, shared with `metric__lab_order` (its BL-022), so a card can count requests placed out of hours (MAUI-7145). New AC-016 |
-| 2026-11-29 | Added: one row per lab test, panel tests included, with the request's closing time as `period_end` (MAUI-7145) |

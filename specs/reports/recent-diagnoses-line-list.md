@@ -54,10 +54,3 @@ One row per recorded encounter diagnosis. Disproven and recorded-in-error diagno
 
 - `isMulti` is a Tamanu web prop passed through by the report form rather than a declared report option (see `documentations/tamanu-report-configuration-schema.md`). A frontend change could turn the field back into a single select; the SQL still works with one value.
 - The field lists every diagnosis in one dropdown, so a very large diagnosis list can make it slow to use.
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-10 | Maui team | Retrospective spec, written with MAUI-7088, which replaced the five diagnosis filters with one multi-select. |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

@@ -203,9 +203,3 @@ registration.
 | `metric__encounter_diagnosis` | Same clinical source; carries `encounter_type` instead of an OPD/IPD split |
 | `metric__outpatient_visit` | Sibling metric in the outpatient product; first-segment grain |
 | `metric_definitions` | The canonical registry every `metric__` view is registered against |
-
-## Change log
-
-| Date | Change |
-|---|---|
-| 2026-11-11 | BL-009: `location_group_name`, the qualifying segment's clinic/area, added as a disaggregation for Naoero's Outpatient dashboard (MAUI-7131). New AC-015. |

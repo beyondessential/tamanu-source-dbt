@@ -82,10 +82,3 @@ registration.
 | Deployment | Repo | Implementation spec |
 |---|---|---|
 | Samoa | `tamanu-dbt-samoa` | `specs/dbt-model/derived__cohort_ncd.md` |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-10 | Maui team | Initial draft |
-| 2026-11-24 | Maui team | A patient's membership ends on their date of death ([MAUI-7226](https://linear.app/bes/issue/MAUI-7226)) |

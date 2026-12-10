@@ -424,17 +424,3 @@ by earlier metrics. `requested__hour` and `requested__is_weekend` were allowlist
   cancelled line is indistinguishable from a pending one. The request's status is not emitted,
   matching `metric__ed_lab_order`, so a consumer has no way to exclude them. If a "delivered
   results" card is wanted, the status column would need to come back.
-
-## Change log
-
-| Date | Change |
-|---|---|
-| 2026-12-07 | BL-022: `requested__hour` (the local hour the request was placed, 0–23) and `requested__is_weekend` added as disaggregations, computed in `int__lab_request_status_dates` and mirroring `metric__emergency_visit`'s `ed_start__hour`, so a card can count requests placed out of hours; the out-of-hours banding stays the consumer's (MAUI-7145). New AC-022, AC-023 |
-| 2026-11-29 | `period_end` is the request closing, published or cancelled, with the cancellation timed by the `logged_at` of the request's earliest cancelled change-log entry, with no fallback, a publication with no recorded date timed by its earliest published change-log entry, each shown as recorded (BL-017, BL-018, BL-021); `lab_request_id` and the two collection turnarounds added (BL-019, BL-020); request-level logic moved into `int__lab_request_status_dates`, shared with the new `metric__lab_test`. Acceptance criteria numbered (MAUI-7145) |
-| 2026-10-20 | `turnaround__minutes` added, request to publication, for the Laboratory category summary (BL-016) (MAUI-7028) |
-| 2026-10-20 | `request_status`, `cancellation_reason` and `location_group_name` added for the Laboratory dashboard (BL-014, BL-015) (MAUI-7028) |
-| 2026-10-15 | Tamanu 2.66: a request holds any number of panel requests. Panel lines are keyed on the panel request (`subject_id`), and single-test lines are the tests `int__lab_test_panel_attribution` leaves without a panel (MAUI-6163) |
-| 2026-10-03 | `encounter_setting` retired: a consumer scopes a setting on `visit_detail_concept_id` and labels it with `visit_detail_concept_name` |
-| 2026-09-30 | Renamed to `metric__lab_order` and moved to order-line grain: a panel is one row however many tests it holds, mirroring `metric__ed_lab_order` (Juliana). Completion becomes the request's publication, since a row can span several tests. `result`, `turnaround__minutes`, the per-test identity columns and `is_panel_request` dropped; `lab_order`, `lab_order_code` and `is_panel` added. Segment resolution uses the shared `visit_detail__active_segment` macro, and columns match `metric__ed_lab_order`: no `request_status` or `lab_request_id`, `published_datetime` carried through both branches, `subject_grain` aligned with `ed_lab_order`, and the spec brought back into line with the code (MAUI-6837) |
-| 2026-09-28 | Aligned with the procedure and imaging families: `encounter_setting` in place of the raw OMOP concept, no per-setting siblings, and setting/department/facility attributed to the segment active at the order rather than the encounter as it now stands. (MAUI-6837) |
-| 2026-09-23 | Added as `metric__lab_request` over `clinical__measurement`'s lab branch, then renamed to `metric__lab_test` and rewritten to source orders from `bases/`, so requested-but-unresulted and cancelled tests are counted (MAUI-6909, MAUI-6837) |

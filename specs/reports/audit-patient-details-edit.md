@@ -123,10 +123,3 @@ Data tests run at `warn` severity project-wide (`data_tests: +severity: warn` in
 ## Open questions
 
 _None._
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-19 | Maui team | [MAUI-7017](https://linear.app/bes/issue/MAUI-7017): retrospective spec documenting the existing report, plus BL-013/BL-014 and AC-004 for the new candidate-scoping step (`patients_change_logs_core()`, `audit_patient_details_edit_report()`). Output unchanged. Added `test_audit_patient_details_edit_basic`, the report's first unit test, covering AC-001 through AC-004's exclusion/inclusion behaviour. |
-| 2026-11-25 | Maui team | [MAUI-7232](https://linear.app/bes/issue/MAUI-7232): date of birth from change history is kept as recorded text, and the report flags a value that is not a calendar date (BL-015, AC-005). |

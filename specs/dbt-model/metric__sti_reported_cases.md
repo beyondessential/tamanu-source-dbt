@@ -91,9 +91,3 @@ metric ID rather than carried as a column.
 | ID | Question | Owner | Due |
 |---|---|---|---|
 | OQ-001 | Whether a deployment's deduplication period should be recorded as a `variant_of` where it differs from another deployment's, given BL-004 leaves it open. | @beyondessential/maui | 2026-10-31 |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-09-18 | @beyondessential/maui | Initial definition: reported case counts for STI conditions (MAUI-6889) |

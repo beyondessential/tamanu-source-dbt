@@ -59,9 +59,3 @@ D5 standard columns: `metric_id` (`'patient_repeat_encounter'`), `variant_id` (N
 | AC-002 | `subject_id` is unique | BL-002 | `unique` (error) |
 | AC-003 | A patient with one clinical encounter has no row | BL-002 | unit test |
 | AC-004 | Encounters of other types are not counted | BL-001 | unit test |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-30 | bes-maui | Initial draft |

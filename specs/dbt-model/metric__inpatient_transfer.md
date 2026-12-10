@@ -131,10 +131,3 @@ is_department_change`.
 |---|---|
 | `metric__inpatient_admission` | The admissions these transfers happen within; its admission is the move into the first inpatient segment, which is not a transfer here |
 | `data-staging` `fct_inpatient_transfers` | The predecessor transfer fact, which also counts a department change with no location change |
-
-## Change log
-
-| Date | Change |
-|---|---|
-| 2026-11-13 | Created: one row per inpatient location change, resolving OQ-001 of `metric__inpatient_admission` (MAUI-7122). |
-| 2026-11-24 | BL-010: covers standard facilities only, reading the standard partition (`specs/dbt-model/sensitive-facility-partition.md` BL-020). |

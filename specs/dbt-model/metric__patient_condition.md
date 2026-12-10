@@ -136,10 +136,3 @@ not a disaggregation: a consumer only takes a distinct count over it.
 | ID | Question | Owner | Due |
 |---|---|---|---|
 | OQ-001 | Should `facility_id` be derived (for example the facility of the patient's latest encounter on or before the recorded date) for a card that needs a facility breakdown? | bes-maui | TBD |
-
-## Change log
-
-| Date | Change |
-|---|---|
-| 2026-11-13 | Created: one row per patient ongoing condition, for condition registration and prevalence cards (MAUI-7122). |
-| 2026-11-18 | BL-006: the village is read from the patient record rather than `clinical__person.location_id`, which a deployment may key by other places (MAUI-7190). |

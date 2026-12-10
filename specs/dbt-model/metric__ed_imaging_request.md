@@ -208,10 +208,3 @@ Registered in `documentations/metrics/emergency.yml` as `ed_imaging_request`, `k
 - **OQ-001:** Should the full `pending`/`in_progress`/`completed`/`cancelled` status lifecycle
   be surfaced as a disaggregation, rather than the `is_completed` flag BL-010 inherits? The
   current visual does not need the split.
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-09-24 | Maui team | Initial draft (MAUI-6907) |
-| 2026-09-25 | Maui team | `imaging_area`'s free-text fallback reads each note's current revision (`notes__revision_rank`) rather than every revision, so an edited note no longer contributes the text it replaced, and joins the notes in the order recorded with a same-second tie broken, so the string is stable (BL-007) |

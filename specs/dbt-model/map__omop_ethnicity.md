@@ -84,10 +84,3 @@ BL-003 is covered by `clinical__person` AC-012, and the range within a deploymen
 deployment map__omop_ethnicity ──► clinical__person ──► metric__ / dataset__ disaggregations
           (package: empty)    └──────────────────────► ethnicity names for consumers
 ```
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-14 | @julianam-w | Initial version (MAUI-7184) |
-| 2026-11-15 | @julianam-w | Add the coverage test (BL-005, AC-009) |

@@ -76,11 +76,3 @@ Patient ID, First name, Last name, Date of birth, Sex, Medication, Prescribed da
 
 - `isMulti` is a Tamanu web prop passed through by the report form rather than a declared report option (see `documentations/tamanu-report-configuration-schema.md`). A Tamanu frontend change could drop it and turn the field back into a single select; the SQL still works with one value.
 - With no medication selected and a long date range, the report lists every prescription; the 7-day default keeps the first run bounded.
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-03 | Maui team | Initial draft |
-| 2026-11-11 | Maui team | BL-006 states the trailing-zero rule and AC-005 tests it |
-| 2026-11-24 | Maui team | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |

@@ -150,10 +150,3 @@ map__art_medications ─────┼──► int__art_supply ──► int__
 int__who_dak_hiv_form_answers ┘                                                      ▲                └─► metric__who_dak_hiv_indicators
 clinical__episode ───────────────────────────────────────────────────────────────────┘
 ```
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-23 | Maui team | Initial spec: periods on ART assembled from ART supply, closed 90 days after the supply runs out (MAUI-7225) |
-| 2026-11-27 | Maui team | Each supply day with its period, in `int__art_supply_periods`, for consumers reading supply and periods as of a past date (MAUI-7257) |

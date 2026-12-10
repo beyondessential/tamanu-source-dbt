@@ -84,9 +84,3 @@ patient with any row in a quarter has a `dli7_dm_registered` row in it.
 | Deployment | Repo | Implementation spec |
 |---|---|---|
 | Samoa | `tamanu-dbt-samoa` | `specs/dbt-model/metric__ncd_dli7_protocol_compliance.md` |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-24 | Maui team | Initial definition |

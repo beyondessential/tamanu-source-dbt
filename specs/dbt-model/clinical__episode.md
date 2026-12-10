@@ -326,10 +326,3 @@ Three things decide *when*, not *whether*:
 
 Until then, regimen history is answerable by joining `clinical__observation` (the regimen answers)
 to `clinical__episode` (the enrolment) — the same question, without a hierarchy to maintain.
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-10-16 | Maui team | [MAUI-7018](https://linear.app/bes/issue/MAUI-7018): BL-012 orders, deduplicates and keys the history on `logged_at_utc`, a sort-only column the change-log base now exposes, AC-013 is keyed on it, and BL-004 takes the earliest change by it, so two changes inside a DST fall-back's repeated hour keep their order (AC-028, AC-029). `logged_at` is unchanged. |
-| 2026-08-23 | Maui team | Initial spec. `clinical__episode` over program registries, with the episode end resolved through the change log rather than `deactivated_datetime` alone, and `int__program_enrolments` holding the enrolment resolution that `clinical__episode` and `ds__patient_program_registrations` share across their two populations — the dataset keeps enrolments recorded in error, which `program-registry-removed-patients-line-list` lists. Merged-away patients are excluded because a registration id embeds its patient id, so a merge cannot repoint it the way it repoints an encounter and the enrolment would otherwise get a `person_id` no `clinical__person` row answers to. `ref__care_site` gained a facility grain (its BL-007) so AC-011 can relate a registering facility without repointing the FK at `bases/facilities`, which D2 forbids. |

@@ -45,9 +45,3 @@ plus the date range.
 | AC-001 | With one or two villages selected only the patients in those villages are returned | BL-001 | `test_upcoming_vaccinations_village_one_selected`, `test_upcoming_vaccinations_village_two_selected` |
 | AC-002 | With an empty selection every patient is returned | BL-001, BL-002 | `test_upcoming_vaccinations_village_empty_list` |
 | AC-003 | The compiled SQL binds the village filter through an array constructor | BL-002 | Inspect `dbt compile` output |
-
-## Change log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-11-10 | Maui team | Retrospective spec, written with MAUI-7088, which made the village filter a multi-select. |
