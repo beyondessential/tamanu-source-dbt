@@ -69,7 +69,7 @@ unique across both branches without qualification.
 | `visit_detail_id` | varchar(255) | The encounter segment the event happened in, as-of its own timestamp (BL-005). Nullable, per the CDM. FK to `clinical__visit_detail.visit_detail_id` |
 | `location_id` | varchar(255) | The row's own location, raw. Deprecated and effectively unpopulated for imaging -- superseded by `imaging_requests.location_group_id` (BL-004) |
 | `procedure_source_value` | text | Reference-data code (procedure branch), or raw Tamanu `imaging_type` (imaging branch) |
-| `procedure_source_name` | text | Reference-data name (procedure branch), or the modality's readable label (imaging branch) |
+| `procedure_source_name` | text | Reference-data name (procedure branch), or the modality's label from `map__imaging_type`, falling back to the raw code (imaging branch) |
 | `is_completed` | boolean | The row's own completion flag or status, never NULL. For imaging, `false` covers `pending`/`in_progress`/`cancelled` alike -- not just "not yet done" (BL-002) |
 
 `procedure_concept_id`/`procedure_source_concept_id` (OMOP standard SNOMED/CPT) are **not**
@@ -234,3 +234,4 @@ BL-001.
 | ~2026-08 | Maui team | Initial (`procedures` only) |
 | 2026-09 | @gagank16 | Added the imaging branch and `procedure_type_source_value` discriminator |
 | 2026-09-28 | Maui team | BL-006: `bases/procedures` falls an untimed procedure's `start_time` back to `date`'s own time, so it no longer lands at midnight and resolves to the segment it was performed in |
+| 2026-12-10 | Maui team | The imaging branch's `procedure_source_name` comes from `map__imaging_type` (MAUI-7310) |

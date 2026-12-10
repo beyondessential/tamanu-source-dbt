@@ -1,0 +1,40 @@
+version: 2
+
+models:
+  - name: map__imaging_type
+    description: >-
+      Each imaging type code with the label the deployment shows for it in Tamanu, from the
+      deployment's imaging type settings, or a standard label where the deployment sets none.
+    config:
+      tags:
+        - reference
+      meta:
+        owner: bes-maui
+        domain: reference
+        pii: false
+        classification: internal
+    columns:
+      - name: imaging_type
+        data_type: text
+        description: Imaging type code, as imaging requests store it (e.g. xRay).
+        data_tests:
+          - not_null:
+              name: ac_004_map__imaging_type_imaging_type_not_null
+          - unique:
+              name: ac_004_map__imaging_type_imaging_type_unique
+      - name: label
+        data_type: text
+        description: Label to show for the imaging type.
+        data_tests:
+          - not_null:
+              name: ac_004_map__imaging_type_label_not_null
+      - name: label_source
+        data_type: text
+        description: >-
+          Where the label comes from: setting (the deployment's own label) or standard (the
+          standard label, used where the deployment sets none).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["setting", "standard"]

@@ -50,6 +50,10 @@ reference_data as (
     select * from {{ ref('reference_data') }}
 ),
 
+imaging_types as (
+    select * from {{ ref('map__imaging_type') }}
+),
+
 visit_detail as (
     select * from {{ partition_ref('clinical__visit_detail', network) }}
 ),
@@ -125,11 +129,10 @@ imaging_branch as (
         -- resolving facility is a consumer-layer concern either way
         ir.location_id,
 
-        -- modality code + readable label. concept_id deferred to vocab__ per header comment
-        -- above; the label mapping itself is shared with macros/datasets/imaging_requests.sql
-        -- via imaging_type__label, not duplicated
+        -- modality code + readable label, concept_id deferred to vocab__ per the header comment.
+        -- BL-007: the deployment's label, or the raw code where no label exists (see specs/dbt-model/map__imaging_type.md)
         ir.imaging_type as procedure_source_value,
-        {{ imaging_type__label('ir.imaging_type') }} as procedure_source_name,
+        coalesce(it.label, ir.imaging_type) as procedure_source_name,
 
         -- BL-002: the request's own status, never NULL -- imaging_requests.status is a
         -- mandatory lifecycle field, but this stays defensive on the same basis as the
@@ -139,6 +142,7 @@ imaging_branch as (
 
     from imaging_requests ir
     join encounters e on e.id = ir.encounter_id
+    left join imaging_types it on it.imaging_type = ir.imaging_type
     -- BL-002: excludes deleted/entered_in_error; cancelled stays
     where ir.status not in ('deleted', 'entered_in_error')
 ),

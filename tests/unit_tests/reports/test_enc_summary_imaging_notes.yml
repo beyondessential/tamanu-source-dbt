@@ -8,7 +8,8 @@ unit_tests:
       imaging_request_areas rows, areas_to_be_imaged is derived from the areaToBeImaged
       note, so it goes blank too. BL-011: both imaging notes were edited -- 'Left knee' to
       'Right knee', and 'Check for fracture' to 'Check for dislocation' -- so only the current
-      text of each appears.
+      text of each appears. BL-030: the imaging type is named by its label in
+      map__imaging_type, here a deployment's 'X-ray'.
     overrides:
       vars:
         timezone: UTC  # note: unit tests cannot exercise cross-timezone conversion — to_user_selected_timezone resolves to a no-op type cast in test/run mode (only :timezone bind parameter in compiled SQL exercises the conversion)
@@ -188,6 +189,11 @@ unit_tests:
           -- BL-011: revises n_other
           select 'n_other_edit', '2024-01-16 13:00:00'::timestamp, 'Check for dislocation', 'other', 'ImagingRequest', 'img_001', 'n_other', '2024-01-16 13:00:00'::timestamp, null::text
 
+      - input: ref('map__imaging_type')
+        format: sql
+        rows: |
+          select 'xRay' as imaging_type, 'X-ray' as label
+
       - input: ref('imaging_requests')
         format: sql
         rows: |
@@ -246,6 +252,6 @@ unit_tests:
           null::text           as "Vaccinations",
           null::text           as "Procedures",
           null::text           as "Lab requests",
-          'X-Ray, Areas to be imaged: Right knee, Notes: Check for dislocation'
+          'X-ray, Areas to be imaged: Right knee, Notes: Check for dislocation'
                                as "Imaging requests",
           null::text           as "Notes"

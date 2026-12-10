@@ -15,6 +15,9 @@ unit_tests:
       BL-002: on the same encounter, img_deleted and img_eie are excluded -- each asserts the
       request never happened -- while img_cancelled is kept, not completed, since it was
       genuinely ordered.
+
+      AC-005 (specs/dbt-model/map__imaging_type.md): img_asof takes the deployment's label
+      from map__imaging_type, and img_unmapped, whose code has no row there, its raw code.
     given:
       - input: ref('procedures')
         format: sql
@@ -24,6 +27,11 @@ unit_tests:
           select 'proc_clamp', '2026-03-02'::date, '08:00:00'::time, 'e2', 'loc1', 'rd1', 'usr1', true
           union all
           select 'proc_nosegment', '2026-03-03'::date, '09:00:00'::time, 'e3', 'loc1', 'rd1', 'usr1', true
+
+      - input: ref('map__imaging_type')
+        format: sql
+        rows: |
+          select 'xRay' as imaging_type, 'X-ray' as label
 
       - input: ref('imaging_requests')
         format: sql
@@ -35,6 +43,8 @@ unit_tests:
           select 'img_eie', '2026-03-04 15:00:00'::timestamp, 'entered_in_error', 'xRay', 'e4', 'usr2', 'loc2'
           union all
           select 'img_cancelled', '2026-03-04 15:00:00'::timestamp, 'cancelled', 'xRay', 'e4', 'usr2', 'loc2'
+          union all
+          select 'img_unmapped', '2026-03-04 16:00:00'::timestamp, 'pending', 'newType', 'e4', 'usr2', 'loc2'
 
       - input: ref('encounters')
         format: sql
@@ -77,6 +87,8 @@ unit_tests:
         union all
         select 'proc_nosegment', 'pat1', '2026-03-03'::date, '2026-03-03 09:00:00'::timestamp, 32817, 'procedure', 'usr1', 'e3', null::varchar, 'loc1', 'PROC1', 'Appendectomy', true
         union all
-        select 'img_asof', 'pat1', '2026-03-04'::date, '2026-03-04 14:00:00'::timestamp, 32817, 'imaging request', 'usr2', 'e4', 'vd4b', 'loc2', 'xRay', 'X-Ray', true
+        select 'img_asof', 'pat1', '2026-03-04'::date, '2026-03-04 14:00:00'::timestamp, 32817, 'imaging request', 'usr2', 'e4', 'vd4b', 'loc2', 'xRay', 'X-ray', true
         union all
-        select 'img_cancelled', 'pat1', '2026-03-04'::date, '2026-03-04 15:00:00'::timestamp, 32817, 'imaging request', 'usr2', 'e4', 'vd4b', 'loc2', 'xRay', 'X-Ray', false
+        select 'img_cancelled', 'pat1', '2026-03-04'::date, '2026-03-04 15:00:00'::timestamp, 32817, 'imaging request', 'usr2', 'e4', 'vd4b', 'loc2', 'xRay', 'X-ray', false
+        union all
+        select 'img_unmapped', 'pat1', '2026-03-04'::date, '2026-03-04 16:00:00'::timestamp, 32817, 'imaging request', 'usr2', 'e4', 'vd4b', 'loc2', 'newType', 'newType', false

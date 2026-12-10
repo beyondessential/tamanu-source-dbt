@@ -1,0 +1,19 @@
+version: 2
+models:
+  - name: imaging_type_settings
+    description: "{{ doc('table__imaging_type_settings') }}"
+    config:
+      tags:
+        - reference
+      meta:
+        owner: bes-maui
+        domain: admin
+        pii: false
+        classification: internal
+    columns:
+      - name: imaging_type
+        data_type: text
+        description: "{{ doc('imaging_type_settings__imaging_type') }}"
+      - name: label
+        data_type: text
+        description: "{{ doc('imaging_type_settings__label') }}"

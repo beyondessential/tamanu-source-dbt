@@ -1,0 +1,32 @@
+unit_tests:
+  - name: test_imaging_type_settings_filters
+    model: imaging_type_settings
+    description: >
+      AC-001 (specs/dbt-model/map__imaging_type.md). Only global, live imaging type label rows
+      come through: another setting, a facility override, a non-global scope, a deleted row, a
+      key that is not a label and a non-string value are all left out.
+    given:
+      - input: source('tamanu', 'settings')
+        format: sql
+        rows: |
+          select 'imagingTypes.xRay.label' as key, '"X-ray"'::jsonb as value, 'global' as scope, null::text as facility_id, null::timestamptz as deleted_at
+          union all
+          select 'imagingTypes.ctScan.label', '"CT scan"'::jsonb, 'global', null::text, null::timestamptz
+          union all
+          select 'integrations.mSupply.apiKey', '"secret"'::jsonb, 'global', null::text, null::timestamptz
+          union all
+          select 'imagingTypes.mri.label', '"MRI (facility)"'::jsonb, 'global', 'fac_001', null::timestamptz
+          union all
+          select 'imagingTypes.ecg.label', '"ECG (central)"'::jsonb, 'central', null::text, null::timestamptz
+          union all
+          select 'imagingTypes.ultrasound.label', '"Ultrasound (old)"'::jsonb, 'global', null::text, '2026-01-01 00:00:00+00'::timestamptz
+          union all
+          select 'imagingTypes.angiogram.code', '"ANG"'::jsonb, 'global', null::text, null::timestamptz
+          union all
+          select 'imagingTypes.endoscopy.label', '{"text": "Endoscopy"}'::jsonb, 'global', null::text, null::timestamptz
+    expect:
+      format: sql
+      rows: |
+        select 'xRay' as imaging_type, 'X-ray' as label
+        union all
+        select 'ctScan', 'CT scan'
