@@ -15,7 +15,7 @@ back to a standard label, and consumers fall back to the raw code when neither e
 | **Type** | dbt model |
 | **Layer** | `map__` (input: `bases/`) |
 | **Materialisation** | `view` (both) |
-| **Status** | `draft` |
+| **Status** | `implemented` |
 | **Owner** | Maui team |
 | **Linear issue** | [MAUI-7310](https://linear.app/bes/issue/MAUI-7310/show-imaging-types-in-reports-with-the-labels-each-deployment-sets-in) |
 | **Repo** | `tamanu-source-dbt` |
@@ -119,3 +119,4 @@ settings ──► imaging_type_settings ──► map__imaging_type ──┬�
 | Date | Author | Change |
 |---|---|---|
 | 2026-12-09 | Maui team | Initial draft (MAUI-7310) |
+| 2026-12-10 | Maui team | Implemented (MAUI-7310) |
