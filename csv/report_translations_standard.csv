@@ -364,6 +364,7 @@ report.reporting.userEmail,User email
 report.reporting.userName,User name
 report.reporting.userRole,User role
 report.reporting.vaccinationBatch,Batch
+report.reporting.vaccinationChangeReason,Reason for change
 report.reporting.vaccinationDate,Vaccination date
 report.reporting.vaccinationDueDate,Vaccination due date
 report.reporting.vaccinationGivenBy,Given by
@@ -375,6 +376,7 @@ report.reporting.vaccinationModifiedDate,Record modification date
 report.reporting.vaccinationNotGivenClinician,"If not given, Supervising clinician"
 report.reporting.vaccinationNotGivenDate,Date vaccine not given
 report.reporting.vaccinationNotGivenReason,"If not given, Reason not given"
+report.reporting.vaccinationPreviousStatus,Previous status
 report.reporting.vaccinationRecordedBy,Recorded by
 report.reporting.vaccinations,Vaccinations
 report.reporting.vaccinationStatus,Vaccine status

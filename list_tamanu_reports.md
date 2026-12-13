@@ -763,8 +763,10 @@ The report includes the following information in addition to the vaccination dat
 Vaccination status: Where 'Recorded in error' is the status of a deleted record and 'Historical' is the status of a vaccine recorded as 'Not given' that is now recorded as 'Given'
 Vaccine recorded by: The username associated with the person logged into Tamanu at the time the vaccine record was originally created
 Given by: The healthcare worker that was recorded as administering the now deleted vaccination record 
-Record modified by: The username associated with the person logged into Tamanu at the time the vaccine record was deleted
-Record modification date: The date the vaccination record was deleted from Tamanu 
+Record modified by: The user who changed the record to its current status, from Tamanu's change history. Shows 'Not recorded' when the change history holds no such change
+Record modification date: When that change was made. Shows 'Not recorded' when the change history holds no such change
+Previous status: The status the record had before that change
+Reason for change: The reason entered for that change, where one was given
  
 
 **Filters**

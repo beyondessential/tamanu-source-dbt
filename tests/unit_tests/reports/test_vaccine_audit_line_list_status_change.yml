@@ -1,0 +1,46 @@
+unit_tests:
+  - name: test_vaccine_audit_line_list_status_change_columns
+    model: vaccine-audit-line-list
+    description: >
+      BL-001, BL-003 and BL-004 of specs/reports/vaccine-audit-line-list.md: a record with a status change shows who made it, when, the status it left and the reason, and a record with none shows 'Not recorded' for who and when and nothing for the rest.
+    overrides:
+      vars:
+        timezone: UTC  # to_user_selected_timezone is a no-op outside compile; see test_admissions_line_list_date_range_basic
+    given:
+      - input: ref('ds__vaccinations')
+        format: sql
+        rows: |
+          select 'v_001'::text as vaccination_id, 'P001'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Recorded in error'::text as vaccine_status, '2024-01-15 10:00:00'::timestamp as vaccination_date
+          union all
+          select 'v_002'::text as vaccination_id, 'P002'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Historical'::text as vaccine_status, '2024-01-15 10:00:00'::timestamp as vaccination_date
+      - input: ref('int__vaccine_status_changes')
+        format: sql
+        rows: |
+          select 'v_001'::text as vaccination_id, '2024-02-03 09:30:00'::timestamp as changed_at, 'Dr Example'::text as changed_by, 'Given'::text as previous_status, 'Entered for the wrong patient'::text as reason
+    expect:
+      rows:
+        - {"Patient ID": P001, "Record modified by": Dr Example, "Record modification date": "2024-02-03 09:30:00", "Previous status": Given, "Reason for change": Entered for the wrong patient}
+        - {"Patient ID": P002, "Record modified by": Not recorded, "Record modification date": Not recorded, "Previous status": null, "Reason for change": null}
+
+  - name: test_vaccine_audit_line_list_status_change_columns_sensitive
+    model: sensitive-vaccine-audit-line-list
+    description: >
+      BL-001, BL-003 and BL-004 of specs/reports/vaccine-audit-line-list.md: a record with a status change shows who made it, when, the status it left and the reason, and a record with none shows 'Not recorded' for who and when and nothing for the rest.
+    overrides:
+      vars:
+        timezone: UTC  # to_user_selected_timezone is a no-op outside compile; see test_admissions_line_list_date_range_basic
+    given:
+      - input: ref('ds__sensitive_vaccinations')
+        format: sql
+        rows: |
+          select 'v_001'::text as vaccination_id, 'P001'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Recorded in error'::text as vaccine_status, '2024-01-15 10:00:00'::timestamp as vaccination_date
+          union all
+          select 'v_002'::text as vaccination_id, 'P002'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Historical'::text as vaccine_status, '2024-01-15 10:00:00'::timestamp as vaccination_date
+      - input: ref('int__vaccine_status_changes')
+        format: sql
+        rows: |
+          select 'v_001'::text as vaccination_id, '2024-02-03 09:30:00'::timestamp as changed_at, 'Dr Example'::text as changed_by, 'Given'::text as previous_status, 'Entered for the wrong patient'::text as reason
+    expect:
+      rows:
+        - {"Patient ID": P001, "Record modified by": Dr Example, "Record modification date": "2024-02-03 09:30:00", "Previous status": Given, "Reason for change": Entered for the wrong patient}
+        - {"Patient ID": P002, "Record modified by": Not recorded, "Record modification date": Not recorded, "Previous status": null, "Reason for change": null}
