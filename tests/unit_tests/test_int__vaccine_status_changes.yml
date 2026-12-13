@@ -2,7 +2,7 @@ unit_tests:
   - name: test_int__vaccine_status_changes_transitions
     model: int__vaccine_status_changes
     description: >
-      BL-004 to BL-007 of specs/reports/vaccine-audit-line-list.md. v_001 was given, then edited without a status change, then marked in error: one row, credited to its user. v_002 moved through three statuses: one row each, numbered in order. v_003 was only ever created and v_004 was created in its current status: no rows.
+      BL-004 to BL-007 of specs/reports/vaccine-audit-line-list.md. v_001 was given, then edited without a status change, then marked in error: a row for its creation and one for the marking, the edit giving none. v_002 moved through four statuses: one row each, numbered in order. v_003 and v_004 were only ever created: one row each with no previous status.
     given:
       - input: ref('vaccine_administrations_change_logs')
         format: sql
@@ -43,10 +43,18 @@ unit_tests:
     expect:
       format: sql
       rows: |
-        select 'v_001'::text as vaccination_id, 'c3'::text as change_id, 1::bigint as change_number, '2024-01-03 09:00:00'::timestamp as changed_at, 'User Two'::text as changed_by, 'Given'::text as previous_status, 'Recorded in error'::text as new_status
+        select 'v_001'::text as vaccination_id, 'c1'::text as change_id, 1::bigint as change_number, '2024-01-01 09:00:00'::timestamp as changed_at, 'User One'::text as changed_by, null::text as previous_status, 'Given'::text as new_status
         union all
-        select 'v_002', 'c5', 1, '2024-01-02 09:00:00'::timestamp, 'User One', 'Not given', 'Historical'
+        select 'v_001', 'c3', 2, '2024-01-03 09:00:00'::timestamp, 'User Two', 'Given', 'Recorded in error'
         union all
-        select 'v_002', 'c6', 2, '2024-01-03 09:00:00'::timestamp, 'User One', 'Historical', 'Given'
+        select 'v_002', 'c4', 1, '2024-01-01 09:00:00'::timestamp, 'User One', null, 'Not given'
         union all
-        select 'v_002', 'c7', 3, '2024-01-04 09:00:00'::timestamp, 'User Two', 'Given', 'Historical'
+        select 'v_002', 'c5', 2, '2024-01-02 09:00:00'::timestamp, 'User One', 'Not given', 'Historical'
+        union all
+        select 'v_002', 'c6', 3, '2024-01-03 09:00:00'::timestamp, 'User One', 'Historical', 'Given'
+        union all
+        select 'v_002', 'c7', 4, '2024-01-04 09:00:00'::timestamp, 'User Two', 'Given', 'Historical'
+        union all
+        select 'v_003', 'c8', 1, '2024-01-01 09:00:00'::timestamp, 'User One', null, 'Given'
+        union all
+        select 'v_004', 'c9', 1, '2024-01-01 09:00:00'::timestamp, 'User One', null, 'Historical'

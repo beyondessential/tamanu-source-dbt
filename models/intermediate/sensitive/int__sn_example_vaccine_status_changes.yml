@@ -23,6 +23,6 @@ models:
   - name: changed_by
     description: '{{ doc(''generic__user'') }} who made the change.'
   - name: previous_status
-    description: The status the vaccination record had before the change.
+    description: The status the vaccination record had before the change. Empty for the first entry in its change history.
   - name: new_status
     description: The status the vaccination record had after the change.

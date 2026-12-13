@@ -825,7 +825,7 @@ Given by: The healthcare worker that was recorded as administering the now delet
 Change number: The position of the change among the status changes of that vaccination record
 Record modified by: The user who made the change, from Tamanu's change history
 Record modification date: When the change was made
-Previous status: The status the record had before the change
+Previous status: The status the record had before the change. Blank for the first entry in the record's change history
 Status after change: The status the record had after the change
  
 

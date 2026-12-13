@@ -5,8 +5,8 @@
 -- when, the status it left and the status it entered.
 --
 -- Grain: one row per change-history entry whose status differs from the entry before it, for the
--- vaccination records of one partition. A record's creation entry and an edit that left the status
--- alone give no row.
+-- vaccination records of one partition, including the entry that created the record. An edit that
+-- left the status alone gives no row.
 --
 -- See specs/reports/vaccine-audit-line-list.md for the BL clauses this model implements.
 
@@ -27,8 +27,8 @@ with history as (
     from {{ partition_ref('vaccine_administrations_change_logs', network) }}
 ),
 
--- BL-004: an entry that moved the record from one status to another. The first entry is the
--- creation and has no previous status.
+-- BL-004: an entry that put the record in a status other than the one before it. The first entry
+-- is the creation and has no previous status.
 status_changes as (
     select
         h.id,
@@ -42,8 +42,7 @@ status_changes as (
     from history h
     join {{ partition_ref('vaccine_administrations', network) }} va
         on va.id = h.id
-    where h.previous_status is not null
-        and h.previous_status is distinct from h.status
+    where h.previous_status is distinct from h.status
 )
 
 select
