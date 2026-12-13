@@ -2,38 +2,38 @@ unit_tests:
   - name: test_int__vaccine_status_changes_transitions
     model: int__vaccine_status_changes
     description: >
-      BL-004, BL-005 and BL-006 of specs/reports/vaccine-audit-line-list.md. v_001 was given, then edited without a status change, then marked in error: the row is the marking, credited to its user, with Given as the previous status. v_002 left Historical and returned to it: the latest entry into the status wins. v_003 has no entry reaching its current status. v_004 was created in its current status.
+      BL-004 to BL-007 of specs/reports/vaccine-audit-line-list.md. v_001 was given, then edited without a status change, then marked in error: one row, credited to its user. v_002 moved through three statuses: one row each, numbered in order. v_003 was only ever created and v_004 was created in its current status: no rows.
     given:
       - input: ref('vaccine_administrations_change_logs')
         format: sql
         rows: |
-          select 'c1'::text as changelog_id, 'v_001'::text as id, '2024-01-01 09:00:00'::timestamp as logged_at, '2024-01-01 09:00:00'::timestamp as logged_at_utc, '2024-01-01 09:00:00'::timestamp as record_updated_at_utc, 'u1'::text as updated_by_user_id, 'GIVEN'::text as status, null::text as reason
+          select 'c1'::text as changelog_id, 'v_001'::text as id, '2024-01-01 09:00:00'::timestamp as logged_at, '2024-01-01 09:00:00'::timestamp as logged_at_utc, '2024-01-01 09:00:00'::timestamp as record_updated_at_utc, 'u1'::text as updated_by_user_id, 'GIVEN'::text as status
           union all
-          select 'c2', 'v_001', '2024-01-02 09:00:00', '2024-01-02 09:00:00', '2024-01-02 09:00:00', 'u1', 'GIVEN', null
+          select 'c2', 'v_001', '2024-01-02 09:00:00', '2024-01-02 09:00:00', '2024-01-02 09:00:00', 'u1', 'GIVEN'
           union all
-          select 'c3', 'v_001', '2024-01-03 09:00:00', '2024-01-03 09:00:00', '2024-01-03 09:00:00', 'u2', 'RECORDED_IN_ERROR', 'Wrong patient'
+          select 'c3', 'v_001', '2024-01-03 09:00:00', '2024-01-03 09:00:00', '2024-01-03 09:00:00', 'u2', 'RECORDED_IN_ERROR'
           union all
-          select 'c4', 'v_002', '2024-01-01 09:00:00', '2024-01-01 09:00:00', '2024-01-01 09:00:00', 'u1', 'NOT_GIVEN', null
+          select 'c4', 'v_002', '2024-01-01 09:00:00', '2024-01-01 09:00:00', '2024-01-01 09:00:00', 'u1', 'NOT_GIVEN'
           union all
-          select 'c5', 'v_002', '2024-01-02 09:00:00', '2024-01-02 09:00:00', '2024-01-02 09:00:00', 'u1', 'HISTORICAL', ''
+          select 'c5', 'v_002', '2024-01-02 09:00:00', '2024-01-02 09:00:00', '2024-01-02 09:00:00', 'u1', 'HISTORICAL'
           union all
-          select 'c6', 'v_002', '2024-01-03 09:00:00', '2024-01-03 09:00:00', '2024-01-03 09:00:00', 'u1', 'GIVEN', null
+          select 'c6', 'v_002', '2024-01-03 09:00:00', '2024-01-03 09:00:00', '2024-01-03 09:00:00', 'u1', 'GIVEN'
           union all
-          select 'c7', 'v_002', '2024-01-04 09:00:00', '2024-01-04 09:00:00', '2024-01-04 09:00:00', 'u2', 'HISTORICAL', null
+          select 'c7', 'v_002', '2024-01-04 09:00:00', '2024-01-04 09:00:00', '2024-01-04 09:00:00', 'u2', 'HISTORICAL'
           union all
-          select 'c8', 'v_003', '2024-01-01 09:00:00', '2024-01-01 09:00:00', '2024-01-01 09:00:00', 'u1', 'GIVEN', null
+          select 'c8', 'v_003', '2024-01-01 09:00:00', '2024-01-01 09:00:00', '2024-01-01 09:00:00', 'u1', 'GIVEN'
           union all
-          select 'c9', 'v_004', '2024-01-01 09:00:00', '2024-01-01 09:00:00', '2024-01-01 09:00:00', 'u1', 'HISTORICAL', null
+          select 'c9', 'v_004', '2024-01-01 09:00:00', '2024-01-01 09:00:00', '2024-01-01 09:00:00', 'u1', 'HISTORICAL'
       - input: ref('vaccine_administrations')
         format: sql
         rows: |
-          select 'v_001'::text as id, 'RECORDED_IN_ERROR'::text as status
+          select 'v_001'::text as id
           union all
-          select 'v_002', 'HISTORICAL'
+          select 'v_002'
           union all
-          select 'v_003', 'HISTORICAL'
+          select 'v_003'
           union all
-          select 'v_004', 'HISTORICAL'
+          select 'v_004'
       - input: ref('users')
         format: sql
         rows: |
@@ -43,8 +43,10 @@ unit_tests:
     expect:
       format: sql
       rows: |
-        select 'v_001'::text as vaccination_id, '2024-01-03 09:00:00'::timestamp as changed_at, 'User Two'::text as changed_by, 'Given'::text as previous_status, 'Wrong patient'::text as reason
+        select 'v_001'::text as vaccination_id, 'c3'::text as change_id, 1::bigint as change_number, '2024-01-03 09:00:00'::timestamp as changed_at, 'User Two'::text as changed_by, 'Given'::text as previous_status, 'Recorded in error'::text as new_status
         union all
-        select 'v_002', '2024-01-04 09:00:00'::timestamp, 'User Two', 'Given', null::text
+        select 'v_002', 'c5', 1, '2024-01-02 09:00:00'::timestamp, 'User One', 'Not given', 'Historical'
         union all
-        select 'v_004', '2024-01-01 09:00:00'::timestamp, 'User One', null::text, null::text
+        select 'v_002', 'c6', 2, '2024-01-03 09:00:00'::timestamp, 'User One', 'Historical', 'Given'
+        union all
+        select 'v_002', 'c7', 3, '2024-01-04 09:00:00'::timestamp, 'User Two', 'Given', 'Historical'

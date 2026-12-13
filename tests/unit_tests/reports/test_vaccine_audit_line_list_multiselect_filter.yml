@@ -18,7 +18,11 @@ unit_tests:
       - input: ref('int__vaccine_status_changes')
         format: sql
         rows: |
-          select null::text as vaccination_id, null::timestamp as changed_at, null::text as changed_by, null::text as previous_status, null::text as reason where false
+          select 'v_P001'::text as vaccination_id, 'c_v_P001'::text as change_id, 1::bigint as change_number, '2024-01-15 10:00:00'::timestamp as changed_at, 'Dr Example'::text as changed_by, 'Given'::text as previous_status, 'Recorded in error'::text as new_status
+          union all
+          select 'v_P002', 'c_v_P002', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
+          union all
+          select 'v_P003', 'c_v_P003', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
     expect:
       format: csv
       rows: |
@@ -46,7 +50,11 @@ unit_tests:
       - input: ref('int__vaccine_status_changes')
         format: sql
         rows: |
-          select null::text as vaccination_id, null::timestamp as changed_at, null::text as changed_by, null::text as previous_status, null::text as reason where false
+          select 'v_P001'::text as vaccination_id, 'c_v_P001'::text as change_id, 1::bigint as change_number, '2024-01-15 10:00:00'::timestamp as changed_at, 'Dr Example'::text as changed_by, 'Given'::text as previous_status, 'Recorded in error'::text as new_status
+          union all
+          select 'v_P002', 'c_v_P002', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
+          union all
+          select 'v_P003', 'c_v_P003', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
     expect:
       format: csv
       rows: |
@@ -73,7 +81,11 @@ unit_tests:
       - input: ref('int__sn_example_vaccine_status_changes')
         format: sql
         rows: |
-          select null::text as vaccination_id, null::timestamp as changed_at, null::text as changed_by, null::text as previous_status, null::text as reason where false
+          select 'v_P001'::text as vaccination_id, 'c_v_P001'::text as change_id, 1::bigint as change_number, '2024-01-15 10:00:00'::timestamp as changed_at, 'Dr Example'::text as changed_by, 'Given'::text as previous_status, 'Recorded in error'::text as new_status
+          union all
+          select 'v_P002', 'c_v_P002', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
+          union all
+          select 'v_P003', 'c_v_P003', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
     expect:
       format: csv
       rows: |
@@ -99,7 +111,11 @@ unit_tests:
       - input: ref('int__vaccine_status_changes')
         format: sql
         rows: |
-          select null::text as vaccination_id, null::timestamp as changed_at, null::text as changed_by, null::text as previous_status, null::text as reason where false
+          select 'v_P001'::text as vaccination_id, 'c_v_P001'::text as change_id, 1::bigint as change_number, '2024-01-15 10:00:00'::timestamp as changed_at, 'Dr Example'::text as changed_by, 'Given'::text as previous_status, 'Recorded in error'::text as new_status
+          union all
+          select 'v_P002', 'c_v_P002', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
+          union all
+          select 'v_P003', 'c_v_P003', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
     expect:
       format: csv
       rows: |
@@ -126,7 +142,11 @@ unit_tests:
       - input: ref('int__vaccine_status_changes')
         format: sql
         rows: |
-          select null::text as vaccination_id, null::timestamp as changed_at, null::text as changed_by, null::text as previous_status, null::text as reason where false
+          select 'v_P001'::text as vaccination_id, 'c_v_P001'::text as change_id, 1::bigint as change_number, '2024-01-15 10:00:00'::timestamp as changed_at, 'Dr Example'::text as changed_by, 'Given'::text as previous_status, 'Recorded in error'::text as new_status
+          union all
+          select 'v_P002', 'c_v_P002', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
+          union all
+          select 'v_P003', 'c_v_P003', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
     expect:
       format: csv
       rows: |
@@ -153,7 +173,11 @@ unit_tests:
       - input: ref('int__sn_example_vaccine_status_changes')
         format: sql
         rows: |
-          select null::text as vaccination_id, null::timestamp as changed_at, null::text as changed_by, null::text as previous_status, null::text as reason where false
+          select 'v_P001'::text as vaccination_id, 'c_v_P001'::text as change_id, 1::bigint as change_number, '2024-01-15 10:00:00'::timestamp as changed_at, 'Dr Example'::text as changed_by, 'Given'::text as previous_status, 'Recorded in error'::text as new_status
+          union all
+          select 'v_P002', 'c_v_P002', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
+          union all
+          select 'v_P003', 'c_v_P003', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
     expect:
       format: csv
       rows: |

@@ -2,10 +2,12 @@ unit_tests:
   - name: test_vaccine_audit_line_list_status_change_columns
     model: vaccine-audit-line-list
     description: >
-      BL-004, BL-006 and BL-007 of specs/reports/vaccine-audit-line-list.md: a record with a status change shows who made it, when, the status it left and the reason, and a record with none shows 'Not recorded' for who and when and nothing for the rest.
+      BL-004 and BL-007 of specs/reports/vaccine-audit-line-list.md: a record with two status changes has a row for each, numbered, with who made the change, when, and the status it left and entered. A record with no status change has no row.
     overrides:
       vars:
         timezone: UTC  # to_user_selected_timezone is a no-op outside compile; see test_admissions_line_list_date_range_basic
+        fromDate: '2024-02-01'
+        toDate: '2024-02-29'
     given:
       - input: ref('ds__vaccinations')
         format: sql
@@ -16,8 +18,43 @@ unit_tests:
       - input: ref('int__vaccine_status_changes')
         format: sql
         rows: |
-          select 'v_001'::text as vaccination_id, '2024-02-03 09:30:00'::timestamp as changed_at, 'Dr Example'::text as changed_by, 'Given'::text as previous_status, 'Entered for the wrong patient'::text as reason
+          select 'v_001'::text as vaccination_id, 'c1'::text as change_id, 1::bigint as change_number, '2024-02-03 09:30:00'::timestamp as changed_at, 'User One'::text as changed_by, 'Given'::text as previous_status, 'Not given'::text as new_status
+          union all
+          select 'v_001', 'c2', 2, '2024-02-04 10:00:00'::timestamp, 'Dr Example', 'Not given', 'Recorded in error'
     expect:
       rows:
-        - {"Patient ID": P001, "Record modified by": Dr Example, "Record modification date": "2024-02-03 09:30:00", "Previous status": Given, "Reason for change": Entered for the wrong patient}
-        - {"Patient ID": P002, "Record modified by": Not recorded, "Record modification date": Not recorded, "Previous status": null, "Reason for change": null}
+        - {"Patient ID": P001, "Change number": 1, "Record modified by": User One, "Record modification date": "2024-02-03 09:30:00", "Previous status": Given, "Status after change": Not given}
+        - {"Patient ID": P001, "Change number": 2, "Record modified by": Dr Example, "Record modification date": "2024-02-04 10:00:00", "Previous status": Not given, "Status after change": Recorded in error}
+
+  - name: test_vaccine_audit_line_list_change_date_range
+    model: vaccine-audit-line-list
+    description: >
+      BL-008 of specs/reports/vaccine-audit-line-list.md: a change made in the last second of the end date is in range and one made after it is not, and the date of the vaccination does not matter.
+    overrides:
+      vars:
+        timezone: UTC  # to_user_selected_timezone is a no-op outside compile; see test_admissions_line_list_date_range_basic
+        fromDate: '2024-02-01'
+        toDate: '2024-02-29'
+    given:
+      - input: ref('ds__vaccinations')
+        format: sql
+        rows: |
+          select 'v_001'::text as vaccination_id, 'P001'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Recorded in error'::text as vaccine_status, '2024-01-15 10:00:00'::timestamp as vaccination_date
+          union all
+          select 'v_002'::text as vaccination_id, 'P002'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Historical'::text as vaccine_status, '2024-02-15 10:00:00'::timestamp as vaccination_date
+          union all
+          select 'v_003'::text as vaccination_id, 'P003'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Historical'::text as vaccine_status, '2023-06-01 10:00:00'::timestamp as vaccination_date
+      - input: ref('int__vaccine_status_changes')
+        format: sql
+        rows: |
+          select 'v_001'::text as vaccination_id, 'c1'::text as change_id, 1::bigint as change_number, '2024-02-29 23:59:59'::timestamp as changed_at, 'User One'::text as changed_by, 'Given'::text as previous_status, 'Historical'::text as new_status
+          union all
+          select 'v_001', 'c2', 2, '2024-03-01 00:00:00'::timestamp, 'User One', 'Historical', 'Recorded in error'
+          union all
+          select 'v_002', 'c3', 1, '2024-01-31 23:59:59'::timestamp, 'User One', 'Given', 'Historical'
+          union all
+          select 'v_003', 'c4', 1, '2024-02-10 09:00:00'::timestamp, 'User One', 'Given', 'Historical'
+    expect:
+      rows:
+        - {"Patient ID": P001, "Change number": 1}
+        - {"Patient ID": P003, "Change number": 1}

@@ -17,27 +17,25 @@ select
     v.vaccine_schedule as "{{ translate_label('vaccineSchedule') }}",
     v.given_by as "{{ translate_label('vaccinationGivenBy') }}",
     v.recorded_by as "{{ translate_label('vaccinationRecordedBy') }}",
-    -- BL-004: who and when come from the change that put the record in its current status (see specs/reports/vaccine-audit-line-list.md)
-    -- BL-006: a record with no such change shows 'Not recorded' (see specs/reports/vaccine-audit-line-list.md)
-    coalesce(sc.changed_by, 'Not recorded') as "{{ translate_label('vaccinationModifiedBy') }}",
-    coalesce(
-        to_char({{ to_user_selected_timezone('sc.changed_at') }}, '{{ var("datetime_format") }}'),
-        'Not recorded'
-    ) as "{{ translate_label('vaccinationModifiedDate') }}",
-    -- BL-007: the status the record left and the reason given (see specs/reports/vaccine-audit-line-list.md)
+    sc.change_number as "{{ translate_label('auditChangeNumber') }}",
+    -- BL-007: who made the change, when, and the status it left and entered (see specs/reports/vaccine-audit-line-list.md)
+    sc.changed_by as "{{ translate_label('vaccinationModifiedBy') }}",
+    to_char({{ to_user_selected_timezone('sc.changed_at') }}, '{{ var("datetime_format") }}') as "{{ translate_label('vaccinationModifiedDate') }}",
     sc.previous_status as "{{ translate_label('vaccinationPreviousStatus') }}",
-    sc.reason as "{{ translate_label('vaccinationChangeReason') }}"
+    sc.new_status as "{{ translate_label('vaccinationNewStatus') }}"
 from {{ partition_ref('ds__vaccinations', network) }} v
-left join {{ partition_ref('int__vaccine_status_changes', network) }} sc
+-- BL-004: one row per status change (see specs/reports/vaccine-audit-line-list.md)
+join {{ partition_ref('int__vaccine_status_changes', network) }} sc
     on sc.vaccination_id = v.vaccination_id
 where
     v.vaccine_status in ('Recorded in error', 'Historical')
     and
-    {{ to_user_selected_timezone('v.vaccination_date') }}
+    -- BL-008: the date range bounds when the change was made. The whole of toDate is in scope.
+    {{ to_user_selected_timezone('sc.changed_at') }}
     >= {{ parameter('fromDate', default_value='2024-01-01', data_type='date') }}
     and
-    {{ to_user_selected_timezone('v.vaccination_date') }}
-    <= {{ parameter('toDate', default_value='2024-01-31', data_type='date') }}
+    {{ to_user_selected_timezone('sc.changed_at') }}
+    < ({{ parameter('toDate', default_value='2024-01-31', data_type='date') }})::date + interval '1 day'
     and
     case
         when {{ parameter('villageId') }} is null then true
@@ -61,4 +59,4 @@ where
     -- BL-001 (see specs/reports/vaccine-audit-line-list.md): multi-select. Nothing selected means every value.
     -- BL-002: the selection goes through multi_select_filter(), which stays valid when empty.
     {{ multi_select_filter('v.vaccine_status::text', 'status') }}
-order by v.vaccination_date, v.last_name, v.first_name
+order by v.vaccination_date, v.last_name, v.first_name, v.vaccination_id, sc.change_number
