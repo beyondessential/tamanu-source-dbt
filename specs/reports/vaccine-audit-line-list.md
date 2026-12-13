@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lists the patients with a vaccination record recorded in error or marked historical, for auditing changes to vaccination records, with who changed each record, when, the status it left and the reason. The sensitive variant covers sensitive facilities only.
+Lists each change of a vaccination record's status, for auditing changes to vaccination records: one row per change, with who made it, when, and the status it left and entered. It covers records now recorded in error or marked historical. The sensitive variant covers sensitive facilities only.
 
 Only the change columns are numbered here; the rest of the report is described as built.
 
@@ -22,17 +22,19 @@ Only the change columns are numbered here; the rest of the report is described a
 
 ## Business logic
 
-- **BL-001:** A record's modified-by and modification date are the user and logged time of the latest change-history entry that moved it into its current status, including the entry that created it in that status.
+- **BL-001:** The report has one row per status change of a vaccination record in scope, a change-history entry whose status differs from the entry before it, including the first entry, which has no previous status.
 - **BL-002:** Change-history entries are ordered by logged time, record updated time and change id, and an entry's previous status is the status of the entry before it.
-- **BL-003:** A record with no such entry shows `Not recorded` for modified by and modification date.
-- **BL-004:** The report shows each record's previous status and the reason given for the change, each empty where the change history holds none.
+- **BL-003:** The change number counts a record's status changes from 1 in the order of BL-002.
+- **BL-004:** Each row shows the user and logged time of the change, the status the record left and the status it entered.
+- **BL-005:** The date range bounds when the change was made, and the whole of the end date is included.
 
 ## Acceptance criteria
 
 | ID | Criterion | Implements | Test |
 |---|---|---|---|
-| AC-001 | A record's modified by, modification date, previous status and reason are those of its latest entry into its current status, and an edit that left the status alone is skipped | BL-001, BL-002, BL-004 | `test_int__vaccine_status_changes_transitions` |
-| AC-002 | A record with no such entry shows `Not recorded` for modified by and date and nothing for previous status and reason, in both variants | BL-003, BL-004 | `test_vaccine_audit_line_list_status_change_columns`, `test_vaccine_audit_line_list_status_change_columns_sensitive` |
+| AC-001 | A record's status changes each get a row with their number, user, time, previous status and status after the change, and an edit that left the status alone gets none | BL-001, BL-002, BL-003, BL-004 | `test_int__vaccine_status_changes_transitions` |
+| AC-002 | The report shows one row per change with the change columns, in both variants | BL-001, BL-004 | `test_vaccine_audit_line_list_status_change_columns`, `test_vaccine_audit_line_list_status_change_columns_sensitive` |
+| AC-003 | A change made on the end date's last second is in range and one made after it is not, and the vaccination date does not matter | BL-005 | `test_vaccine_audit_line_list_change_date_range` |
 
 ## Change log
 

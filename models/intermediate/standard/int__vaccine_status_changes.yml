@@ -3,8 +3,8 @@ version: 2
 models:
   - name: int__vaccine_status_changes
     description: >-
-      One row per vaccination record with a change in its change history that put it in the status
-      it holds now, with who made the change, when, the status it left and the reason given.
+      One row per change of a vaccination record's status, with who made the change, when, the
+      status it left and the status it entered.
     config:
       tags:
         - clinical
@@ -16,11 +16,15 @@ models:
     columns:
       - name: vaccination_id
         description: "{{ doc('generic__id') }} of the vaccination record."
+      - name: change_id
+        description: "{{ doc('generic__id') }} of the change."
+      - name: change_number
+        description: The change's position among the status changes of its vaccination record, starting at 1.
       - name: changed_at
         description: When the change was made, in the deployment's local time.
       - name: changed_by
         description: "{{ doc('generic__user') }} who made the change."
       - name: previous_status
-        description: The status the vaccination record had before the change. Empty when it was created in its current status.
-      - name: reason
-        description: The reason given for the change. Empty when none was given.
+        description: The status the vaccination record had before the change. Empty for the first entry in its change history.
+      - name: new_status
+        description: The status the vaccination record had after the change.
