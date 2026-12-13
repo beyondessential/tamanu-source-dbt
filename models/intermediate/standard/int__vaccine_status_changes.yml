@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: int__vaccine_status_changes
+    description: >-
+      One row per vaccination record with a change in its change history that put it in the status
+      it holds now, with who made the change, when, the status it left and the reason given.
+    config:
+      tags:
+        - clinical
+      meta:
+        owner: bes-maui
+        domain: clinical
+        pii: true
+        classification: restricted
+    columns:
+      - name: vaccination_id
+        description: "{{ doc('generic__id') }} of the vaccination record."
+      - name: changed_at
+        description: When the change was made, in the deployment's local time.
+      - name: changed_by
+        description: "{{ doc('generic__user') }} who made the change."
+      - name: previous_status
+        description: The status the vaccination record had before the change. Empty when it was created in its current status.
+      - name: reason
+        description: The reason given for the change. Empty when none was given.
