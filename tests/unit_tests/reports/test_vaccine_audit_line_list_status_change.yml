@@ -12,9 +12,9 @@ unit_tests:
       - input: ref('ds__vaccinations')
         format: sql
         rows: |
-          select 'v_001'::text as vaccination_id, 'P001'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Recorded in error'::text as vaccine_status, '2024-01-15 10:00:00'::timestamp as vaccination_date
+          select 'v_001'::text as vaccination_id, 'P001'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Recorded in error'::text as vaccine_status, '2024-02-15 10:00:00'::timestamp as vaccination_date
           union all
-          select 'v_002'::text as vaccination_id, 'P002'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Historical'::text as vaccine_status, '2024-01-15 10:00:00'::timestamp as vaccination_date
+          select 'v_002'::text as vaccination_id, 'P002'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Historical'::text as vaccine_status, '2024-02-15 10:00:00'::timestamp as vaccination_date
       - input: ref('int__vaccine_status_changes')
         format: sql
         rows: |
@@ -29,7 +29,7 @@ unit_tests:
   - name: test_vaccine_audit_line_list_change_date_range
     model: vaccine-audit-line-list
     description: >
-      BL-008 of specs/reports/vaccine-audit-line-list.md: a change made in the last second of the end date is in range and one made after it is not, and the date of the vaccination does not matter.
+      BL-008 of specs/reports/vaccine-audit-line-list.md: a vaccination dated inside the range has all its changes listed, including ones made outside the range, and one dated outside the range has none.
     overrides:
       vars:
         timezone: UTC  # to_user_selected_timezone is a no-op outside compile; see test_admissions_line_list_date_range_basic
@@ -39,22 +39,22 @@ unit_tests:
       - input: ref('ds__vaccinations')
         format: sql
         rows: |
-          select 'v_001'::text as vaccination_id, 'P001'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Recorded in error'::text as vaccine_status, '2024-01-15 10:00:00'::timestamp as vaccination_date
+          select 'v_001'::text as vaccination_id, 'P001'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Recorded in error'::text as vaccine_status, '2024-02-15 10:00:00'::timestamp as vaccination_date
           union all
-          select 'v_002'::text as vaccination_id, 'P002'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Historical'::text as vaccine_status, '2024-02-15 10:00:00'::timestamp as vaccination_date
+          select 'v_002'::text as vaccination_id, 'P002'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Historical'::text as vaccine_status, '2024-03-10 10:00:00'::timestamp as vaccination_date
           union all
-          select 'v_003'::text as vaccination_id, 'P003'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Historical'::text as vaccine_status, '2023-06-01 10:00:00'::timestamp as vaccination_date
+          select 'v_003'::text as vaccination_id, 'P003'::text as display_id, null::text as first_name, null::text as last_name, null::date as date_of_birth, null::text as age, null::text as sex, null::text as village, null::text as vaccine_brand, null::text as disease, null::text as vaccine_schedule, null::text as given_by, null::text as recorded_by, 'fac_001'::text as facility_id, null::text as village_id, null::text as vaccine_category, null::text as vaccine_name, 'Historical'::text as vaccine_status, '2024-01-05 10:00:00'::timestamp as vaccination_date
       - input: ref('int__vaccine_status_changes')
         format: sql
         rows: |
-          select 'v_001'::text as vaccination_id, 'c1'::text as change_id, 1::bigint as change_number, '2024-02-29 23:59:59'::timestamp as changed_at, 'User One'::text as changed_by, 'Given'::text as previous_status, 'Historical'::text as new_status
+          select 'v_001'::text as vaccination_id, 'c1'::text as change_id, 1::bigint as change_number, '2024-01-10 09:00:00'::timestamp as changed_at, 'User One'::text as changed_by, 'Given'::text as previous_status, 'Historical'::text as new_status
           union all
-          select 'v_001', 'c2', 2, '2024-03-01 00:00:00'::timestamp, 'User One', 'Historical', 'Recorded in error'
+          select 'v_001', 'c2', 2, '2024-03-20 00:00:00'::timestamp, 'User One', 'Historical', 'Recorded in error'
           union all
-          select 'v_002', 'c3', 1, '2024-01-31 23:59:59'::timestamp, 'User One', 'Given', 'Historical'
+          select 'v_002', 'c3', 1, '2024-02-10 09:00:00'::timestamp, 'User One', 'Given', 'Historical'
           union all
           select 'v_003', 'c4', 1, '2024-02-10 09:00:00'::timestamp, 'User One', 'Given', 'Historical'
     expect:
       rows:
         - {"Patient ID": P001, "Change number": 1}
-        - {"Patient ID": P003, "Change number": 1}
+        - {"Patient ID": P001, "Change number": 2}

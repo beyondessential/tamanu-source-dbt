@@ -28,12 +28,12 @@ join {{ partition_ref('int__vaccine_status_changes', network) }} sc
 where
     v.vaccine_status in ('Recorded in error', 'Historical')
     and
-    -- BL-008: the date range bounds when the change was made. The whole of toDate is in scope.
-    {{ to_user_selected_timezone('sc.changed_at') }}
+    -- BL-008: the date range bounds the vaccination date, and every change of a vaccination in range is listed (see specs/reports/vaccine-audit-line-list.md)
+    {{ to_user_selected_timezone('v.vaccination_date') }}
     >= {{ parameter('fromDate', default_value='2024-01-01', data_type='date') }}
     and
-    {{ to_user_selected_timezone('sc.changed_at') }}
-    < ({{ parameter('toDate', default_value='2024-01-31', data_type='date') }})::date + interval '1 day'
+    {{ to_user_selected_timezone('v.vaccination_date') }}
+    <= {{ parameter('toDate', default_value='2024-01-31', data_type='date') }}
     and
     case
         when {{ parameter('villageId') }} is null then true

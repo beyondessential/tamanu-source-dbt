@@ -816,7 +816,7 @@ Facility, Role, Designation
 
 **Report Description**
 
-This report generates a list of all patients that have a vaccination record deleted or updated from 'Not given' to 'Given'. Patients are listed alphabetically by last name and date of vaccination in chronological order. There is one row for each change of status, and the date range is the date the change was made. 
+This report generates a list of all patients that have a vaccination record deleted or updated from 'Not given' to 'Given'. Patients are listed alphabetically by last name and date of vaccination in chronological order. There is one row for each change of status, and the date range is the date of the vaccination. Every change of a vaccination in the range is listed, whenever the change was made. 
 
 The report includes the following information in addition to the vaccination date and name:
 Vaccination status: Where 'Recorded in error' is the status of a deleted record and 'Historical' is the status of a vaccine recorded as 'Not given' that is now recorded as 'Given'
