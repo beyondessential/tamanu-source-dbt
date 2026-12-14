@@ -26,7 +26,7 @@ Only the change columns are numbered here; the rest of the report is described a
 - **BL-002:** Change-history entries are ordered by logged time, record updated time and change id, and an entry's previous status is the status of the entry before it.
 - **BL-003:** The change number counts a record's status changes from 1 in the order of BL-002.
 - **BL-004:** Each row shows the user and logged time of the change, the status the record left and the status it entered.
-- **BL-005:** The date range bounds when the change was made, and the whole of the end date is included.
+- **BL-005:** The date range bounds the vaccination date, and every status change of a vaccination in range is listed whenever it was made.
 
 ## Acceptance criteria
 
@@ -34,7 +34,7 @@ Only the change columns are numbered here; the rest of the report is described a
 |---|---|---|---|
 | AC-001 | A record's status changes each get a row with their number, user, time, previous status and status after the change, and an edit that left the status alone gets none | BL-001, BL-002, BL-003, BL-004 | `test_int__vaccine_status_changes_transitions` |
 | AC-002 | The report shows one row per change with the change columns, in both variants | BL-001, BL-004 | `test_vaccine_audit_line_list_status_change_columns`, `test_vaccine_audit_line_list_status_change_columns_sensitive` |
-| AC-003 | A change made on the end date's last second is in range and one made after it is not, and the vaccination date does not matter | BL-005 | `test_vaccine_audit_line_list_change_date_range` |
+| AC-003 | A vaccination dated inside the range has all its changes listed, including ones made outside the range, and one dated outside the range has none | BL-005 | `test_vaccine_audit_line_list_change_date_range` |
 
 ## Change log
 
