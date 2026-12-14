@@ -11,7 +11,7 @@ Only the change columns are numbered here; the rest of the report is described a
 | Field | Value |
 |---|---|
 | **Name** | `vaccine-audit-line-list` + `sensitive-vaccine-audit-line-list` |
-| **Type** | Tamanu report, standard + sensitive pair in `models/reports/`, reading `ds__vaccinations` / `ds__sensitive_vaccinations` and `int__vaccine_status_changes` |
+| **Type** | Tamanu report, standard + sensitive pair in `models/reports/`, reading `ds__vaccinations` / `ds__sensitive_vaccinations` and calling `vaccine_status_changes_core()`, which `int__vaccine_status_changes` also calls without a filter |
 | **Layer** | `report` |
 | **Materialisation** | `view` |
 | **Status** | `implemented` |
@@ -27,6 +27,7 @@ Only the change columns are numbered here; the rest of the report is described a
 - **BL-003:** The change number counts a record's status changes from 1 in the order of BL-002.
 - **BL-004:** Each row shows the user and logged time of the change, the status the record left and the status it entered.
 - **BL-005:** The date range bounds the vaccination date, and every status change of a vaccination in range is listed whenever it was made.
+- **BL-006:** The change history is read only for the vaccinations in the report's status scope and date range, in full, before the previous status of any entry is worked out, and the report applies the same bounds to its own rows.
 
 ## Acceptance criteria
 
@@ -34,7 +35,7 @@ Only the change columns are numbered here; the rest of the report is described a
 |---|---|---|---|
 | AC-001 | A record's status changes each get a row with their number, user, time, previous status and status after the change, and an edit that left the status alone gets none | BL-001, BL-002, BL-003, BL-004 | `test_int__vaccine_status_changes_transitions` |
 | AC-002 | The report shows one row per change with the change columns, in both variants | BL-001, BL-004 | `test_vaccine_audit_line_list_status_change_columns`, `test_vaccine_audit_line_list_status_change_columns_sensitive` |
-| AC-003 | A vaccination dated inside the range has all its changes listed, including ones made outside the range, and one dated outside the range has none | BL-005 | `test_vaccine_audit_line_list_change_date_range` |
+| AC-003 | A vaccination dated inside the range has all its changes listed with their correct previous status, including ones made outside the range, and one dated outside the range has none | BL-005, BL-006 | `test_vaccine_audit_line_list_change_date_range` |
 
 ## Change log
 
