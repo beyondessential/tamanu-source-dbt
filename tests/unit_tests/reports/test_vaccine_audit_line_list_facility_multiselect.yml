@@ -16,14 +16,26 @@ unit_tests:
           select 'v_P002'::text as vaccination_id, 'P002'::character varying(255) as display_id, null::character varying(255) as first_name, null::character varying(255) as last_name, null::character varying(255) as patient_id, null::date as date_of_birth, null::integer as age, null::character varying(255) as sex, null::character varying(255) as village_id, null::character varying(255) as village, 'fac_002'::character varying(255) as facility_id, null::character varying(255) as facility, null::character varying(255) as department_id, null::character varying(255) as department, null::character varying(255) as location_group_id, null::character varying(255) as location_group, null::character varying(255) as location_id, null::character varying(255) as location, null::character varying(255) as scheduled_vaccine_id, '2024-01-15 10:00:00'::timestamp as vaccination_date, null::character varying(255) as vaccine_category, null::text as vaccine_name, null::text as vaccine_brand, null::text as disease, 'Historical'::character varying(255) as vaccine_status, null::character varying(255) as vaccine_schedule, null::character varying(255) as batch, null::character varying(255) as recorded_by, null::character varying(255) as circumstances, null::character varying(255) as given_by, null::boolean as given_elsewhere_by, null::character varying(255) as not_given_clinician, null::character varying(255) as not_given_reason, null::character varying(255) as modified_by, null::timestamp as updated_at
           union all
           select 'v_P003'::text as vaccination_id, 'P003'::character varying(255) as display_id, null::character varying(255) as first_name, null::character varying(255) as last_name, null::character varying(255) as patient_id, null::date as date_of_birth, null::integer as age, null::character varying(255) as sex, null::character varying(255) as village_id, null::character varying(255) as village, 'fac_003'::character varying(255) as facility_id, null::character varying(255) as facility, null::character varying(255) as department_id, null::character varying(255) as department, null::character varying(255) as location_group_id, null::character varying(255) as location_group, null::character varying(255) as location_id, null::character varying(255) as location, null::character varying(255) as scheduled_vaccine_id, '2024-01-15 10:00:00'::timestamp as vaccination_date, null::character varying(255) as vaccine_category, null::text as vaccine_name, null::text as vaccine_brand, null::text as disease, 'Historical'::character varying(255) as vaccine_status, null::character varying(255) as vaccine_schedule, null::character varying(255) as batch, null::character varying(255) as recorded_by, null::character varying(255) as circumstances, null::character varying(255) as given_by, null::boolean as given_elsewhere_by, null::character varying(255) as not_given_clinician, null::character varying(255) as not_given_reason, null::character varying(255) as modified_by, null::timestamp as updated_at
-      - input: ref('int__vaccine_status_changes')
+      - input: ref('vaccine_administrations_change_logs')
         format: sql
         rows: |
-          select 'v_P001'::text as vaccination_id, 'c_v_P001'::text as change_id, 1::bigint as change_number, '2024-01-15 10:00:00'::timestamp as changed_at, 'Dr Example'::text as changed_by, 'Given'::text as previous_status, 'Recorded in error'::text as new_status
+          select 'c_v_P001'::text as changelog_id, 'v_P001'::text as id, '2024-01-15 10:00:00'::timestamp as logged_at, '2024-01-15 10:00:00'::timestamp as logged_at_utc, '2024-01-15 10:00:00'::timestamp as record_updated_at_utc, 'u_1'::text as updated_by_user_id, 'RECORDED_IN_ERROR'::text as status
           union all
-          select 'v_P002', 'c_v_P002', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
+          select 'c_v_P002'::text as changelog_id, 'v_P002'::text as id, '2024-01-15 10:00:00'::timestamp as logged_at, '2024-01-15 10:00:00'::timestamp as logged_at_utc, '2024-01-15 10:00:00'::timestamp as record_updated_at_utc, 'u_1'::text as updated_by_user_id, 'RECORDED_IN_ERROR'::text as status
           union all
-          select 'v_P003', 'c_v_P003', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
+          select 'c_v_P003'::text as changelog_id, 'v_P003'::text as id, '2024-01-15 10:00:00'::timestamp as logged_at, '2024-01-15 10:00:00'::timestamp as logged_at_utc, '2024-01-15 10:00:00'::timestamp as record_updated_at_utc, 'u_1'::text as updated_by_user_id, 'RECORDED_IN_ERROR'::text as status
+      - input: ref('vaccine_administrations')
+        format: sql
+        rows: |
+          select 'v_P001'::text as id, 'HISTORICAL'::text as status, '2024-01-15 10:00:00'::timestamp as datetime
+          union all
+          select 'v_P002'::text as id, 'HISTORICAL'::text as status, '2024-01-15 10:00:00'::timestamp as datetime
+          union all
+          select 'v_P003'::text as id, 'HISTORICAL'::text as status, '2024-01-15 10:00:00'::timestamp as datetime
+      - input: ref('users')
+        format: sql
+        rows: |
+          select 'u_1'::text as id, 'Dr Example'::text as display_name
     expect:
       format: csv
       rows: |
@@ -48,14 +60,26 @@ unit_tests:
           select 'v_P002'::text as vaccination_id, 'P002'::character varying(255) as display_id, null::character varying(255) as first_name, null::character varying(255) as last_name, null::character varying(255) as patient_id, null::date as date_of_birth, null::integer as age, null::character varying(255) as sex, null::character varying(255) as village_id, null::character varying(255) as village, 'fac_002'::character varying(255) as facility_id, null::character varying(255) as facility, null::character varying(255) as department_id, null::character varying(255) as department, null::character varying(255) as location_group_id, null::character varying(255) as location_group, null::character varying(255) as location_id, null::character varying(255) as location, null::character varying(255) as scheduled_vaccine_id, '2024-01-15 10:00:00'::timestamp as vaccination_date, null::character varying(255) as vaccine_category, null::text as vaccine_name, null::text as vaccine_brand, null::text as disease, 'Historical'::character varying(255) as vaccine_status, null::character varying(255) as vaccine_schedule, null::character varying(255) as batch, null::character varying(255) as recorded_by, null::character varying(255) as circumstances, null::character varying(255) as given_by, null::boolean as given_elsewhere_by, null::character varying(255) as not_given_clinician, null::character varying(255) as not_given_reason, null::character varying(255) as modified_by, null::timestamp as updated_at
           union all
           select 'v_P003'::text as vaccination_id, 'P003'::character varying(255) as display_id, null::character varying(255) as first_name, null::character varying(255) as last_name, null::character varying(255) as patient_id, null::date as date_of_birth, null::integer as age, null::character varying(255) as sex, null::character varying(255) as village_id, null::character varying(255) as village, 'fac_003'::character varying(255) as facility_id, null::character varying(255) as facility, null::character varying(255) as department_id, null::character varying(255) as department, null::character varying(255) as location_group_id, null::character varying(255) as location_group, null::character varying(255) as location_id, null::character varying(255) as location, null::character varying(255) as scheduled_vaccine_id, '2024-01-15 10:00:00'::timestamp as vaccination_date, null::character varying(255) as vaccine_category, null::text as vaccine_name, null::text as vaccine_brand, null::text as disease, 'Historical'::character varying(255) as vaccine_status, null::character varying(255) as vaccine_schedule, null::character varying(255) as batch, null::character varying(255) as recorded_by, null::character varying(255) as circumstances, null::character varying(255) as given_by, null::boolean as given_elsewhere_by, null::character varying(255) as not_given_clinician, null::character varying(255) as not_given_reason, null::character varying(255) as modified_by, null::timestamp as updated_at
-      - input: ref('int__vaccine_status_changes')
+      - input: ref('vaccine_administrations_change_logs')
         format: sql
         rows: |
-          select 'v_P001'::text as vaccination_id, 'c_v_P001'::text as change_id, 1::bigint as change_number, '2024-01-15 10:00:00'::timestamp as changed_at, 'Dr Example'::text as changed_by, 'Given'::text as previous_status, 'Recorded in error'::text as new_status
+          select 'c_v_P001'::text as changelog_id, 'v_P001'::text as id, '2024-01-15 10:00:00'::timestamp as logged_at, '2024-01-15 10:00:00'::timestamp as logged_at_utc, '2024-01-15 10:00:00'::timestamp as record_updated_at_utc, 'u_1'::text as updated_by_user_id, 'RECORDED_IN_ERROR'::text as status
           union all
-          select 'v_P002', 'c_v_P002', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
+          select 'c_v_P002'::text as changelog_id, 'v_P002'::text as id, '2024-01-15 10:00:00'::timestamp as logged_at, '2024-01-15 10:00:00'::timestamp as logged_at_utc, '2024-01-15 10:00:00'::timestamp as record_updated_at_utc, 'u_1'::text as updated_by_user_id, 'RECORDED_IN_ERROR'::text as status
           union all
-          select 'v_P003', 'c_v_P003', 1, '2024-01-15 10:00:00'::timestamp, 'Dr Example', 'Given', 'Recorded in error'
+          select 'c_v_P003'::text as changelog_id, 'v_P003'::text as id, '2024-01-15 10:00:00'::timestamp as logged_at, '2024-01-15 10:00:00'::timestamp as logged_at_utc, '2024-01-15 10:00:00'::timestamp as record_updated_at_utc, 'u_1'::text as updated_by_user_id, 'RECORDED_IN_ERROR'::text as status
+      - input: ref('vaccine_administrations')
+        format: sql
+        rows: |
+          select 'v_P001'::text as id, 'HISTORICAL'::text as status, '2024-01-15 10:00:00'::timestamp as datetime
+          union all
+          select 'v_P002'::text as id, 'HISTORICAL'::text as status, '2024-01-15 10:00:00'::timestamp as datetime
+          union all
+          select 'v_P003'::text as id, 'HISTORICAL'::text as status, '2024-01-15 10:00:00'::timestamp as datetime
+      - input: ref('users')
+        format: sql
+        rows: |
+          select 'u_1'::text as id, 'Dr Example'::text as display_name
     expect:
       format: csv
       rows: |

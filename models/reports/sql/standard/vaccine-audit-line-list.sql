@@ -1,4 +1,13 @@
 {%- set network = none -%}
+{#- BL-009: the vaccinations whose change history is read, by the report's status scope and date range
+    on the vaccination date. The final WHERE applies the same bounds to the same value. -#}
+{%- set vaccination_filter -%}
+va.status in ('RECORDED_IN_ERROR', 'HISTORICAL')
+and {{ to_user_selected_timezone('va.datetime::date') }}
+    >= {{ parameter('fromDate', default_value='2024-01-01', data_type='date') }}
+and {{ to_user_selected_timezone('va.datetime::date') }}
+    <= {{ parameter('toDate', default_value='2024-01-31', data_type='date') }}
+{%- endset -%}
 select
     v.display_id as "{{ translate_label('patientDisplayId') }}",
     v.first_name as "{{ translate_label('patientFirstName') }}",
@@ -23,7 +32,9 @@ select
     sc.new_status as "{{ translate_label('vaccinationNewStatus') }}"
 from {{ partition_ref('ds__vaccinations', network) }} v
 -- BL-004: one row per status change (see specs/reports/vaccine-audit-line-list.md)
-join {{ partition_ref('int__vaccine_status_changes', network) }} sc
+join (
+    {{ vaccine_status_changes_core(network=network, vaccination_filter=vaccination_filter) }}
+) sc
     on sc.vaccination_id = v.vaccination_id
 where
     v.vaccine_status in ('Recorded in error', 'Historical')
