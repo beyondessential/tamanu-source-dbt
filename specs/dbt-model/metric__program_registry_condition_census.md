@@ -48,7 +48,7 @@ As `metric__program_registry_census` (period, registry, currently-at, facility, 
   `recordedInError` (Tamanu's fixed codes, `constants/programRegistry.ts`) are excluded.
   Registry-defined categories are kept.
 - **BL-008:** Demographics and location are the census row's, so they match it.
-- **BL-009:** `pii: true`, `classification: restricted`; no `data_table_*` meta.
+- **BL-009:** `pii: false`, `classification: restricted`; no `data_table_*` meta.
 
 ## Acceptance criteria
 

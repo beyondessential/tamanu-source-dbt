@@ -12,19 +12,17 @@ models:
       meta:
         owner: bes-maui
         domain: clinical
-        # BL-011: unlike the emergency metrics, a row here is patient-identifiable. subject_id
-        # is clinical__episode's episode_id, which is the composite `<patient id>;<registry id>`
-        # -- the patient's own id, in the clear. Registry membership is also the sensitive fact
-        # itself: that a patient is in an HIV register is the diagnosis. Restricted, and a
-        # consumer's data table must set its permission groups deliberately.
+        # BL-011: a row carries no name, date of birth or display id. subject_id is
+        # clinical__episode's episode_id, the pseudonymous `<patient id>;<registry id>`, as every
+        # metric's subject_id is a Tamanu id. Registry membership is health information (an HIV
+        # register entry is the diagnosis), so the model is restricted and a consumer's data
+        # table sets its permission groups deliberately.
         #
         # This is the classification, not a shipping gate: the `restricted` *tag* is gated on
         # the deployment listing a sensitive network, a deployment feature rather than a
-        # statement about PII, and tagging this would withhold the metric from deployments
-        # without sensitive facilities.
-        # The shipped schema already holds patient-identifiable relations by design -- see
-        # BL-011 in the spec.
-        pii: true
+        # statement about sensitivity, and tagging this would withhold the metric from
+        # deployments without sensitive facilities.
+        pii: false
         classification: restricted
     data_tests:
       # AC-001 (BL-003): one row per enrolment. A duplicate would double-count a patient in

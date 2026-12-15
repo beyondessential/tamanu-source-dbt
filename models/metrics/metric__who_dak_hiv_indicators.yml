@@ -12,10 +12,10 @@ models:
       meta:
         owner: bes-maui
         domain: clinical
-        # BL-014: a row is patient-identifiable -- subject_id is the patient id on every
-        # client-grained indicator -- and HIV status is the sensitive fact itself. Same
+        # BL-017: subject_id is the pseudonymous patient id on every client-grained indicator and
+        # a row carries no direct identifier, but HIV status is the sensitive fact itself. Same
         # classification as metric__program_registry_enrolment, and for the same reason.
-        pii: true
+        pii: false
         classification: restricted
     data_tests:
       # AC-001 (BL-007): one row per indicator per subject per month. A duplicate would count

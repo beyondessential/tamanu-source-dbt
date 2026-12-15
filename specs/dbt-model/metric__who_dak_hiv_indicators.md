@@ -124,8 +124,8 @@ first day of the reporting month and `period_end` the last; `value_numeric` is a
 - **BL-016:** `age_years` is age at the qualifying event, unbanded — Annex C disaggregates by
   age but GAM, MER, the DAK's own 0-14/15+ split and a national HMIS band differently, so the
   consumer's data table bands it. Sex is emitted as recorded. No `data_table_*` meta.
-- **BL-017:** A row is patient-identifiable and HIV status is the sensitive fact itself:
-  `pii: true`, `classification: restricted`, and a consumer's data table names its permission
+- **BL-017:** A row carries no direct identifier, but HIV status is the sensitive fact itself:
+  `pii: false`, `classification: restricted`, and a consumer's data table names its permission
   group explicitly. The shipping decision is the one recorded in
   `metric__program_registry_enrolment.md` BL-011.
 
