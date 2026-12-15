@@ -1,0 +1,173 @@
+version: 2
+
+# See specs/dbt-model/metric__inpatient_census.md for the BL clauses this file implements.
+
+models:
+  - name: metric__inpatient_census
+    description: "{{ doc('metric__inpatient_census') }}"
+    config:
+      tags:
+        - clinical
+      # No data_table_* meta. The Tupaia data tables over this model are configured in
+      # tupaia-data-product at tamanu/data_tables/, one file per data table.
+      meta:
+        owner: bes-maui
+        domain: clinical
+        # BL-015: the encounter and location ids are a row's only identifiers -- no patient id,
+        # name or birth date -- so this stays unrestricted, like metric__inpatient_admission.
+        pii: false
+        classification: internal
+    data_tests:
+      # One row per patient per day, per bed per day, and per patient per day per snapshot time. A
+      # duplicate would double-count in any
+      # consumer that sums value_numeric -- error even though the repo default is warn.
+      - dbt_utils.unique_combination_of_columns:
+          name: ac_001_metric__inpatient_census_grain
+          arguments:
+            combination_of_columns:
+              - metric_id
+              - subject_id
+              - period_start
+              - snapshot_time
+          config:
+            severity: error
+      - dbt_utils.expression_is_true:
+          name: ac_005_metric__inpatient_census_period_is_one_day
+          arguments:
+            expression: "period_end = period_start"
+      - dbt_utils.expression_is_true:
+          name: ac_009_metric__inpatient_census_available_bed_is_bed
+          arguments:
+            expression: "is_bed"
+          config:
+            where: "metric_id = 'inpatient_available_bed'"
+      - dbt_utils.expression_is_true:
+          name: ac_018_metric__inpatient_census_snapshot_time_on_snapshots_only
+          arguments:
+            expression: "(snapshot_time is not null) = (metric_id = 'inpatient_census_snapshot')"
+    columns:
+      - name: metric_id
+        data_type: text
+        description: >-
+          The registered indicator identifier: 'inpatient_census', 'inpatient_available_bed' or
+          'inpatient_census_snapshot'.
+        data_tests:
+          - not_null:
+              name: ac_002_metric__inpatient_census_metric_id_not_null
+          - accepted_values:
+              name: ac_002_metric__inpatient_census_metric_id_values
+              arguments:
+                values:
+                  - inpatient_census
+                  - inpatient_available_bed
+                  - inpatient_census_snapshot
+          # BL-001: every metric_id is registered.
+          - relationships:
+              name: ac_003_metric__inpatient_census_metric_id_registered
+              arguments:
+                to: ref('metric_definitions')
+                field: metric_id
+              config:
+                severity: error
+      - name: variant_id
+        data_type: text
+        description: NULL -- this is the standard definition, with no deployment-specific variant.
+      - name: subject_id
+        data_type: character varying(255)
+        description: >-
+          The encounter on inpatient_census and inpatient_census_snapshot --
+          metric__inpatient_admission's subject_id -- and the bed's location on
+          inpatient_available_bed.
+        data_tests:
+          - not_null:
+              name: ac_004_metric__inpatient_census_subject_id_not_null
+      - name: period_start
+        data_type: date
+        description: >-
+          The day counted. On inpatient_census a patient is counted where they were at the end of
+          this day, and on inpatient_census_snapshot where they were at snapshot_time on it.
+        data_tests:
+          - not_null:
+              name: ac_004_metric__inpatient_census_period_start_not_null
+      - name: period_end
+        data_type: date
+        description: Equal to period_start -- each row is one day.
+      - name: period_granularity
+        data_type: text
+        description: Constant 'day'.
+        data_tests:
+          - not_null:
+              name: ac_005_metric__inpatient_census_period_granularity_not_null
+          - accepted_values:
+              name: ac_005_metric__inpatient_census_period_granularity_is_day
+              arguments:
+                values: ['day']
+      - name: value_numeric
+        data_type: numeric
+        description: >-
+          Always 1 -- one patient, or one bed, on one day. A sum within one day is a count of
+          patients or beds; a sum across days is patient days or available bed days. On
+          inpatient_census_snapshot a sum is meaningful within one day and one snapshot_time
+          only.
+        data_tests:
+          - not_null:
+              name: ac_006_metric__inpatient_census_value_numeric_not_null
+          - accepted_values:
+              name: ac_006_metric__inpatient_census_value_numeric_is_one
+              arguments:
+                values: [1]
+                quote: false
+      - name: value_boolean
+        data_type: boolean
+        description: NULL -- unused by this metric.
+      - name: facility_id
+        data_type: character varying(255)
+        description: "{{ doc('generic__facility_id') }} of the location."
+        data_tests:
+          - not_null:
+              name: ac_007_metric__inpatient_census_facility_id_not_null
+      - name: sex
+        data_type: character varying(255)
+        description: "{{ doc('patients__sex') }} NULL on inpatient_available_bed."
+      - name: age_years
+        data_type: integer
+        description: >-
+          The patient's age on the day in whole completed years. NULL with no date of birth and on
+          inpatient_available_bed. A measure -- banding is the consumer's.
+      - name: location_id
+        data_type: character varying(255)
+        description: The location the patient was in at the end of the day or at snapshot_time, or the bed.
+      - name: location_group_id
+        data_type: character varying(255)
+        description: >-
+          The location group (ward or area) of that location. NULL for a location in no group.
+      - name: location_group_name
+        data_type: text
+        description: >-
+          Name of the location group (ward or area), 'Not recorded' for a location in no group.
+        data_tests:
+          - not_null:
+              name: ac_008_metric__inpatient_census_location_group_name_not_null
+      - name: department_id
+        data_type: character varying(255)
+        description: >-
+          The department the patient was under at the end of the day or at snapshot_time. NULL
+          where none is recorded and on inpatient_available_bed.
+      - name: is_bed
+        data_type: boolean
+        description: >-
+          True where the location is a bed -- a location that holds one patient. Always true on
+          inpatient_available_bed.
+        data_tests:
+          - not_null:
+              name: ac_009_metric__inpatient_census_is_bed_not_null
+      - name: is_same_day
+        data_type: boolean
+        description: >-
+          True where the patient was admitted and discharged on this one date. NULL on
+          inpatient_available_bed and inpatient_census_snapshot.
+      - name: snapshot_time
+        data_type: text
+        description: >-
+          The time of day the patient was in the ward at, as HH:MM in the deployment's local time.
+          NULL on inpatient_census and inpatient_available_bed.

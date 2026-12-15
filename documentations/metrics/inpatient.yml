@@ -139,3 +139,112 @@ metrics:
   owner: bes-maui
   status: draft
   spec_path: specs/dbt-model/metric__inpatient_transfer.md
+
+- metric_id: inpatient_census
+  kind: metric
+  name: Admitted patients by ward (daily census)
+  description: >-
+    Admitted patients in each ward on each complete day. One row per admission per day, in the
+    location the patient occupied at the end of that day. Summed over days it is patient days --
+    occupied bed days.
+  numerator_description: >-
+    Inpatient segments of an encounter, counted on every date from the segment's start date to the
+    day before its end date, or to the last complete day while it is open. A stay admitted and
+    separated on one date is counted once on that date
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    The hospital daily inpatient census: patients present at the census-taking time, taken here as
+    the end of the day, plus patients admitted and discharged on the same day. Read from the
+    encounter's location history, so a patient moved between wards counts in the ward they ended
+    each day in. Per stay the days sum to AIHW METeOR "Number of patient days" (270045), which
+    metric__inpatient_admission carries as patient_days. Bed occupancy is the rows where is_bed
+    over inpatient_available_bed. Pending alignment with the deploying country's national HMIS
+    definition.
+  unit: count
+  subject_grain: visit-day
+  disaggregations:
+  - facility_id
+  - sex
+  - location_id
+  - location_group_id
+  - location_group_name
+  - department_id
+  - is_bed
+  - is_same_day
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__inpatient_census.md
+
+- metric_id: inpatient_available_bed
+  kind: metric
+  name: Available beds by ward (daily)
+  description: >-
+    Beds in each ward on each complete day. One row per bed per day. Summed over days it is
+    available bed days, the denominator of bed occupancy.
+  numerator_description: >-
+    Locations that hold one patient, counted on every day from the first census day at their
+    facility to the last complete day, or to the day before the location or its location group
+    stopped being current
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    A bed is a Tamanu location with a maximum occupancy of one, the rule Tamanu's own bed
+    management occupancy figure uses, so the denominator needs no list kept outside Tamanu. A bed
+    stops counting the day it or its ward was retired, read from the change log, so a closed ward
+    does not report empty beds. Pending alignment with the deploying country's national HMIS
+    definition.
+  unit: count
+  subject_grain: location-day
+  disaggregations:
+  - facility_id
+  - location_id
+  - location_group_id
+  - location_group_name
+  - is_bed
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__inpatient_census.md
+
+- metric_id: inpatient_census_snapshot
+  kind: metric
+  name: Admitted patients by ward at set times of day
+  description: >-
+    Admitted patients in each ward at each time of day a deployment sets, on each complete day.
+    One row per admission per day per time. Not additive across times or days: patient days come
+    from inpatient_census.
+  numerator_description: >-
+    Inpatient segments of an encounter that began at or before the snapshot time on the day and
+    had not ended by it, for each time in the inpatient_census_snapshot_times var. No rows where
+    the var is empty
+  denominator_description: null
+  data_source: tamanu
+  definition_source: BES
+  definition_source_code: null
+  definition_rationale: >-
+    A ward round or shift census reads the ward at a clock time, which the end-of-day census
+    cannot give: a patient admitted and discharged between two times is in neither, and a patient
+    moved during the day is in one ward at one time and another at the next. The times are a
+    deployment setting, so the same rows serve whichever times a hospital reports at. Kept apart
+    from inpatient_census so that one count a day remains the basis of patient days and occupancy.
+  unit: count
+  subject_grain: visit-day-snapshot
+  disaggregations:
+  - facility_id
+  - sex
+  - location_id
+  - location_group_id
+  - location_group_name
+  - department_id
+  - is_bed
+  - snapshot_time
+  variant_of: null
+  owner: bes-maui
+  status: approved
+  spec_path: specs/dbt-model/metric__inpatient_census.md

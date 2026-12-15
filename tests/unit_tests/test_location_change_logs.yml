@@ -1,0 +1,74 @@
+version: 2
+
+# AC-020 of specs/dbt-model/metric__inpatient_census.md.
+
+unit_tests:
+  - name: test_locations_change_logs_projection
+    model: locations_change_logs
+    description: >
+      A change to a record is a row, with logged_at and record_updated_at in the deployment's
+      local time and the UTC pair alongside. A change logged after the record was flagged
+      deleted, a change to a deleted record and another table's change are dropped.
+    overrides:
+      macros:
+        is_incremental: false
+      vars:
+        timezone: Australia/Sydney
+    given:
+      - input: source('logs__tamanu', 'changes')
+        format: sql
+        rows: |
+          select '00000000-0000-0000-0000-000000000001' as id, 'locations' as table_name, 'rec_1' as record_id, '2024-01-03 20:00:00+00'::timestamptz as logged_at, '2024-01-03 19:59:00+00'::timestamptz as record_updated_at, null::timestamptz as record_deleted_at, 'usr_001' as updated_by_user_id, '{"visibility_status": "historical"}'::jsonb as record_data, 100::bigint as updated_at_sync_tick
+          union all
+          select '00000000-0000-0000-0000-000000000002', 'locations', 'rec_1', '2024-01-04 20:00:00+00'::timestamptz, '2024-01-04 20:00:00+00'::timestamptz, '2024-01-04 20:00:00+00'::timestamptz, 'usr_001', '{"visibility_status": "historical"}'::jsonb, 200::bigint
+          union all
+          select '00000000-0000-0000-0000-000000000003', 'locations', 'rec_deleted', '2024-01-03 20:00:00+00'::timestamptz, '2024-01-03 20:00:00+00'::timestamptz, null::timestamptz, 'usr_001', '{"visibility_status": "historical"}'::jsonb, 100::bigint
+          union all
+          select '00000000-0000-0000-0000-000000000004', 'departments', 'rec_1', '2024-01-03 20:00:00+00'::timestamptz, '2024-01-03 20:00:00+00'::timestamptz, null::timestamptz, 'usr_001', '{"visibility_status": "historical"}'::jsonb, 100::bigint
+
+      - input: source('tamanu', 'locations')
+        format: sql
+        rows: |
+          select 'rec_1' as id, 'fac_1' as facility_id, null::timestamptz as deleted_at
+          union all
+          select 'rec_deleted', 'fac_1', '2024-01-05 00:00:00+00'::timestamptz
+
+    expect:
+      format: sql
+      rows: |
+        select '00000000-0000-0000-0000-000000000001' as changelog_id, 'rec_1' as location_id, '2024-01-04 07:00:00'::timestamp as logged_at, '2024-01-04 06:59:00'::timestamp as record_updated_at, '2024-01-03 20:00:00'::timestamp as logged_at_utc, '2024-01-03 19:59:00'::timestamp as record_updated_at_utc, 'usr_001' as updated_by_user_id, 100::bigint as updated_at_sync_tick, '{"visibility_status": "historical"}'::jsonb as record_data
+
+  - name: test_location_groups_change_logs_projection
+    model: location_groups_change_logs
+    description: >
+      A change to a record is a row, with logged_at and record_updated_at in the deployment's
+      local time and the UTC pair alongside. A change logged after the record was flagged
+      deleted, a change to a deleted record and another table's change are dropped.
+    overrides:
+      macros:
+        is_incremental: false
+      vars:
+        timezone: Australia/Sydney
+    given:
+      - input: source('logs__tamanu', 'changes')
+        format: sql
+        rows: |
+          select '00000000-0000-0000-0000-000000000001' as id, 'location_groups' as table_name, 'rec_1' as record_id, '2024-01-03 20:00:00+00'::timestamptz as logged_at, '2024-01-03 19:59:00+00'::timestamptz as record_updated_at, null::timestamptz as record_deleted_at, 'usr_001' as updated_by_user_id, '{"visibility_status": "historical"}'::jsonb as record_data, 100::bigint as updated_at_sync_tick
+          union all
+          select '00000000-0000-0000-0000-000000000002', 'location_groups', 'rec_1', '2024-01-04 20:00:00+00'::timestamptz, '2024-01-04 20:00:00+00'::timestamptz, '2024-01-04 20:00:00+00'::timestamptz, 'usr_001', '{"visibility_status": "historical"}'::jsonb, 200::bigint
+          union all
+          select '00000000-0000-0000-0000-000000000003', 'location_groups', 'rec_deleted', '2024-01-03 20:00:00+00'::timestamptz, '2024-01-03 20:00:00+00'::timestamptz, null::timestamptz, 'usr_001', '{"visibility_status": "historical"}'::jsonb, 100::bigint
+          union all
+          select '00000000-0000-0000-0000-000000000004', 'departments', 'rec_1', '2024-01-03 20:00:00+00'::timestamptz, '2024-01-03 20:00:00+00'::timestamptz, null::timestamptz, 'usr_001', '{"visibility_status": "historical"}'::jsonb, 100::bigint
+
+      - input: source('tamanu', 'location_groups')
+        format: sql
+        rows: |
+          select 'rec_1' as id, 'fac_1' as facility_id, null::timestamptz as deleted_at
+          union all
+          select 'rec_deleted', 'fac_1', '2024-01-05 00:00:00+00'::timestamptz
+
+    expect:
+      format: sql
+      rows: |
+        select '00000000-0000-0000-0000-000000000001' as changelog_id, 'rec_1' as location_group_id, '2024-01-04 07:00:00'::timestamp as logged_at, '2024-01-04 06:59:00'::timestamp as record_updated_at, '2024-01-03 20:00:00'::timestamp as logged_at_utc, '2024-01-03 19:59:00'::timestamp as record_updated_at_utc, 'usr_001' as updated_by_user_id, 100::bigint as updated_at_sync_tick, '{"visibility_status": "historical"}'::jsonb as record_data

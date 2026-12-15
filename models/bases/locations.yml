@@ -32,6 +32,9 @@ models:
       - name: visibility_status
         data_type: text
         description: "{{ doc('generic__visibility_status') }} in locations."
+      - name: updated_datetime
+        data_type: timestamp
+        description: "{{ doc('generic__updated_at') }} in locations, in deployment-local time."
       - name: updated_at_sync_tick
         data_type: bigint
         description: "{{ doc('generic__updated_at_sync_tick') }}"

@@ -8,6 +8,7 @@ select
     name,
     facility_id,
     visibility_status,
+    updated_at at time zone '{{ var("timezone") }}' as updated_datetime,
     updated_at_sync_tick
 from {{ source('tamanu', 'location_groups') }}
 where deleted_at is null
