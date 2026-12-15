@@ -292,5 +292,7 @@ where trim(t.d) not in (
         'program_registry_id',
         -- inpatient_census's and inpatient_available_bed's bed flag: the location holds one
         -- patient, so occupancy counts the patients who are in a bed
-        'is_bed'
+        'is_bed',
+        -- inpatient_census_snapshot's time of day, as 'HH:MM' in the deployment's local time
+        'snapshot_time'
     )
