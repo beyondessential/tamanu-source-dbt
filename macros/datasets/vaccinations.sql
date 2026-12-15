@@ -20,6 +20,7 @@ administered_circumstances as (
 )
 
 select
+    av.id as vaccination_id,
     p.display_id,
     p.first_name,
     p.last_name,
