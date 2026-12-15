@@ -260,7 +260,7 @@ D5 wide format, plus the disaggregation/measure columns below. Every column is o
   split as `patient_days` (BL-021) -- an exception to BL-024, since an admission row is not a
   discharge. Left joined and coalesced to `'Not recorded'` on a separation row, never NULL there
   (AC-027). This carries the discharging ward only; it does not count transfers between wards
-  (OQ-001) or occupancy (OQ-002) (MAUI-7122).
+  (OQ-001) or occupancy (`metric__inpatient_census`) (MAUI-7122).
 - **BL-028 (admission location group id):** `admission_location_group_id` is
   `locations.location_group_id` of the same admission segment's location BL-026 resolves, carried
   as the raw Tamanu id so a consumer can key a ward on an identifier that survives a rename of
@@ -375,13 +375,13 @@ Two rows in `documentations/metrics/inpatient.yml`, both `kind: metric`, `unit: 
 | `metric__emergency_visit` / `metric__emergency_stay` | Cover the ED side of the encounter; `is_admitted` there and `is_admitted_via_emergency` here describe the same admissions from opposite ends |
 | `int__inpatient_admission` | The shared base this metric projects |
 | `metric__inpatient_transfer` | Location changes within these admissions, one row per move after the admission segment |
+| `metric__inpatient_census` | The days of these admissions by ward, one row per admitted patient per day, and the beds to form occupancy over |
 | `ds__admissions` / `ds__sn_<network>_admissions` | Unrelated, pre-existing Tamanu-report-layer admissions dataset (raw `encounters`, not OMOP) — not reconciled with this metric |
 
 ## Open questions
 
 | ID | Question | Owner | Due |
 |---|---|---|---|
-| OQ-002 | Bed occupancy / census (`data-staging`'s `ds__inpatient_census`, `fct_bed_occupancy`) is a point-in-time snapshot, not a per-event grain — it does not fit the D5 metric shape used here and would need a date-spine model. Deferred out of scope for this spec. | bes-maui | TBD |
 | OQ-003 | Which Tupaia dashboard or Tamanu report is the first consumer, and does it need `admission_ward_id` resolved to a name at the data-table layer (as `principal_diagnosis__icd10_chapter` etc. are)? | bes-maui | TBD |
 | OQ-004 | `is_readmission_within_30_days` (BL-016) counts a readmission to *any* facility in the deployment, not just the discharging one — a patient discharged from one facility and admitted to another 10 days later still counts. Revisit if a consumer specifically wants same-facility-only. | bes-maui | TBD |
 | OQ-005 | On release 2.54's data, 502 closed admissions have a recorded discharge earlier than the recorded admission (already flagged by AC-012/AC-015 as WARN). BL-021 reads these as `patient_days = -1` rather than excluding the row, so a consumer must filter `patient_days = -1` out of its average length of stay (BL-023) rather than this being handled upstream. Revisit whether the row should be excluded entirely once the source data issue is understood, and whether `-1` needs promoting to a registered disaggregation of its own. | bes-maui | TBD |
