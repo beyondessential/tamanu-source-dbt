@@ -205,7 +205,7 @@ Facility, Drug
 
 **Report Description**
 
-This report generates a list of all patients that have had an encounter ended within the specified report parameters. Each row in the report represents an encounter, including details of the patient and their encounter. Patients are listed in order of the most recent encounter end date and time. Sensitive facilities and test patients are excluded.
+This report generates a list of all patients that have had an encounter ended within the specified report parameters. Each row in the report represents an encounter, including details of the patient and their encounter. Patients are listed in order of the most recent encounter end date and time. Sensitive facilities and test patients are excluded. When filtering by encounter type, Outpatient and Emergency are decided by the type the encounter started as, and Inpatient includes any encounter that was admitted, so an emergency encounter that was admitted is counted under both Emergency and Inpatient.
 
 The below information is included for each encounter:
 - Encounter start and end dates and times with length of stay.
@@ -228,7 +228,7 @@ All clinical data is listed chronologically within each cell. The below is a sum
 
 **Filters**
 
-Facility, Department, Area, Patient billing type, Supervising clinician
+Facility, Department, Area, Patient billing type, Supervising clinician, Encounter type
 
 **Default date range**: 7days
 
@@ -239,7 +239,7 @@ Facility, Department, Area, Patient billing type, Supervising clinician
 
 **Report Description**
 
-This report generates a list of all patients that have had an encounter started within the specified report parameters, including encounters that have not yet been discharged. Each row in the report represents an encounter, including details of the patient and their encounter. Patients are listed in order of the most recent encounter start date and time. Sensitive facilities and test patients are excluded.
+This report generates a list of all patients that have had an encounter started within the specified report parameters, including encounters that have not yet been discharged. Each row in the report represents an encounter, including details of the patient and their encounter. Patients are listed in order of the most recent encounter start date and time. Sensitive facilities and test patients are excluded. When filtering by encounter type, Outpatient and Emergency are decided by the type the encounter started as, and Inpatient includes any encounter that was admitted, so an emergency encounter that was admitted is counted under both Emergency and Inpatient.
 
 The below information is included for each encounter:
 - Encounter start and end dates and times with length of stay.
@@ -262,7 +262,7 @@ All clinical data is listed chronologically within each cell. The below is a sum
 
 **Filters**
 
-Facility, Department, Area, Patient billing type, Supervising clinician
+Facility, Department, Area, Patient billing type, Supervising clinician, Encounter type
 
 **Default date range**: 7days
 
@@ -400,7 +400,11 @@ Village, Doctor/Nurse
 
 **Report Description**
 
-This report provides a summary of all invoice products, including their insurable status, category, pricing and charging type across all price lists, and insurance coverage across all insurance plans.
+This report provides a summary of all invoice products, including their insurable status, category, pricing and charging type across all price lists, and insurance coverage across all insurance plans. When a facility is selected, only products available at that facility are listed, and price and charging values are shown only for the price lists that apply to that facility.
+
+**Filters**
+
+Facility
 
 **Default date range**: allTime
 
@@ -812,14 +816,17 @@ Facility, Role, Designation
 
 **Report Description**
 
-This report generates a list of all patients that have a vaccination record deleted or updated from 'Not given' to 'Given'. Patients are listed alphabetically by last name and date of vaccination in chronological order. 
+This report generates a list of all patients that have a vaccination record deleted or updated from 'Not given' to 'Given'. Patients are listed alphabetically by last name and date of vaccination in chronological order. There is one row for each change of status, and the date range is the date of the vaccination. Every change of a vaccination in the range is listed, whenever the change was made. 
 
 The report includes the following information in addition to the vaccination date and name:
 Vaccination status: Where 'Recorded in error' is the status of a deleted record and 'Historical' is the status of a vaccine recorded as 'Not given' that is now recorded as 'Given'
 Vaccine recorded by: The username associated with the person logged into Tamanu at the time the vaccine record was originally created
 Given by: The healthcare worker that was recorded as administering the now deleted vaccination record 
-Record modified by: The username associated with the person logged into Tamanu at the time the vaccine record was deleted
-Record modification date: The date the vaccination record was deleted from Tamanu 
+Change number: The position of the change among the status changes of that vaccination record
+Record modified by: The user who made the change, from Tamanu's change history
+Record modification date: When the change was made
+Previous status: The status the record had before the change. Blank for the first entry in the record's change history
+Status after change: The status the record had after the change
  
 
 **Filters**
