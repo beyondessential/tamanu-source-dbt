@@ -86,7 +86,7 @@ to the last complete month, **in which the registration was active at the month 
 - **BL-010:** `currently_at_id` is Tamanu's current value, applied to every month — Tamanu keeps
   no history of it outside the change log. `facility_id` is the registering facility.
 - **BL-011:** `age_years` is age at the month end, unbanded.
-- **BL-012:** `pii: true`, `classification: restricted`; no `data_table_*` meta, as for the
+- **BL-012:** `pii: false`, `classification: restricted`; no `data_table_*` meta, as for the
   enrolment metric (its BL-011, BL-013).
 
 ## Acceptance criteria

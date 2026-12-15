@@ -9,7 +9,7 @@ models:
     meta:
       owner: bes-maui
       domain: clinical
-      pii: true
+      pii: false
       classification: restricted
   data_tests:
   - dbt_utils.unique_combination_of_columns:

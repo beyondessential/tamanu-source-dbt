@@ -12,9 +12,9 @@ models:
       meta:
         owner: bes-maui
         domain: clinical
-        # BL-012: patient-identifiable for the same reasons as the enrolment metric -- subject_id
-        # embeds the patient id, and registry membership is itself the sensitive fact.
-        pii: true
+        # BL-012: classified as the enrolment metric is. subject_id is pseudonymous and a row
+        # carries no direct identifier, and registry membership is health information.
+        pii: false
         classification: restricted
     data_tests:
       # AC-001 (BL-001): one row per enrolment per month. A duplicate would double-count a
