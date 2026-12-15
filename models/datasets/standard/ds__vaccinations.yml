@@ -12,6 +12,9 @@ models:
         pii: true
         classification: restricted
     columns:
+      - name: vaccination_id
+        data_type: character varying(255)
+        description: "{{ doc('generic__id') }} of the vaccination record."
       - name: display_id
         data_type: character varying(255)
         description: "{{ doc('patients__display_id') }}"
