@@ -42,7 +42,7 @@ The below information is included for each discharge:
 - Number of times the discharge was edited after it was first recorded.
 - Primary and secondary diagnoses recorded against the encounter, with their diagnosis codes in separate columns.
 
-Discharges recorded before change logging was enabled on this deployment show no recorded date and time, no days between discharge and recording, and no recording user or edit count.
+Discharges recorded before change logging was enabled on this deployment fall back to the discharge record's creation time, and show no recording user or edit count.
 
 **Filters**
 
@@ -269,7 +269,7 @@ Facility, Department, Area, Patient billing type, Supervising clinician
 
 ---
 
-### Hospital admissions by area summary *(sensitive version available)*
+### Hospital admissions by area summary
 
 **Report Description**
 
@@ -295,7 +295,7 @@ Facility, Area
 
 ---
 
-### Hospital admissions by department summary *(sensitive version available)*
+### Hospital admissions by department summary
 
 **Report Description**
 
@@ -318,7 +318,7 @@ Facility, Department
 
 ---
 
-### Hospital admissions by location summary *(sensitive version available)*
+### Hospital admissions by location summary
 
 **Report Description**
 
@@ -812,14 +812,17 @@ Facility, Role, Designation
 
 **Report Description**
 
-This report generates a list of all patients that have a vaccination record deleted or updated from 'Not given' to 'Given'. Patients are listed alphabetically by last name and date of vaccination in chronological order. 
+This report generates a list of all patients that have a vaccination record deleted or updated from 'Not given' to 'Given'. Patients are listed alphabetically by last name and date of vaccination in chronological order. There is one row for each change of status, and the date range is the date of the vaccination. Every change of a vaccination in the range is listed, whenever the change was made. 
 
 The report includes the following information in addition to the vaccination date and name:
 Vaccination status: Where 'Recorded in error' is the status of a deleted record and 'Historical' is the status of a vaccine recorded as 'Not given' that is now recorded as 'Given'
 Vaccine recorded by: The username associated with the person logged into Tamanu at the time the vaccine record was originally created
 Given by: The healthcare worker that was recorded as administering the now deleted vaccination record 
-Record modified by: The username associated with the person logged into Tamanu at the time the vaccine record was deleted
-Record modification date: The date the vaccination record was deleted from Tamanu 
+Change number: The position of the change among the status changes of that vaccination record
+Record modified by: The user who made the change, from Tamanu's change history
+Record modification date: When the change was made
+Previous status: The status the record had before the change. Blank for the first entry in the record's change history
+Status after change: The status the record had after the change
  
 
 **Filters**
