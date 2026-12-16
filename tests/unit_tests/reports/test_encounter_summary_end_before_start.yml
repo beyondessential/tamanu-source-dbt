@@ -112,7 +112,7 @@ unit_tests:
       - input: ref('encounter_diagnoses')
         format: sql
         rows: |
-          select null::text as encounter_id, null::text as diagnosis_id, null::boolean as is_primary, null::text as certainty, null::timestamp as datetime
+          select null::text as id, null::text as encounter_id, null::text as diagnosis_id, null::boolean as is_primary, null::text as certainty, null::timestamp as datetime
           where false
 
       - input: ref('encounter_prescriptions')
@@ -142,7 +142,7 @@ unit_tests:
       - input: ref('procedures')
         format: sql
         rows: |
-          select null::text as encounter_id, null::date as date, null::text as procedure_type_id, null::text as location_id, null::text as note, null::text as completed_note
+          select null::text as id, null::text as encounter_id, null::date as date, null::text as procedure_type_id, null::text as location_id, null::text as note, null::text as completed_note
           where false
 
       - input: ref('lab_requests')

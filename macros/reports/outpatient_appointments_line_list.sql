@@ -26,23 +26,20 @@
 {%- set to_bound = parameter('toDate', default_value='2025-01-31', data_type='date') -%}
 
 {%- set appointment_filter -%}
-    -- BL-043: bare-column bounds, widened a day past each exact bound, so a btree index on
-    -- appointments.start_time can prune -- the exact predicate below wraps the column in
-    -- two `at time zone` conversions and can use no index at all. The widening covers the
-    -- :timezone round trip, which can move the value by up to the zone offset in either
-    -- direction; correctness rests on the exact predicate, so the superset only has to be
-    -- a superset.
-    --
-    -- The ::date cast keeps `:toDate + interval` out of interval parsing -- parameter()
-    -- compiles to an untyped placeholder, the same trap BL-029 documents.
-    a.start_datetime >= ({{ from_bound }})::date - interval '1 day'
-    and a.start_datetime < ({{ to_bound }})::date + interval '2 days'
+    -- BL-043: candidate bounds on the stored character(19) start time, widened two days past
+    -- each exact bound. The planner has statistics for the stored column and an index can
+    -- prune it, so the scope is estimated at its real size. Two days covers the largest gap
+    -- between the deployment's zone and the viewer's (UTC+14 against UTC-11). The
+    -- ::character(19) cast keeps the comparison on the operators the index is built with.
+    a.start_time_iso >= to_char(({{ from_bound }})::timestamp - interval '2 days', 'YYYY-MM-DD HH24:MI:SS')::character(19)
+    and a.start_time_iso <= to_char(({{ to_bound }})::timestamp + interval '2 days', 'YYYY-MM-DD HH24:MI:SS')::character(19)
     -- BL-041: the range bounds the appointment's scheduled start time, not when it was
     -- booked -- the opposite of the audit report's BL-029. Tamanu binds fromDate as
     -- start-of-day and toDate as end-of-day (getReportQueryReplacements in ../tamanu), so
-    -- the house `<= toDate` form covers the whole of toDate.
-    and {{ to_user_selected_timezone('a.start_datetime') }} >= {{ from_bound }}
-    and {{ to_user_selected_timezone('a.start_datetime') }} <= {{ to_bound }}
+    -- the house `<= toDate` form covers the whole of toDate. BL-043: written through
+    -- in_user_selected_date_range() so it does not cut the scope's estimate to a handful of
+    -- rows, which turns the creator lookup into a loop rerun once per appointment.
+    and {{ in_user_selected_date_range('a.start_datetime', from_bound, to_bound) }}
     -- BL-045: facilityId is declared by the report config's FacilityField. It went
     -- unreferenced until this macro existed, so a facility selection returned every
     -- facility's appointments.
