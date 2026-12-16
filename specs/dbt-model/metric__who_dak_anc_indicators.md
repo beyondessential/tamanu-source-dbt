@@ -13,7 +13,7 @@
 | **Repo** | `tamanu-source-dbt` |
 | **Linear issue** | [MAUI-6838](https://linear.app/bes/issue/MAUI-6838), [MAUI-7179](https://linear.app/bes/issue/MAUI-7179), [MAUI-7199](https://linear.app/bes/issue/MAUI-7199) |
 | **Created** | 2026-10-21 |
-| **Last updated** | 2026-11-19 |
+| **Last updated** | 2026-12-17 |
 
 ## Purpose
 
@@ -152,8 +152,9 @@ out.
   consumer bands it.
 - **BL-012:** Every row is a count of 1, and coverage is formed downstream against an externally
   supplied expected-pregnancies estimate.
-- **BL-013:** The model is `pii: true`, `classification: restricted` — a row identifies a
-  pregnant woman by date and facility.
+- **BL-013:** A row carries no name, date of birth or contact detail, and `person_id` and
+  `subject_id` are pseudonymous Tamanu ids, so the model is `pii: false`. Its pregnancy and
+  immunisation dates are health information, so it is `classification: restricted`.
 - **BL-016:** A contact with no native or mapped submission that day is still a contact, with no
   element values.
 

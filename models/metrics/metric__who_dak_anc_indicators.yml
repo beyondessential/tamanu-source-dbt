@@ -12,8 +12,9 @@ models:
       meta:
         owner: bes-maui
         domain: clinical
-        # BL-013: a row identifies a pregnant woman by person_id, date and facility
-        pii: true
+        # BL-013: no name, date of birth or contact detail, and person_id and subject_id are
+        # pseudonymous Tamanu ids. Restricted: pregnancy and immunisation dates are health information
+        pii: false
         classification: restricted
     data_tests:
       # AC-001 (BL-005): one row per contact. A duplicate would count a contact twice in any
