@@ -144,4 +144,3 @@ every partition ──► ds__deaths, user-login-activity, clinical__observation
 | Date | Author | Change |
 |---|---|---|
 | 2026-11-24 | Maui team | Every facility-attributed base splits into a standard partition and one per sensitive network, deployments generate the per-network models, and each layer reads the partitions set here (MAUI-7220). |
-| 2026-12-16 | Maui team | BL-030: each partition check compares its link against an array of the partition's links, built once per query, so reports no longer plan a join per check. |
