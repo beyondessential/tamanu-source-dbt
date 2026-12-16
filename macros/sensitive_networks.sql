@@ -99,74 +99,91 @@
 -- facility, is standard (BL-003), and one resolving to a facility in an unlisted network is in
 -- no partition (BL-010). They read the source tables, as only a base may.
 
+-- BL-030 (specs/dbt-model/sensitive-facility-partition.md): `link` checked against `keys`, the
+-- links whose facility is in the partition, read once per query, so the check adds no join to
+-- the query it sits in. `keys` is a select of one non-null id column over tables joined to
+-- `facilities` as `pf`, with no `where`.
+--
+-- A key set bounded by the number of locations is compared as an array. One that grows with the
+-- data, such as every encounter at a network's facilities, sets `grows` and is probed through a
+-- hashed subquery instead, since Postgres scans a runtime array once for every row. `is true`
+-- keeps the planner from turning that `in` into a join.
+{%- macro link_in_partition(link, keys, network=none, grows=false) -%}
+    {%- set in_partition -%}
+        {{ keys }}
+        where {{ 'pf.sensitive_network_id is not null' if network is none else facility_in_partition(network, 'pf.') }}
+    {%- endset -%}
+    {%- if network is none and grows -%}
+        coalesce(({{ link }})::text, '') not in (
+            {{ in_partition }}
+        )
+    {%- elif network is none -%}
+        coalesce(({{ link }})::text, '') <> all(array(
+            {{ in_partition }}
+        ))
+    {%- elif grows -%}
+        (({{ link }})::text in (
+            {{ in_partition }}
+        )) is true
+    {%- else -%}
+        ({{ link }})::text = any(array(
+            {{ in_partition }}
+        ))
+    {%- endif -%}
+{%- endmacro -%}
+
+
 -- A row linked to a facility.
 {%- macro facility_id_in_partition(facility_id, network=none) -%}
-    {%- if network is none -%}
-        not exists (
-            select 1
-            from {{ source('tamanu', 'facilities') }} pf
-            where pf.id = {{ facility_id }}
-                and pf.sensitive_network_id is not null
-        )
-    {%- else -%}
-        exists (
-            select 1
-            from {{ source('tamanu', 'facilities') }} pf
-            where pf.id = {{ facility_id }}
-                and {{ facility_in_partition(network, 'pf.') }}
-        )
-    {%- endif -%}
+    {%- set keys -%}
+        select pf.id::text
+        from {{ source('tamanu', 'facilities') }} pf
+    {%- endset -%}
+    {{ link_in_partition(facility_id, keys, network) }}
 {%- endmacro -%}
 
 
 -- A row linked to a location.
 {%- macro location_id_in_partition(location_id, network=none) -%}
-    {{ 'not ' if network is none }}exists (
-        select 1
+    {%- set keys -%}
+        select pl.id::text
         from {{ source('tamanu', 'locations') }} pl
         join {{ source('tamanu', 'facilities') }} pf on pf.id = pl.facility_id
-        where pl.id = {{ location_id }}
-            and {{ 'pf.sensitive_network_id is not null' if network is none else facility_in_partition(network, 'pf.') }}
-    )
+    {%- endset -%}
+    {{ link_in_partition(location_id, keys, network) }}
 {%- endmacro -%}
 
 
 -- A row linked to a location group.
 {%- macro location_group_id_in_partition(location_group_id, network=none) -%}
-    {{ 'not ' if network is none }}exists (
-        select 1
+    {%- set keys -%}
+        select plg.id::text
         from {{ source('tamanu', 'location_groups') }} plg
         join {{ source('tamanu', 'facilities') }} pf on pf.id = plg.facility_id
-        where plg.id = {{ location_group_id }}
-            and {{ 'pf.sensitive_network_id is not null' if network is none else facility_in_partition(network, 'pf.') }}
-    )
+    {%- endset -%}
+    {{ link_in_partition(location_group_id, keys, network) }}
 {%- endmacro -%}
 
 
 -- BL-006: a prescription takes the partition of the encounter it is prescribed in. An ongoing
 -- prescription with no encounter is standard.
 {%- macro prescription_id_in_partition(prescription_id, network=none) -%}
-    {{ 'not ' if network is none }}exists (
-        select 1
+    {%- set keys -%}
+        select pep.prescription_id::text
         from {{ source('tamanu', 'encounter_prescriptions') }} pep
         join {{ source('tamanu', 'encounters') }} pe on pe.id = pep.encounter_id
         join {{ source('tamanu', 'locations') }} pl on pl.id = pe.location_id
         join {{ source('tamanu', 'facilities') }} pf on pf.id = pl.facility_id
-        where pep.prescription_id = {{ prescription_id }}
-            and {{ 'pf.sensitive_network_id is not null' if network is none else facility_in_partition(network, 'pf.') }}
-    )
+    {%- endset -%}
+    {{ link_in_partition(prescription_id, keys, network, grows=true) }}
 {%- endmacro -%}
 
 
 -- BL-007: a note on an encounter, triage, lab request or imaging request takes that encounter's
 -- partition. A note on a patient or a care plan resolves to no encounter, so it is standard.
 {%- macro note_in_partition(record_type, record_id, network=none) -%}
-    {{ 'not ' if network is none }}exists (
-        select 1
-        from {{ source('tamanu', 'encounters') }} pe
-        join {{ source('tamanu', 'locations') }} pl on pl.id = pe.location_id
-        join {{ source('tamanu', 'facilities') }} pf on pf.id = pl.facility_id
-        where pe.id = case {{ record_type }}
+    {%- set note_encounter_id -%}
+        case {{ record_type }}
             when 'Encounter' then {{ record_id }}
             when 'Triage' then (
                 select pt.encounter_id
@@ -184,8 +201,8 @@
                 where pir.id = {{ record_id }}
             )
         end
-            and {{ 'pf.sensitive_network_id is not null' if network is none else facility_in_partition(network, 'pf.') }}
-    )
+    {%- endset -%}
+    {{ encounter_id_in_partition(note_encounter_id, network) }}
 {%- endmacro -%}
 
 
@@ -193,12 +210,11 @@
 -- location. A base that already joins the encounter passes its location to
 -- location_id_in_partition() instead.
 {%- macro encounter_id_in_partition(encounter_id, network=none) -%}
-    {{ 'not ' if network is none }}exists (
-        select 1
+    {%- set keys -%}
+        select pe.id::text
         from {{ source('tamanu', 'encounters') }} pe
         join {{ source('tamanu', 'locations') }} pl on pl.id = pe.location_id
         join {{ source('tamanu', 'facilities') }} pf on pf.id = pl.facility_id
-        where pe.id = {{ encounter_id }}
-            and {{ 'pf.sensitive_network_id is not null' if network is none else facility_in_partition(network, 'pf.') }}
-    )
+    {%- endset -%}
+    {{ link_in_partition(encounter_id, keys, network, grows=true) }}
 {%- endmacro -%}

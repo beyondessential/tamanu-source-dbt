@@ -144,6 +144,8 @@ text. Each caller applies its own `translate_label`, `to_char` and timezone shif
   request by its panel's name, plus the tests `int__lab_test_panel_attribution` leaves without
   a panel (Tamanu 2.66 lets one request hold both). Items order by `collected_datetime`, then
   name, so a request's several items have a deterministic order.
+- **BL-029:** The encounter notes aggregate is computed once per run, whatever row count the
+  planner estimates for it.
 
 ### Resolution rules
 
@@ -328,6 +330,7 @@ not expected to agree and should not be reconciled.
 | AC-032 | With no group selected every encounter is returned, including one in no group. | BL-026 | `test_encounter_summary_encounter_type_filter_unset` |
 | AC-033 | With no group selected the output is unchanged by BL-025–BL-027, and the plan reads `encounter_history` once with no filter selected. | BL-026, BL-027 | Row-level `except all` both directions against the release database, both date fields, 7-day, 3-month and full windows, every group; `EXPLAIN (ANALYZE)` counts the `encounter_history` scans. Recorded on the PR. |
 | AC-034 | Each of `departmentId`, `locationGroupId` and `encounterTypeGroup`, alone and combined, returns the rows the outer-`where` form returned. | BL-028 | `test_encounter_summary_encounter_type_filter_*` and `test_encounter_summary_history_consolidation` |
+| AC-035 | The plan computes `encounter_notes` once, not once per encounter in scope. | BL-029 | `EXPLAIN (ANALYZE)` on a deployment replica, recorded on the PR |
 
 ## Open questions
 
@@ -370,3 +373,4 @@ not expected to agree and should not be reconciled.
 | 2026-10-28 | BL-025/BL-026: `encounterTypeGroup` filter, classified as the visit metrics behind the Tupaia counts classify an encounter rather than by its type at discharge (MAUI-7063). BL-027: `encounter_history` read once and shared. Numbered to avoid BL-012–BL-024 and AC-016–AC-028, already used by `main`. |
 | 2026-11-24 | The sensitive side is generated per sensitive network, and the macro argument `is_sensitive` is `network` (`specs/dbt-model/sensitive-facility-partition.md`). |
 | 2026-12-02 | BL-028: the department, area and encounter type filters move from the outer `where` into the scope CTE, where the planner can estimate them. `encounter_type_groups` is removed, its rule now stated in the scope filter. BL-004, BL-005 and BL-027 reworded to match. Output unchanged. |
+| 2026-12-16 | BL-029: `encounter_notes` is materialized, so the planner's low estimate for it no longer re-runs the aggregate once per encounter. |

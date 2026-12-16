@@ -26,7 +26,7 @@ which partitions each layer reads.
 | **Linear issue** | [MAUI-7220](https://linear.app/bes/issue/MAUI-7220/split-standard-and-sensitive-facilities-at-the-base-models) |
 | **Repo** | `tamanu-source-dbt` (macros, standard models, generator), `tamanu-dbt-<deployment>` (per-network models) |
 | **Created** | 2026-11-23 |
-| **Last updated** | 2026-11-24 |
+| **Last updated** | 2026-12-16 |
 
 ## Partitions and naming
 
@@ -76,6 +76,7 @@ the survey and product definitions, is not split.
 - **BL-008:** A change-log or metadata base takes the partition of the record it describes, as that record is now.
 - **BL-009:** On an incremental target, a row whose partition changes only through its parent moves at the next full refresh.
 - **BL-010:** A row at a facility whose sensitive network is not in `sensitive_networks` is in no model.
+- **BL-030:** A base's partition check reads the links in the partition once per query and adds no join to the query it sits in.
 
 ### Package and generator
 
@@ -127,6 +128,7 @@ parse.
 | AC-009 | `metric__sn_example_program_registry_enrolment` counts the `example` network's episode, with the standard metric's `metric_id` | BL-022, BL-026 | unit test (`ac_009_*`) |
 | AC-010 | `ref__care_site` holds a facility care site for the standard facility and for the `example` network's | BL-019 | unit test (`ac_010_*`) |
 | AC-011 | `ds__deaths` lists a death whose record is in the `example` partition, and `user-login-activity` names a user's facility there | BL-016 | unit tests (`ac_006_ds__deaths_facility`, `ac_007_user_login_activity_sensitive_facilities`) |
+| AC-012 | The audit discharge line list and the encounter summary run on a deployment replica in about the time they take with the partition checks removed | BL-030 | performance check on a replica, recorded on the PR |
 
 ## Lineage
 
@@ -142,3 +144,4 @@ every partition ──► ds__deaths, user-login-activity, clinical__observation
 | Date | Author | Change |
 |---|---|---|
 | 2026-11-24 | Maui team | Every facility-attributed base splits into a standard partition and one per sensitive network, deployments generate the per-network models, and each layer reads the partitions set here (MAUI-7220). |
+| 2026-12-16 | Maui team | BL-030: each partition check compares its link against an array of the partition's links, built once per query, so reports no longer plan a join per check. |
