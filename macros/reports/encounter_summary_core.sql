@@ -690,7 +690,10 @@ encounter_imaging_requests as (
     group by encounter_id
 ),
 
-encounter_notes as (
+{#- BL-031 (specs/reports/encounter-summary.md): materialized, so the aggregate runs once. BL-011's revision filter leaves the
+    planner estimating a few rows here, and an inlined aggregate it expects that small is
+    re-run for every encounter in scope. -#}
+encounter_notes as materialized (
     select
         n.record_id as encounter_id,
         string_agg(concat(
