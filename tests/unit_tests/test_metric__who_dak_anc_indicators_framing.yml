@@ -25,5 +25,5 @@ unit_tests:
           select 'pat_1'::text as person_id, 1996::int as year_of_birth, 6::int as month_of_birth, 1::int as day_of_birth
     expect:
       rows:
-        - {metric_id: who_dak_anc_contact, variant_id: null, subject_id: 'pat_1;2026-03-04', period_start: '2026-03-04', period_end: '2026-03-04', period_granularity: day, value_numeric: 1, facility_id: fac_1, person_id: pat_1, age_years: 29, contact_number: 2, gestational_age_weeks: 24.5, gravida: 3}
-        - {metric_id: who_dak_anc_contact, variant_id: null, subject_id: 'pat_2;2026-03-05', period_start: '2026-03-05', period_end: '2026-03-05', period_granularity: day, value_numeric: 1, facility_id: null, person_id: pat_2, age_years: null, contact_number: null, gestational_age_weeks: null, gravida: null}
+        - {metric_id: who_dak_anc_contact, variant_id: null, subject_id: 'pat_1;2026-03-04', period_start: '2026-03-04', period_end: '2026-03-04', period_granularity: day, value_numeric: 1, facility_id: fac_1, person_id: pat_1, age_years: 29, contact_number: 2, gestational_age_weeks: 24.5, gravida: 3, tt_dose_1_date: '2026-02-20'}
+        - {metric_id: who_dak_anc_contact, variant_id: null, subject_id: 'pat_2;2026-03-05', period_start: '2026-03-05', period_end: '2026-03-05', period_granularity: day, value_numeric: 1, facility_id: null, person_id: pat_2, age_years: null, contact_number: null, gestational_age_weeks: null, gravida: null, tt_dose_1_date: null}

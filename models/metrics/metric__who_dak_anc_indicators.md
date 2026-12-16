@@ -83,6 +83,14 @@ and the deployment has turned it on, the whole weeks since the last menstrual pe
 from the expected date of delivery, and blank outside 0 to 45 weeks.
 {% enddocs %}
 
+{% docs metric__who_dak_anc_indicators__lmp_date %}
+The first day of the woman's last menstrual period, as recorded on the day of the contact.
+{% enddocs %}
+
+{% docs metric__who_dak_anc_indicators__edd_date %}
+The expected date of delivery, as recorded on the day of the contact.
+{% enddocs %}
+
 {% docs metric__who_dak_anc_indicators__gravida %}
 How many times the woman has been pregnant, including this pregnancy, as recorded on the day of
 the contact. Where none was recorded and the deployment has turned it on, her parity plus her
@@ -97,4 +105,9 @@ on the day of the contact.
 {% docs metric__who_dak_anc_indicators__parity %}
 The number of the woman's previous live births and stillbirths, as recorded on the day of the
 contact.
+{% enddocs %}
+
+{% docs metric__who_dak_anc_indicators__tt_dose_date %}
+The date the woman received this dose of a tetanus toxoid-containing vaccine, as recorded on the day
+of the contact.
 {% enddocs %}
