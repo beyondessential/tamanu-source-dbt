@@ -126,6 +126,14 @@ Generic doc blocks (e.g. `generic__id`, `generic__visibility_status`) are in `mo
 
 Never write inline descriptions in `.yml` files when a `{{ doc() }}` reference exists — always prefer the reusable doc block.
 
+## What reaches the reporting schema
+
+The compiled bundle gives a model a `reporting` view when it sits in a `bases`, `clinical` or
+`surveys` folder, in this package or a deployment's, or when a report or one of those models
+reads it. Any other model, such as a metric or dataset only Tupaia reads, gets no view. Tag a
+model `reporting_schema` to give it a view with no reader. `reporting_schema_nodes()` in
+`scripts/utils/report_utils.py` applies the rule.
+
 ## Reports
 
 Reports live under `models/reports/` and are organised into two categories:
