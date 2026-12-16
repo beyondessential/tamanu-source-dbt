@@ -1,4 +1,4 @@
--- See specs/dbt-model/ds__prescription_administrations.md for BL-003..BL-008, BL-011.
+-- See specs/dbt-model/ds__prescription_administrations.md for BL-003..BL-008, BL-011, BL-012.
 {% macro prescription_administrations_dataset(network=none) %}
 
 -- BL-006: each encounter history entry's department and location hold from its
@@ -75,13 +75,19 @@ left join {{ ref('users') }} prescriber on prescriber.id = pr.prescriber_id
 -- row, with every administration column null
 -- BL-004: records marked as an error were entered in error and never
 -- happened, so they are not joined
-left join {{ partition_ref('medication_administration_records', network) }} mar
+-- BL-012: the doses join their MAR record inside the parentheses, before the pair
+-- joins the prescription. Keep the grouping: joined after, the dose join is keyed on
+-- a MAR id that is null for every prescription never administered, and Postgres
+-- hashes all those rows into one bucket it cannot split
+left join (
+    {{ partition_ref('medication_administration_records', network) }} mar
+    -- BL-005: one row per dose given and a MAR record with no dose (not given, or
+    -- not yet recorded) keeps one row with the dose columns null
+    left join {{ partition_ref('medication_administration_record_doses', network) }} dose on dose.mar_id = mar.id
+    left join {{ ref('users') }} administrator on administrator.id = dose.given_by_user_id
+)
     on mar.prescription_id = pr.id
     and mar.is_error is not true
--- BL-005: one row per dose given; a MAR record with no dose (not given, or
--- not yet recorded) keeps one row with the dose columns null
-left join {{ partition_ref('medication_administration_record_doses', network) }} dose on dose.mar_id = mar.id
-left join {{ ref('users') }} administrator on administrator.id = dose.given_by_user_id
 -- BL-006: the encounter history window in effect when the dose was given, or
 -- when it was due, or when prescribed. Falls back to the encounter's current
 -- department and location when no entry precedes that time
