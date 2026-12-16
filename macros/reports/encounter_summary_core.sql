@@ -92,8 +92,10 @@ to_char(({{ to_bound }})::timestamp + interval '2 days', 'YYYY-MM-DD HH24:MI:SS'
 {%- endset -%}
 
 {%- set scope_filter -%}
-    {{ to_user_selected_timezone('e.' ~ date_field) }} >= {{ from_bound }}
-    and {{ to_user_selected_timezone('e.' ~ date_field) }} <= {{ to_bound }}
+    {# BL-032 (specs/reports/encounter-summary.md): the exact range goes through
+       in_user_selected_date_range(), so the planner estimates the scope from the candidate
+       bounds on the stored columns below rather than a few rows. #}
+    {{ in_user_selected_date_range('e.' ~ date_field, from_bound, to_bound) }}
     {%- if date_field == 'end_datetime' %}
     and e.end_datetime is not null
     {# BL-008. end_datetime is end_date, except where an encounter records an end before its
@@ -403,12 +405,13 @@ encounter_diagnoses as (
                 ', Certainty: ', ed.certainty
             ),
             E'\n'
-            order by ed.is_primary desc, ed.datetime asc
+            -- BL-033: name and id break ties, so the list order is deterministic
+            order by ed.is_primary desc, ed.datetime asc, d.name, ed.id
         ) as diagnoses,
         string_agg(
             d.code,
             '; '
-            order by ed.is_primary desc, ed.datetime asc
+            order by ed.is_primary desc, ed.datetime asc, d.name, ed.id
         ) as diagnosis_codes
     from {{ partition_ref('encounter_diagnoses', network) }} ed
     join encounters_in_scope eis
@@ -432,7 +435,8 @@ encounter_prescriptions as (
                 ', Discontinuing reason: ', p.discontinuing_reason
             ),
             '' || E'\n' || ''
-            order by p.datetime
+            -- BL-033: name and id break ties on datetime, so the list order is deterministic
+            order by p.datetime, m.name, p.id
         ) as medications
     from {{ partition_ref('encounter_prescriptions', network) }} ep
     join encounters_in_scope eis
@@ -482,7 +486,8 @@ encounter_procedures as (
                 ', Completed notes: ', p.completed_note
             ),
             E'\n'
-            order by p.date
+            -- BL-033: name and id break ties on date, so the list order is deterministic
+            order by p.date, proc.name, p.id
         ) as procedures
     from {{ partition_ref('procedures', network) }} p
     join encounters_in_scope eis
@@ -620,7 +625,11 @@ notes_current as (
             {{ notes__revision_rank('notes_raw') }} as revision_rank
         from notes_raw
     ) ranked
-    where revision_rank = 1
+    {# BL-032 (specs/reports/encounter-summary.md): a case expression, which the planner
+       estimates at half the ranked notes. As a bare equality on the window's output it keeps
+       0.5% of them, and the imaging-request notes join then rescans this CTE once per
+       imaging request. #}
+    where case when revision_rank = 1 then true else false end
 ),
 
 encounter_notes_deduped as (

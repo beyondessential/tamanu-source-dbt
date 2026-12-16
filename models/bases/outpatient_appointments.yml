@@ -20,6 +20,9 @@ models:
       - name: start_datetime
         data_type: timestamp
         description: "{{ doc('appointments__start_time') }}"
+      - name: start_time_iso
+        data_type: character(19)
+        description: "{{ doc('appointments__start_time_iso') }}"
       - name: end_datetime
         data_type: timestamp
         description: "{{ doc('appointments__end_time') }}"
