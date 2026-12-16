@@ -12,8 +12,9 @@ models:
       meta:
         owner: bes-maui
         domain: clinical
-        # BL-013: a row identifies a pregnant woman by person_id, date and facility
-        pii: true
+        # BL-013: no direct identifier, and person_id and subject_id are pseudonymous Tamanu ids,
+        # but antenatal care is health information
+        pii: false
         classification: restricted
     data_tests:
       # AC-001 (BL-005): one row per contact. A duplicate would count a contact twice in any
@@ -112,12 +113,6 @@ models:
       - name: gestational_age_weeks
         data_type: numeric
         description: "{{ doc('metric__who_dak_anc_indicators__gestational_age_weeks') }}"
-      - name: lmp_date
-        data_type: date
-        description: "{{ doc('metric__who_dak_anc_indicators__lmp_date') }}"
-      - name: edd_date
-        data_type: date
-        description: "{{ doc('metric__who_dak_anc_indicators__edd_date') }}"
       - name: gravida
         data_type: integer
         description: "{{ doc('metric__who_dak_anc_indicators__gravida') }}"
@@ -127,18 +122,3 @@ models:
       - name: parity
         data_type: integer
         description: "{{ doc('metric__who_dak_anc_indicators__parity') }}"
-      - name: tt_dose_1_date
-        data_type: date
-        description: "{{ doc('metric__who_dak_anc_indicators__tt_dose_date') }}"
-      - name: tt_dose_2_date
-        data_type: date
-        description: "{{ doc('metric__who_dak_anc_indicators__tt_dose_date') }}"
-      - name: tt_dose_3_date
-        data_type: date
-        description: "{{ doc('metric__who_dak_anc_indicators__tt_dose_date') }}"
-      - name: tt_dose_4_date
-        data_type: date
-        description: "{{ doc('metric__who_dak_anc_indicators__tt_dose_date') }}"
-      - name: tt_dose_5_date
-        data_type: date
-        description: "{{ doc('metric__who_dak_anc_indicators__tt_dose_date') }}"

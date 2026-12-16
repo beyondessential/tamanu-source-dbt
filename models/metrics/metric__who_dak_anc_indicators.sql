@@ -34,16 +34,10 @@ select
     {{ age_years('c.contact_day', 'p') }} as age_years,
     c.contact_number,
     c.gestational_age_weeks,
-    c.lmp_date,
-    c.edd_date,
+    -- BL-013: no personal date beyond the contact day
     c.gravida,
     c.miscarriages_abortions,
-    c.parity,
-    c.tt_dose_1_date,
-    c.tt_dose_2_date,
-    c.tt_dose_3_date,
-    c.tt_dose_4_date,
-    c.tt_dose_5_date
+    c.parity
 
 from contacts c
 left join person p on p.person_id = c.patient_id

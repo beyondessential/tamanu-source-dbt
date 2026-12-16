@@ -13,7 +13,7 @@
 | **Repo** | `tamanu-source-dbt` |
 | **Linear issue** | [MAUI-6838](https://linear.app/bes/issue/MAUI-6838), [MAUI-7179](https://linear.app/bes/issue/MAUI-7179), [MAUI-7199](https://linear.app/bes/issue/MAUI-7199) |
 | **Created** | 2026-10-21 |
-| **Last updated** | 2026-11-19 |
+| **Last updated** | 2026-12-17 |
 
 ## Purpose
 
@@ -113,12 +113,9 @@ vars:
 | `age_years` | integer | Her age in whole years at the contact. A measure, unbanded |
 | `contact_number` | integer | `ANC.A7.DE12` *ANC contact number*, as recorded |
 | `gestational_age_weeks` | numeric | `ANC.B6.DE17` *Gestational age*, as recorded that day, or worked out where the deployment turns it on (BL-017) |
-| `lmp_date` | date | `ANC.B6.DE14` *Last menstrual period (LMP) date* |
-| `edd_date` | date | `ANC.B6.DE22` *Expected date of delivery (EDD)* |
 | `gravida` | integer | `ANC.B6.DE24` *Number of pregnancies (gravida)*, as recorded, or worked out where the deployment turns it on (BL-018) |
 | `miscarriages_abortions` | integer | `ANC.B6.DE25` *Number of miscarriages and/or abortions* |
 | `parity` | integer | `ANC.B6.DE32` *Parity* |
-| `tt_dose_1_date` … `tt_dose_5_date` | date | `ANC.B10.DE166`, `DE168`, `DE170`, `DE172`, `DE174` *Date tetanus toxoid 1–5 immunization was received* |
 
 Every element column is the value recorded on a native or mapped form for the woman on the contact
 day (BL-007), so a contact with no form that day has none, apart from what BL-017 and BL-018 work
@@ -152,8 +149,9 @@ out.
   consumer bands it.
 - **BL-012:** Every row is a count of 1, and coverage is formed downstream against an externally
   supplied expected-pregnancies estimate.
-- **BL-013:** The model is `pii: true`, `classification: restricted` — a row identifies a
-  pregnant woman by date and facility.
+- **BL-013:** A row carries no name, date of birth or personal date other than the contact day, and
+  `person_id` and `subject_id` are pseudonymous Tamanu ids, but antenatal care is health
+  information, so the model is `pii: false`, `classification: restricted`.
 - **BL-016:** A contact with no native or mapped submission that day is still a contact, with no
   element values.
 
