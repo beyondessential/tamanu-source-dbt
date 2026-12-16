@@ -92,6 +92,8 @@ Both datasets expose the same columns. Types and descriptions are in the model `
 - **BL-010:** The doses base excludes soft-deleted doses, doses marked removed (`is_removed`), doses whose MAR record or prescription is soft-deleted, and doses of the test patient.
 - **BL-011:** `administered_by` is the user who gave the dose (`given_by_user_id`), not the user who recorded it.
 - **BL-012:** Doses join their MAR record before the MAR record joins the prescription, so no join is keyed on the MAR id of a prescription never administered.
+- **BL-013:** The prescriptions base keeps a prescription that is not deleted and has a live encounter prescription on a live encounter of a patient other than the test patient, or a live patient ongoing prescription of a live patient other than the test patient.
+- **BL-014:** The prescriptions base reads the prescriptions with an encounter link and those with only an ongoing link as two disjoint branches, so that neither link test runs once per prescription.
 
 ## Acceptance criteria
 
@@ -105,6 +107,8 @@ Both datasets expose the same columns. Types and descriptions are in the model `
 | AC-006 | A removed dose is excluded from the doses base | BL-010 | Unit test `test_medication_administration_record_doses_excludes_removed` |
 | AC-007 | A patient transferred between two doses shows the first dose's ward and the second dose's new ward, and a prescription before the transfer shows the original ward, even though the encounter's current ward is the new one | BL-006 | Unit test `test_ds__prescription_administrations_grain` |
 | AC-008 | Grouping the dose join with its MAR record changes no row of the dataset | BL-012 | Row comparison (`except all`, both directions) against the ungrouped form on a deployment replica, recorded on the PR. Not unit-testable: the fixture rows join the same way under either grouping |
+| AC-009 | The prescriptions base returns, once each, exactly the prescriptions that meet BL-013 | BL-013, BL-014 | Row comparison (`except all`, both directions) of the whole base on a deployment replica against a query applying BL-013 as one filter, recorded on the PR |
+| AC-010 | A prescription with both an encounter link and an ongoing link appears once, and one with only an ongoing link appears | BL-013, BL-014 | Unit test `test_prescriptions_patient_scope` |
 
 ## Lineage
 
