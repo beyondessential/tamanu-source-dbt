@@ -29,6 +29,7 @@ unit_tests:
             '2026-04-05 01:50:00'::timestamp as record_updated_at,
             '2026-04-04 14:50:00'::timestamp as logged_at_utc,
             '2026-04-04 14:50:00'::timestamp as record_updated_at_utc,
+            ('2026-04-04 14:50:00'::timestamp at time zone 'UTC') as logged_at_tz,
             'usr_001'::text as updated_by_user_id,
             100::bigint as updated_at_sync_tick,
             '{"start_time":"2026-04-20 09:00:00","end_time":"2026-04-20 09:30:00","patient_id":"pat_001","clinician_id":"cli_001","location_group_id":"lg_a","appointment_type_id":"apt_001","is_high_priority":false,"status":"Confirmed","schedule_id":null}'::jsonb as record_data
@@ -41,6 +42,7 @@ unit_tests:
             '2026-04-05 02:40:00'::timestamp,
             '2026-04-04 15:40:00'::timestamp,
             '2026-04-04 15:40:00'::timestamp,
+            ('2026-04-04 15:40:00'::timestamp at time zone 'UTC'),
             'usr_002'::text,
             200::bigint,
             '{"start_time":"2026-04-20 09:00:00","end_time":"2026-04-20 09:30:00","patient_id":"pat_001","clinician_id":"cli_002","location_group_id":"lg_a","appointment_type_id":"apt_001","is_high_priority":false,"status":"Confirmed","schedule_id":null}'::jsonb
@@ -53,6 +55,7 @@ unit_tests:
             '2026-04-05 02:20:00'::timestamp,
             '2026-04-04 16:20:00'::timestamp,
             '2026-04-04 16:20:00'::timestamp,
+            ('2026-04-04 16:20:00'::timestamp at time zone 'UTC'),
             'usr_002'::text,
             300::bigint,
             '{"start_time":"2026-04-20 09:00:00","end_time":"2026-04-20 09:30:00","patient_id":"pat_001","clinician_id":"cli_003","location_group_id":"lg_a","appointment_type_id":"apt_001","is_high_priority":false,"status":"Confirmed","schedule_id":null}'::jsonb

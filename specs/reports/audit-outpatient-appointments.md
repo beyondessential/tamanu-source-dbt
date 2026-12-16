@@ -129,12 +129,10 @@ review obligation, not an automated one (DV-007).
   `lag()`/`first_value()`/`change_sequence` need an appointment's entire history to be
   correct. Every candidate predicate is re-applied at the end, so correctness never depends
   on the early filter being exact.
-- **BL-039:** The candidate filter applies the final `WHERE`'s own predicate,
-  `to_user_selected_timezone(logged_at)` over `[fromDate, toDate + 1 day)`, to the same local
-  `logged_at` that `modified_datetime` carries, so it keeps exactly the rows the final `WHERE`
-  keeps and needs no widening. The scan reaches the change log through the
-  `(table_name, record_id)` index, which beats a bare-column filter on the `logged_at` BRIN
-  index (MAUI-6960).
+- **BL-039:** The candidate filter bounds the stored `logged_at_tz` two days wider than
+  `[fromDate, toDate + 1 day)` in the deployment's zone, then applies the final `WHERE`'s own
+  predicate to the local `logged_at` that `modified_datetime` carries, so it keeps exactly the
+  rows the final `WHERE` keeps. Both exact predicates are written as `case` expressions.
 - **BL-031:** The windowed extraction is centralised in
   `outpatient_appointments_change_history(record_id_filter=none)`, called through
   `outpatient_appointments_audit_core()`: filtered by the report (BL-030) and filtered by the
@@ -194,7 +192,8 @@ review obligation, not an automated one (DV-007).
 - **BL-037:** `bases/outpatient_appointments_change_logs` carries the change-log filters
   and no window functions, and exposes `logged_at` and `record_updated_at` in the
   deployment's local time like every other change-log base, plus the sort-only
-  `logged_at_utc` and `record_updated_at_utc` that BL-024 orders by, because both the report (by date) and the dataset (by tick) must
+  `logged_at_utc` and `record_updated_at_utc` that BL-024 orders by and the stored
+  `logged_at_tz` that BL-039 bounds, because both the report (by date) and the dataset (by tick) must
   narrow the log *before* the windowed reconstruction. Filtering the windowed base cannot
   work: Postgres pushes neither a date nor a partition-key predicate below a `WindowAgg`,
   as measurement confirmed. A window-free base is what keeps the early filter possible while
@@ -225,7 +224,7 @@ shared-core refactor.
 | AC-038 | Two edits inside a DST fall-back's repeated hour number in the order they were made, each naming the value it replaced | BL-024 | **passed** — `test_audit_outpatient_appointments_dst_fall_back` |
 | AC-032 | With `facilityId` set, an appointment whose events span two facilities returns the event at that facility, with the `change_number` it has unfiltered | BL-033 | **passed** — `test_audit_outpatient_appointments_facility_pushdown` |
 | AC-033 | An edit made today to an appointment scheduled months out appears; a months-old edit to an appointment scheduled today does not | BL-029 | **passed** — `test_audit_outpatient_appointments_filters_on_edit_time` |
-| AC-034 | The candidate filter is the final `WHERE`'s predicate on the same value | BL-039 | holds by construction; `EXPLAIN` on Samoa (MAUI-6960): 0.93 s warm, against 1.3 s for the earlier bare-column filter |
+| AC-034 | The report returns the same rows as the final `WHERE` alone, with `:timezone` unset, UTC+14 and UTC−11 | BL-039 | row comparison on a replica, not unit-testable |
 
 Performance (BL-030) was measured on a populated replica: cost was previously flat across a
 far wider date range because the window functions processed the whole history either way;
@@ -281,6 +280,11 @@ _None._
   `changes_updated_at_sync_tick_index` is baseline and untouched by the two migrations that
   changed the others, but this came from migration history, not a live `pg_indexes` check —
   and which indexes exist depends on the migrations a deployment has run. Confirm per target.
+- **BL-039's bound relies on an index central servers carry from Tamanu 2.69.**
+  `changes_table_name_logged_at` is built on central only, so a `thisFacility` run on a
+  facility server has only the `changes_logged_at` BRIN index to serve the bound, the plan
+  MAUI-6960 measured slower on central. The cost on a facility server is to confirm with
+  `EXPLAIN` there.
 - **`logged_at` is the edit time, not a sync timestamp.** A changelog entry is authored once
   on the server where the change happened and copied verbatim to its peer, which pauses
   auditing while applying, so neither `logged_at` nor `updated_by_user_id` is restamped in

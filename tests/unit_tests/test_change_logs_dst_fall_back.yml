@@ -204,9 +204,9 @@ unit_tests:
     expect:
       format: sql
       rows: |
-        select 'chg_002' as changelog_id, 'appt_a' as appointment_id, '2026-04-05 02:40:00'::timestamp as logged_at, '2026-04-05 02:40:00'::timestamp as record_updated_at, '2026-04-04 15:40:00'::timestamp as logged_at_utc, '2026-04-04 15:40:00'::timestamp as record_updated_at_utc, 'usr_002' as updated_by_user_id, 200::bigint as updated_at_sync_tick, '{"patient_id":"pat_001","appointment_type_id":"appt_type_1","status":"Arrived"}'::jsonb as record_data
+        select 'chg_002' as changelog_id, 'appt_a' as appointment_id, '2026-04-05 02:40:00'::timestamp as logged_at, '2026-04-05 02:40:00'::timestamp as record_updated_at, '2026-04-04 15:40:00'::timestamp as logged_at_utc, '2026-04-04 15:40:00'::timestamp as record_updated_at_utc, '2026-04-04 15:40:00+00'::timestamptz as logged_at_tz, 'usr_002' as updated_by_user_id, 200::bigint as updated_at_sync_tick, '{"patient_id":"pat_001","appointment_type_id":"appt_type_1","status":"Arrived"}'::jsonb as record_data
         union all
-        select 'chg_003', 'appt_a', '2026-04-05 02:20:00'::timestamp, '2026-04-05 02:20:00'::timestamp, '2026-04-04 16:20:00'::timestamp, '2026-04-04 16:20:00'::timestamp, 'usr_003', 300, '{"patient_id":"pat_001","appointment_type_id":"appt_type_1","status":"Seen"}'::jsonb
+        select 'chg_003', 'appt_a', '2026-04-05 02:20:00'::timestamp, '2026-04-05 02:20:00'::timestamp, '2026-04-04 16:20:00'::timestamp, '2026-04-04 16:20:00'::timestamp, '2026-04-04 16:20:00+00'::timestamptz, 'usr_003', 300, '{"patient_id":"pat_001","appointment_type_id":"appt_type_1","status":"Seen"}'::jsonb
 
   - name: test_int__registration_status_history_dst_fall_back
     model: int__registration_status_history
