@@ -131,12 +131,10 @@ is not run by CI. Keeping a clause true to its code is a review obligation.
 
   `appointmentStatus` is a multi-select. Nothing selected returns every status, and the selection goes
   through an array constructor, which stays valid when the form's empty selection expands to nothing.
-- **BL-043:** The date range is expressed twice. The exact predicate (BL-041) wraps the
-  column in `to_user_selected_timezone()`, so no index on `appointments.start_time` is
-  usable; a second pair of bounds compares the bare column against `(:bound)::date` widened
-  a day past each exact bound, which an index can prune. The widening absorbs the
-  `:timezone` round trip, which can move the value by up to the zone offset in either
-  direction, so the bare-column pair is always a strict superset of the exact one.
+- **BL-043:** The scope bounds the stored `start_time` (`start_time_iso`) two days wider
+  than the exact range at each end, and writes the exact range (BL-041) through
+  `in_user_selected_date_range()`, so the planner estimates the scope from the stored
+  column's statistics.
 - **BL-044:** `created_by` is the actor on the appointment's earliest surviving change
   event, resolved with `distinct on (appointment_id)` over
   `bases/outpatient_appointments_change_logs` — the window-free projection BL-037 exists
@@ -191,8 +189,8 @@ is not run by CI. Keeping a clause true to its code is a review obligation.
 | AC-045 | A one-month run completes without the change-log window scan | BL-042, BL-044 | **passed** — release replica, January 2025: 11m51s to 15.8s for the identical 14,143 rows |
 | AC-046 | Sensitive-facility appointments never appear in the standard output, or vice versa | BL-045 | not tested — no unit test; the partition is shared with the audit report's AC-027 |
 | AC-047 | Every row returned has a scheduled start within `[fromDate, toDate]` in the viewer's timezone | BL-041 | not tested under the compile branch — see DV-002 |
-| AC-048 | The bare-column bounds are a superset of the exact predicate for any `:timezone` | BL-043 | not tested — unreachable from dbt (DV-002); argued from the maximum zone offset |
-| AC-049 | The bare-column bound leaves an index on `start_time` usable | BL-043 | not tested — needs `EXPLAIN` on a populated replica |
+| AC-048 | The candidate bounds are a superset of the exact predicate for any `:timezone` | BL-043 | Row comparison against the previous form on a deployment replica, with `:timezone` unset, UTC+14 and UTC-11, over one-day, two-week and three-month windows. Not unit-testable (DV-002) |
+| AC-049 | The scope's row estimate is within an order of magnitude of its actual row count | BL-043 | `EXPLAIN (ANALYZE)` on a deployment replica. Not unit-testable |
 | AC-050 | The creator is the actor on the earliest change by UTC log time, including where the creation falls in a DST fall-back's repeated hour | BL-044 | **passed** — `test_outpatient_appointments_line_list_creator_dst_fall_back` |
 | AC-051 | With one or two appointment statuses selected only the appointments with those statuses are returned, and with an empty selection every appointment is returned | BL-049 | `test_outpatient_appointments_status_one`, `test_outpatient_appointments_status_two_selected`, `test_outpatient_appointments_status_empty_list` |
 
@@ -266,9 +264,10 @@ patients, patient_additional_data, users, reference_data ───────�
   creator resolved here diverges from the one the audit report reports, silently. They read
   the same base today precisely because BL-037 put the filters in one place; a change to
   either must keep them together.
-- **BL-043's superset is argued, not measured.** It relies on no timezone offset exceeding
-  a day, which is true of every real zone but is not enforced anywhere. A `:timezone` of a
-  hypothetical far-offset zone would narrow the result set rather than error.
+- **BL-043's superset relies on the zone offsets.** The deployment's zone and the viewer's
+  can be at most 26 hours apart (UTC+14 against UTC-11), inside the two-day widening. A
+  `:timezone` of a hypothetical zone further out would narrow the result set rather than
+  error.
 - **The report must read a central-server database** for `created_by` to be right. A
   facility server holds only partial change history for anything edited elsewhere — the
   audit spec's reasoning applies unchanged, and here it would show a blank or wrong creator

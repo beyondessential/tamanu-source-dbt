@@ -25,3 +25,19 @@
 {{ field }}
 {%- endif -%}
 {%- endmacro -%}
+
+{%- macro in_user_selected_date_range(field, from_bound, to_bound) -%}
+{# True when the field, in the viewer's timezone, falls within [from_bound, to_bound], and
+   false otherwise, including when the field is null. Written as a case expression so the
+   planner estimates it at half the rows it is applied to. The same range written as two
+   comparisons on to_user_selected_timezone() has no statistics behind it, so the planner
+   keeps a fixed 0.5% of the rows, and every join above the filter is planned for a handful
+   of rows. Pair it with a candidate bound on the stored column, which is what the estimate
+   then rests on. #}
+case
+    when {{ to_user_selected_timezone(field) }} >= {{ from_bound }}
+        and {{ to_user_selected_timezone(field) }} <= {{ to_bound }}
+        then true
+    else false
+end
+{%- endmacro -%}

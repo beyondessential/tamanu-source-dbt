@@ -5,6 +5,7 @@ select
     a.id,
     a.created_at at time zone '{{ var("timezone") }}' as created_datetime,
     a.start_time::timestamp as start_datetime,
+    a.start_time as start_time_iso,
     a.end_time::timestamp as end_datetime,
     a.patient_id,
     a.clinician_id,
