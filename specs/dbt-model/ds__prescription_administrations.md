@@ -91,6 +91,7 @@ Both datasets expose the same columns. Types and descriptions are in the model `
 - **BL-009:** The prescriptions base now exposes `notes`.
 - **BL-010:** The doses base excludes soft-deleted doses, doses marked removed (`is_removed`), doses whose MAR record or prescription is soft-deleted, and doses of the test patient.
 - **BL-011:** `administered_by` is the user who gave the dose (`given_by_user_id`), not the user who recorded it.
+- **BL-012:** Doses join their MAR record before the MAR record joins the prescription, so no join is keyed on the MAR id of a prescription never administered.
 
 ## Acceptance criteria
 
@@ -103,6 +104,7 @@ Both datasets expose the same columns. Types and descriptions are in the model `
 | AC-005 | A MAR record with two doses yields two rows, each with its own `given_time` and giver; a MAR record with no dose yields one row with null dose columns | BL-005, BL-011 | Unit test `test_ds__prescription_administrations_grain` |
 | AC-006 | A removed dose is excluded from the doses base | BL-010 | Unit test `test_medication_administration_record_doses_excludes_removed` |
 | AC-007 | A patient transferred between two doses shows the first dose's ward and the second dose's new ward, and a prescription before the transfer shows the original ward, even though the encounter's current ward is the new one | BL-006 | Unit test `test_ds__prescription_administrations_grain` |
+| AC-008 | Grouping the dose join with its MAR record changes no row of the dataset | BL-012 | Row comparison (`except all`, both directions) against the ungrouped form on a deployment replica, recorded on the PR. Not unit-testable: the fixture rows join the same way under either grouping |
 
 ## Lineage
 
