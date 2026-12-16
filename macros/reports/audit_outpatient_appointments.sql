@@ -11,11 +11,12 @@
 -- predicate is re-applied in the final WHERE, so correctness never depends on the early
 -- filter being exact.
 --
--- BL-039: the candidate filter applies the same expression to the same value as the final
--- WHERE -- logged_at, in local time, is modified_datetime -- so the candidate set is exactly
--- the rows the final WHERE keeps and needs no widening. It reaches the change log through
--- the changes_table_name_record_id index; a bare-column filter against the logged_at BRIN
--- index measured slower (MAUI-6960).
+-- BL-039: the candidate filter bounds the stored logged_at two days wider than the range, so
+-- the scan reads only that window through the change log's (table_name, logged_at) index. It
+-- then applies the final WHERE's own predicate to the same value -- logged_at, in local time,
+-- is modified_datetime -- so the candidate set is exactly the rows the final WHERE keeps. Both
+-- exact filters are case expressions, so the planner estimates them at half their input rather
+-- than a fixed small fraction of it.
 --
 -- Business logic lives in outpatient_appointments_audit_core() alongside the dataset; this
 -- macro only filters and formats.
@@ -37,11 +38,17 @@ c.appointment_id in (
         on lg2.id = c2.record_data ->> 'location_group_id'
     join {{ partition_ref('facilities', network) }} f2
         on f2.id = lg2.facility_id
-    -- BL-039: the final WHERE's own predicate, on the same value
-    where {{ to_user_selected_timezone('c2.logged_at') }}
-            >= {{ from_bound }}
-        and {{ to_user_selected_timezone('c2.logged_at') }}
-            < {{ to_bound }} + interval '1 day'
+    -- BL-039: a bound on the stored logged_at, two days wider than the range at each end, as the
+    -- viewer's zone can sit up to 26 hours from the deployment's
+    where c2.logged_at_tz >= (({{ from_bound }})::date - interval '2 days') at time zone '{{ var("timezone") }}'
+        and c2.logged_at_tz < ({{ to_bound }} + interval '3 days') at time zone '{{ var("timezone") }}'
+        -- BL-039: the final WHERE's own predicate, on the same value
+        and case
+            when {{ to_user_selected_timezone('c2.logged_at') }} >= {{ from_bound }}
+                and {{ to_user_selected_timezone('c2.logged_at') }} < {{ to_bound }} + interval '1 day'
+                then true
+            else false
+        end
         and case
             when {{ parameter('facilityId') }} is null then true
             else f2.id = {{ parameter('facilityId') }}
@@ -83,12 +90,14 @@ from (
 where
     -- BL-029: filters when the edit was made, not the appointment's scheduled time.
     -- Also the BL-030 safety net -- see header. The whole of toDate is in scope, because
-    -- the time of day an edit was recorded matters here.
-    {{ to_user_selected_timezone('modified_datetime') }}
-        >= {{ from_bound }}
-    and
-    {{ to_user_selected_timezone('modified_datetime') }}
-        < {{ to_bound }} + interval '1 day'
+    -- the time of day an edit was recorded matters here. BL-039: a case expression, for the
+    -- planner's estimate.
+    case
+        when {{ to_user_selected_timezone('modified_datetime') }} >= {{ from_bound }}
+            and {{ to_user_selected_timezone('modified_datetime') }} < {{ to_bound }} + interval '1 day'
+            then true
+        else false
+    end
     and
     case
         when {{ parameter('facilityId') }} is null then true
