@@ -8,10 +8,11 @@ from utils.report_utils import (
 )
 
 
-def _node(name, deps=(), tags=(), materialized="view"):
-    """Build the slice of a manifest node the ordering reads."""
+def _node(name, deps=(), tags=(), materialized="view", folder="bases"):
+    """Build the slice of a manifest node the ordering and selection read."""
     return {
         "name": name,
+        "fqn": ["p", folder, name] if folder else ["p", name],
         "tags": list(tags),
         "depends_on": {"nodes": list(deps)},
         "config": {"materialized": materialized},
@@ -141,6 +142,7 @@ def test_the_script_stamps_the_version_on_the_schema(monkeypatch, tmp_path):
                 "nodes": {
                     "model.tamanu.patients": {
                         "name": "patients",
+                        "fqn": ["tamanu", "bases", "patients"],
                         "tags": [],
                         "depends_on": {"nodes": []},
                         "compiled_path": "compiled/patients.sql",
@@ -264,3 +266,78 @@ def test_reports_and_internal_models_get_no_view():
     )
 
     assert reporting_schema_nodes(manifest, False) == _ids("base")
+
+
+@pytest.mark.parametrize("folder", ["bases", "clinical", "surveys"])
+def test_a_model_in_an_always_shipped_folder_gets_a_view_with_no_reader(folder):
+    manifest = _manifest(model=_node("model", folder=folder))
+
+    assert reporting_schema_nodes(manifest, False) == _ids("model")
+
+
+def test_a_model_nothing_in_the_schema_reads_gets_no_view():
+    manifest = _manifest(
+        base=_node("base"),
+        metric=_node("metric", _ids("base"), folder="metrics"),
+        dataset=_node("dataset", _ids("metric"), folder="datasets"),
+    )
+
+    assert reporting_schema_nodes(manifest, False) == _ids("base")
+
+
+def test_a_model_a_report_reads_gets_a_view_and_so_does_what_it_reads():
+    manifest = _manifest(
+        mapping=_node("mapping", folder="maps"),
+        dataset=_node("dataset", _ids("mapping"), folder="datasets"),
+        report=_node("report", _ids("dataset"), tags=["reports"], folder="reports"),
+    )
+
+    assert reporting_schema_nodes(manifest, False) == _ids("mapping", "dataset")
+
+
+def test_a_model_a_report_reads_through_an_ephemeral_model_gets_a_view():
+    manifest = _manifest(
+        dataset=_node("dataset", folder="datasets"),
+        shared=_node("shared", _ids("dataset"), materialized="ephemeral", folder="intermediate"),
+        report=_node("report", _ids("shared"), tags=["reports"], folder="reports"),
+    )
+
+    assert reporting_schema_nodes(manifest, False) == _ids("dataset")
+
+
+def test_a_model_an_always_shipped_model_reads_gets_a_view():
+    manifest = _manifest(
+        mapping=_node("mapping", folder="maps"),
+        clinical=_node("clinical", _ids("mapping"), folder="clinical"),
+    )
+
+    assert reporting_schema_nodes(manifest, False) == _ids("mapping", "clinical")
+
+
+def test_the_reporting_schema_tag_gives_a_model_a_view_with_no_reader():
+    manifest = _manifest(
+        dataset=_node("dataset", tags=["reporting_schema"], folder="datasets"),
+        metric=_node("metric", folder="metrics"),
+    )
+
+    assert reporting_schema_nodes(manifest, False) == _ids("dataset")
+
+
+def test_a_model_at_the_model_path_root_ships_only_when_read():
+    manifest = _manifest(
+        loose=_node("loose", folder=None),
+        read=_node("read", folder=None),
+        report=_node("report", _ids("read"), tags=["reports"], folder="reports"),
+    )
+
+    assert reporting_schema_nodes(manifest, False) == _ids("read")
+
+
+def test_a_restricted_model_a_report_reads_gets_no_view_without_a_sensitive_network():
+    manifest = _manifest(
+        dataset=_node("dataset", tags=["restricted"], folder="datasets"),
+        report=_node("report", _ids("dataset"), tags=["reports"], folder="reports"),
+    )
+
+    assert reporting_schema_nodes(manifest, False) == []
+    assert reporting_schema_nodes(manifest, True) == _ids("dataset")

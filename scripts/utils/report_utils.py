@@ -20,6 +20,13 @@ VERSION = get_deployment_version()
 DBT_PACKAGE_DIR = os.path.join(BASE_DIR, "dbt_packages", "tamanu_source_dbt")
 VERSION_DIR = os.path.join(BASE_DIR, "compiled", f"v{VERSION}")
 
+# A model in one of these folders, in this package or a deployment's, gets a reporting view
+# whether or not a report reads it: they reshape Tamanu's own tables, and people write their
+# own SQL against them in Tamanu.
+ALWAYS_SHIPPED_FOLDERS = ("bases", "clinical", "surveys")
+# Tag that gives any other model a reporting view of its own.
+REPORTING_SCHEMA_TAG = "reporting_schema"
+
 
 def compile_report(database, sql_file, config_file, output_file):
     """
@@ -293,10 +300,14 @@ def effective_dependencies(manifest, node):
 def reporting_schema_nodes(manifest, has_sensitive_networks):
     """The models the reporting schema creates a view for.
 
-    Every model except the reports themselves, "internal" models and ephemeral
-    models. An ephemeral model is inlined into its consumers and creates nothing
-    in a dbt run, so a view of it would be one no query reads. A "restricted" model
-    is included only when the deployment lists a sensitive network.
+    Every model in a bases, clinical or surveys folder or tagged "reporting_schema", and
+    every model one of those or a report reads, looking through ephemeral models. A model
+    only Tupaia or another analytics consumer reads gets no view.
+
+    The reports themselves, "internal" models and ephemeral models get no view. An
+    ephemeral model is inlined into its consumers and creates nothing in a dbt run, so a
+    view of it would be one no query reads. A "restricted" model is included only when
+    the deployment lists a sensitive network.
 
     Args:
         manifest (dict): The parsed dbt manifest.
@@ -305,15 +316,50 @@ def reporting_schema_nodes(manifest, has_sensitive_networks):
     Returns:
         list: Unique IDs of the models to create, in manifest order.
     """
+    nodes = manifest["nodes"]
+
+    def eligible(key):
+        tags = nodes[key].get("tags", [])
+        return (
+            key.startswith("model")
+            and "internal" not in tags
+            and (has_sensitive_networks or "restricted" not in tags)
+        )
+
+    def shipped_regardless(key):
+        node = nodes[key]
+        return (
+            _model_folder(node) in ALWAYS_SHIPPED_FOLDERS
+            or REPORTING_SCHEMA_TAG in node.get("tags", [])
+        )
+
+    roots = [
+        key
+        for key in nodes
+        if eligible(key) and ("reports" in nodes[key].get("tags", []) or shipped_regardless(key))
+    ]
+
+    selected = set(roots)
+    pending = list(roots)
+    while pending:
+        for dep in effective_dependencies(manifest, pending.pop()):
+            if dep in nodes and dep not in selected and eligible(dep):
+                selected.add(dep)
+                pending.append(dep)
+
     return [
         key
-        for key, node in manifest["nodes"].items()
-        if key.startswith("model")
-        and "reports" not in node.get("tags", [])
-        and "internal" not in node.get("tags", [])
+        for key in nodes
+        if key in selected
+        and "reports" not in nodes[key].get("tags", [])
         and not _is_ephemeral(manifest, key)
-        and (has_sensitive_networks or "restricted" not in node.get("tags", []))
     ]
+
+
+def _model_folder(node):
+    """The top-level folder under the model path a model sits in, or None at its root."""
+    fqn = node.get("fqn", [])
+    return fqn[1] if len(fqn) > 2 else None
 
 
 def order_models_for_schema(manifest, nodes):
@@ -365,8 +411,9 @@ def generate_reporting_schema_script():
     """
     Generates a SQL script to create views in the reporting schema.
 
-    The script creates a view for each model node that is not a report, "internal" or
-    ephemeral (see reporting_schema_nodes). Dependencies between models are resolved
+    The script creates a view for each base, clinical and survey model, each model tagged
+    "reporting_schema", and each model one of those or a report reads, leaving out reports,
+    "internal" and ephemeral models (see reporting_schema_nodes). Dependencies between models are resolved
     before generating the views in the schema, looking through ephemeral models to the
     views they read. Nodes tagged "internal" (e.g. the
     metric_definitions registry) are dbt-package-internal and never materialised into the
