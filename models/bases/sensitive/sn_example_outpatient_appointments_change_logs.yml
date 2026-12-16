@@ -35,6 +35,9 @@ models:
   - name: record_updated_at_utc
     data_type: timestamp
     description: '{{ doc(''logs__changes__record_updated_at_utc'') }}'
+  - name: logged_at_tz
+    data_type: timestamp with time zone
+    description: '{{ doc(''logs__changes__logged_at_tz'') }}'
   - name: updated_by_user_id
     data_type: text
     description: '{{ doc(''logs__changes__updated_by_user_id'') }}'
