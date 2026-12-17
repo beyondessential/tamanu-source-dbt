@@ -16,12 +16,12 @@ range. It shows a laboratory's workload and backlog day by day.
 | **Type** | Tamanu report over `int__lab_requests_history` |
 | **Layer** | `report` |
 | **Materialisation** | `view` |
-| **Status** | `draft` |
+| **Status** | `implemented` |
 | **Owner** | Maui team |
 | **Linear issue** | [MAUI-7334](https://linear.app/bes/issue/MAUI-7334) |
 | **Repo** | `tamanu-source-dbt` |
 | **Created** | 2026-12-17 |
-| **Last updated** | 2026-12-17 |
+| **Last updated** | 2026-12-18 |
 
 ## Grain
 
@@ -56,6 +56,7 @@ Parameters: `fromDate`, `toDate`, `facilityId`, `departmentId`, `labTestCategory
 - **BL-007:** Published on a date counts the requests whose published status is in force on it.
 - **BL-008:** `facilityId`, `departmentId` and `labTestCategoryId` each restrict the requests to that value when set.
 - **BL-009:** The counts are computed from each group's counts of status starts and ends per date, with running totals over the dates, and no status is paired with every date it is in force.
+- **BL-010:** Rows are ordered by date, facility, department and lab test category.
 
 ## Acceptance criteria
 
@@ -63,8 +64,9 @@ Parameters: `fromDate`, `toDate`, `facilityId`, `departmentId`, `labTestCategory
 |---|---|---|---|
 | AC-001 | A request made on day 1, results pending from day 2 and published on day 4 counts as new on day 1, results pending on days 2 and 3, and published on day 4 | BL-002, BL-003, BL-005, BL-006, BL-007 | Unit test `test_lab_requests_summary_running_counts` |
 | AC-002 | A request still results pending counts as results pending on every date of the range from its status date, and a date with no new, pending or published request has no row | BL-001, BL-002, BL-006 | Unit test `test_lab_requests_summary_open_status` |
-| AC-003 | The report returns the same rows as the form that pairs statuses with dates, over one-day, two-week and three-month windows | BL-001 to BL-009 | Row comparison (`except all`, both directions) on a deployment replica, recorded on the PR |
+| AC-003 | The report returns the same rows as a query that pairs each status with every date it is in force, over one-day, two-week and three-month windows | BL-001 to BL-009 | Row comparison (`except all`, both directions) on a deployment replica, recorded on the PR |
 | AC-004 | No plan node produces a row per status per date | BL-009 | `EXPLAIN (ANALYZE)` on a deployment replica, recorded on the PR |
+| AC-005 | With a facility and a lab test category set, only requests at that facility and in that category are counted | BL-008 | Unit test `test_lab_requests_summary_filters` |
 
 ## Lineage
 
@@ -78,9 +80,3 @@ lab_requests, lab_request_logs ──► int__lab_requests_history ──► lab
 |---|---|---|---|
 | OQ-001 | Dates here are the stored datetimes cast to dates, without the viewer's timezone the other reports apply. Should the report convert them, as a separate change after the BL-009 rewrite? | Maui team | after the BL-009 rewrite |
 | OQ-002 | `int__lab_requests_history` keeps one row per request and status, so a request that returns to a status it held before keeps only one of those periods, and which one is not defined. Should the history keep each period? | Maui team | after the BL-009 rewrite |
-
-## Divergence from current code
-
-| ID | Divergence | Resolution |
-|---|---|---|
-| DV-001 | The report joins each status to every date it is in force and counts within each date | Rewrite to BL-009 |
