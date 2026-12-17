@@ -155,7 +155,7 @@ report.reporting.imagingArea,Area to be imaged
 report.reporting.imagingCancellationReason,Reason for cancellation
 report.reporting.imagingCompletedDateTime,Completed date and time
 report.reporting.imagingCompletedRequests,Total requests completed
-report.reporting.imagingPendingRequests,Total requests with a status of pending
+report.reporting.imagingPendingRequests,Total requests not yet completed
 report.reporting.imagingPriority,Priority
 report.reporting.imagingRequestDateTime,Request date and time
 report.reporting.imagingRequestId,Request ID

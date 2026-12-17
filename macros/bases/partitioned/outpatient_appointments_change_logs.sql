@@ -16,6 +16,9 @@ select
     -- order history by these
     c.logged_at at time zone 'UTC' as logged_at_utc,
     c.record_updated_at at time zone 'UTC' as record_updated_at_utc,
+    -- bound-only: the stored logged_at, which the change log's (table_name, logged_at) index
+    -- serves. Bound it no tighter than two days either side of the range wanted
+    c.logged_at as logged_at_tz,
     c.updated_by_user_id,
     c.updated_at_sync_tick,
     c.record_data

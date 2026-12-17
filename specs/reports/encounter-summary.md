@@ -146,6 +146,12 @@ text. Each caller applies its own `translate_label`, `to_char` and timezone shif
   name, so a request's several items have a deterministic order.
 - **BL-031:** The encounter notes aggregate is computed once per run, whatever row count the
   planner estimates for it.
+- **BL-032:** The exact date range and the current-revision note filter are written as case
+  expressions, so the planner estimates each at half the rows it filters rather than a fixed
+  small fraction of them.
+- **BL-033:** Ties in the order of `diagnoses` and `diagnosis_codes` (primary first, then
+  datetime), `medications` (datetime) and `procedures` (date) are broken by the diagnosis,
+  medication or procedure name, then by the record's id.
 
 ### Resolution rules
 
@@ -337,19 +343,21 @@ not expected to agree and should not be reconciled.
 | AC-035 | A styled note appears in `notes` without its `<b>`, `<i>` and `<u>` tags, and another tag-like string in it is kept. | BL-029 | `test_enc_summary_encounter_notes` — fails when the tags are not removed |
 | AC-036 | An imaging request is named by its type's label in `map__imaging_type`. | BL-030 | `test_enc_summary_imaging_notes` — fails when the hard-coded label returns |
 | AC-037 | The plan computes `encounter_notes` once, not once per encounter in scope. | BL-031 | `EXPLAIN (ANALYZE)` on a deployment replica, recorded on the PR |
+| AC-038 | Writing the two filters as case expressions changes no row, for either date field | BL-032 | Row comparison (`except all`, both directions) against the previous form on a deployment replica, by start and by end date over a three-month window, recorded on the PR. Not unit-testable: unit tests run neither the compiled timezone conversion nor the planner |
+| AC-039 | Two diagnoses with the same primary flag and datetime, two prescriptions with the same datetime and two procedures on the same date each list in name order | BL-033 | Unit test `test_enc_summary_tie_order` |
 
 ## Open questions
 
 - **OQ-005** *(owner: Maui team; due: when the encounter summary is next profiled)* —
   Several orderings are not deterministic. BL-010 gives the three note aggregates a
-  tiebreaker, and BL-012 the lab aggregate. The rest are unchanged:
+  tiebreaker, BL-012 the lab aggregate, and BL-033 the diagnosis, medication and procedure
+  aggregates.
+  The rest are unchanged:
     - `encounter_imaging_requests` has **no** `order by` at all. Requests on one encounter
       concatenate in whatever order the plan produces, so the column can differ between runs
       with no change to the data. This is the most exposed.
-    - The `procedures` aggregate orders by `procedures.date`, a `date`. Two procedures on the
-      same day tie, which is the ordinary case, not an edge case.
-    - The diagnosis, prescription and vaccination aggregates order by a timestamp alone, so
-      they tie only on same-second rows.
+    - The vaccination aggregate orders by a timestamp alone, so
+      it ties only on same-second rows.
     - The history aggregates in `encounter_changes` (the movement-history strings, their
       `*_datetimes` and id arrays, and the encounter-type progressions) order by `datetime`
       alone. A same-second pair of history rows can swap. The `lag()` and `row_number()` in
@@ -358,7 +366,7 @@ not expected to agree and should not be reconciled.
     - The wrapper's `order by <date_field> desc` has no tiebreak, so encounters sharing a
       timestamp come out in any order.
 
-  None of these was fixed when BL-010 and BL-012 were, because those changes did not
+  None of these was fixed when BL-010, BL-012 and BL-033 were, because those changes did not
   perturb these inputs and widening the diff was not worth it. Each fix is a deterministic
   `order by` tiebreak (for example `id`). It changes no row's content, but it can change
   the order within a cell, so it is a visible change and wants its own PR.
