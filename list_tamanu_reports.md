@@ -369,7 +369,7 @@ This report generates a statistical summary of imaging requests by date, departm
 
 Details on how each indicator is calculated are provided below:
 - Total new requests = The number of imaging requests generated on the specified day. 
-- Total requests with a status of pending = The number of imaging requests with a status of pending. This number may include requests generated on a different date. 
+- Total requests not yet completed = The number of imaging requests made on or before the specified day that were not completed by the end of that day, including requests in progress. This number may include requests generated on a different date. 
 - Total requests completed = The number of imaging requests with status updated to completed on the specified day. 
 
 **Filters**
