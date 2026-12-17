@@ -119,7 +119,9 @@ metrics:
     AIHW counts a change of care type as a statistical separation, but registers no indicator for
     a ward or bed move within an episode, so this is a BES composition over Tamanu's encounter
     location history. is_location_group_change separates a ward-to-ward transfer from a bed move
-    within a ward. Pending alignment with the deploying country's national HMIS definition.
+    within a ward, and is_first_arrival_in_location_group counts a patient once per stay in each
+    ward they are moved into. Pending alignment with the deploying country's national HMIS
+    definition.
   unit: count
   subject_grain: transfer
   disaggregations:
@@ -131,10 +133,13 @@ metrics:
   - to_location_name
   - from_location_group_name
   - to_location_group_name
+  - from_location_group_id
+  - to_location_group_id
   - from_department_id
   - to_department_id
   - is_location_group_change
   - is_department_change
+  - is_first_arrival_in_location_group
   variant_of: null
   owner: bes-maui
   status: draft

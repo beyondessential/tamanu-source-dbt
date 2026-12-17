@@ -44,6 +44,21 @@ moves as (
         and cur.care_site_id <> prev.care_site_id
 ),
 
+-- BL-012: when each encounter first had an inpatient segment in each location group, the
+-- admission segment included. A segment whose location is in no group is in no ward.
+first_arrivals as (
+    select
+        vd.visit_occurrence_id,
+        loc.location_group_id,
+        min(vd.visit_detail_start_datetime) as first_arrival__datetime
+    from visit_detail vd
+    join locations loc
+        on loc.id = vd.care_site_id
+    where vd.visit_detail_concept_id = 9201 -- OMOP 'Inpatient Visit'
+        and loc.location_group_id is not null
+    group by vd.visit_occurrence_id, loc.location_group_id
+),
+
 transfers as (
     select
         m.visit_detail_id,
@@ -67,13 +82,23 @@ transfers as (
         to_loc.name as to_location_name,
         coalesce(from_lg.name, 'Not recorded') as from_location_group_name,
         coalesce(to_lg.name, 'Not recorded') as to_location_group_name,
+        -- BL-011: the raw ids, NULL where the location is in no group -- not coalesced.
+        from_loc.location_group_id as from_location_group_id,
+        to_loc.location_group_id as to_location_group_id,
         -- BL-008
         m.from_department_id,
         m.to_department_id,
         -- BL-009: a location in no group against one in a group is a change of group.
         (from_loc.location_group_id is distinct from to_loc.location_group_id)
             as is_location_group_change,
-        (m.from_department_id is distinct from m.to_department_id) as is_department_change
+        (m.from_department_id is distinct from m.to_department_id) as is_department_change,
+        -- BL-012: a move within the group is never a first arrival, and a move into no group
+        -- finds no first_arrivals row.
+        (
+            from_loc.location_group_id is distinct from to_loc.location_group_id
+            and fa.first_arrival__datetime is not null
+            and m.moved__datetime = fa.first_arrival__datetime
+        ) as is_first_arrival_in_location_group
     from moves m
     join person pr
         on pr.person_id = m.person_id
@@ -86,6 +111,9 @@ transfers as (
         on from_lg.id = from_loc.location_group_id
     left join location_groups to_lg
         on to_lg.id = to_loc.location_group_id
+    left join first_arrivals fa
+        on fa.visit_occurrence_id = m.visit_occurrence_id
+        and fa.location_group_id = to_loc.location_group_id
 )
 
 -- D5 wide format: value_boolean is unused by this metric.
@@ -111,8 +139,11 @@ select
     to_location_name,
     from_location_group_name,
     to_location_group_name,
+    from_location_group_id,
+    to_location_group_id,
     from_department_id,
     to_department_id,
     is_location_group_change,
-    is_department_change
+    is_department_change,
+    is_first_arrival_in_location_group
 from transfers
