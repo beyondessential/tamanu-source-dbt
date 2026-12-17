@@ -16,7 +16,7 @@ It shows a department's imaging workload and backlog day by day.
 | **Type** | Tamanu report over `ds__imaging_requests` |
 | **Layer** | `report` |
 | **Materialisation** | `view` |
-| **Status** | `draft` |
+| **Status** | `implemented` |
 | **Owner** | Maui team |
 | **Linear issue** | [MAUI-7334](https://linear.app/bes/issue/MAUI-7334) |
 | **Repo** | `tamanu-source-dbt` |
@@ -58,6 +58,7 @@ Parameters: `fromDate`, `toDate`, `facilityId`, `department`, `imagingType`.
 - **BL-009:** `facilityId`, `department` and `imagingType` each restrict the requests to that value when set.
 - **BL-010:** The three counts are computed from each group's counts of requests and completions per date, with running totals over the dates, and no request is paired with every date it is open.
 - **BL-011:** Each sensitive network's variant reads its own partition of `ds__imaging_requests`.
+- **BL-012:** Requests in one group that share a display ID count as one request in each count on each date.
 
 ## Acceptance criteria
 
@@ -66,17 +67,12 @@ Parameters: `fromDate`, `toDate`, `facilityId`, `department`, `imagingType`.
 | AC-001 | A request made on day 1 and completed on day 3 counts as total and pending on day 1, pending on day 2, and completed on day 3, where it is no longer pending | BL-002, BL-006, BL-007, BL-008 | Unit test `test_imaging_requests_summary_running_counts` |
 | AC-002 | A request made before `fromDate` and never completed counts as pending on every date of the range and as total on none | BL-001, BL-007 | Unit test `test_imaging_requests_summary_open_before_range` |
 | AC-003 | A cancelled request and a request with neither department nor imaging type are not counted | BL-003 | Unit test `test_imaging_requests_summary_exclusions` |
-| AC-004 | The report returns the same rows as the form that pairs requests with dates, over one-day, two-week and three-month windows with `:timezone` unset, UTC+14 and UTC-11 | BL-001 to BL-010 | Row comparison (`except all`, both directions) on a deployment replica, recorded on the PR |
+| AC-004 | The report returns the same rows as a query that pairs each request with every date it is open, over one-day, two-week and three-month windows with `:timezone` unset, UTC+14 and UTC-11 | BL-001 to BL-010 | Row comparison (`except all`, both directions) on a deployment replica, recorded on the PR |
 | AC-005 | No plan node produces a row per request per date | BL-010 | `EXPLAIN (ANALYZE)` on a deployment replica, recorded on the PR |
+| AC-006 | Requests in one group that share a display ID count once on each date, whether or not their dates match | BL-012 | Unit test `test_imaging_requests_summary_shared_display_id` |
 
 ## Lineage
 
 ```
 imaging_requests, imaging_results ──► ds__imaging_requests ──► imaging-requests-summary (+ sensitive)
 ```
-
-## Divergence from current code
-
-| ID | Divergence | Resolution |
-|---|---|---|
-| DV-001 | The report joins each request to every date it is open and counts within each date, so a request left pending for months adds a row per day | Rewrite to BL-010 |
