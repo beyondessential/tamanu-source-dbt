@@ -33,6 +33,13 @@ models:
               - subject_id
           config:
             severity: error
+      # BL-011: the id is NULL exactly where the name is the 'Not recorded' placeholder.
+      - dbt_utils.expression_is_true:
+          name: ac_012_metric__inpatient_transfer_location_group_id_matches_name
+          arguments:
+            expression: >-
+              (to_location_group_id is null) = (to_location_group_name = 'Not recorded')
+              and (from_location_group_id is null) = (from_location_group_name = 'Not recorded')
     columns:
       - name: metric_id
         data_type: text
@@ -143,6 +150,16 @@ models:
         data_tests:
           - not_null:
               name: ac_010_metric__inpatient_transfer_to_location_group_name_not_null
+      - name: from_location_group_id
+        data_type: character varying(255)
+        description: >-
+          Tamanu id of the location group (ward or area) moved from. NULL for a location in no
+          group.
+      - name: to_location_group_id
+        data_type: character varying(255)
+        description: >-
+          Tamanu id of the location group (ward or area) moved to. NULL for a location in no
+          group.
       - name: from_department_id
         data_type: character varying(255)
         description: Department of the segment moved from. NULL where none is recorded.
@@ -163,3 +180,14 @@ models:
         data_tests:
           - not_null:
               name: ac_011_metric__inpatient_transfer_is_department_change_not_null
+      - name: is_first_arrival_in_location_group
+        data_type: boolean
+        description: >-
+          True where the move brought the patient into a location group (ward or area) for the
+          first time in the stay. False for a bed move within a group, a move into a location in
+          no group, and a return to a group the patient has already been in, the group they were
+          admitted to included. Summed, it is the patients a ward received by transfer, once per
+          stay.
+        data_tests:
+          - not_null:
+              name: ac_013_metric__inpatient_transfer_is_first_arrival_not_null
