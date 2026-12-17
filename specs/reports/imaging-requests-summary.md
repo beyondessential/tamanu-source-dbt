@@ -75,12 +75,6 @@ Parameters: `fromDate`, `toDate`, `facilityId`, `department`, `imagingType`.
 imaging_requests, imaging_results ──► ds__imaging_requests ──► imaging-requests-summary (+ sensitive)
 ```
 
-## Open questions
-
-| ID | Question | Owner | Due |
-|---|---|---|---|
-| OQ-001 | The report's notes describe pending as requests with a status of pending, but BL-007 counts every request not yet completed, in progress included. Which does the product owner want? Raise on the Linear card before the rewrite, so the rewrite stays row-identical either way | Maui team | before the BL-010 rewrite |
-
 ## Divergence from current code
 
 | ID | Divergence | Resolution |
