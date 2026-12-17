@@ -40,6 +40,11 @@ where trim(t.d) not in (
         'requested__is_weekend',
         -- ed_stay's encounter discharge disposition
         'discharge_disposition',
+        -- inpatient_transfer's location groups moved from and to, as the Tamanu ids, and
+        -- whether the move brought the patient into the group for the first time in the stay
+        'from_location_group_id',
+        'to_location_group_id',
+        'is_first_arrival_in_location_group',
         -- inpatient_admission's ward (department) the patient was admitted to
         'admission_ward_id',
         -- inpatient_admission's referral source, carried as recorded
