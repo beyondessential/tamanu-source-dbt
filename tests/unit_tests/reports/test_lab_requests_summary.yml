@@ -1,0 +1,96 @@
+unit_tests:
+  - name: test_lab_requests_summary_running_counts
+    model: lab-requests-summary
+    description: >
+      AC-001 (see specs/reports/lab-requests-summary.md). lr_1 is requested and received on 1 Mar, results pending from 2 Mar and published on 4 Mar. It counts as new on 1 Mar, results pending on 2 and 3 Mar and published on 4 Mar only, so 5 Mar has no row.
+    overrides:
+      vars:
+        date_format: YYYY-MM-DD
+        fromDate: '2024-03-01'
+        toDate: '2024-03-05'
+        facilityId: ''
+        departmentId: ''
+        labTestCategoryId: ''
+    given:
+      - input: ref('int__lab_requests_history')
+        format: sql
+        rows: |
+          select 'lr_1'::text as request_id, '2024-03-01'::date as requested_date, null::text as encounter_id, 'fac_001'::text as facility_id, 'Central Hospital'::text as facility, 'dept_001'::text as department_id, 'Pathology'::text as department, 'cat_001'::text as lab_test_category_id, 'Haematology'::text as lab_test_category, 'reception_pending'::text as status, '2024-03-01'::date as status_start_date, '2024-03-01'::date as status_end_date
+          union all
+          select 'lr_1', '2024-03-01'::date, null::text, 'fac_001', 'Central Hospital', 'dept_001', 'Pathology', 'cat_001', 'Haematology', 'results_pending', '2024-03-02'::date, '2024-03-03'::date
+          union all
+          select 'lr_1', '2024-03-01'::date, null::text, 'fac_001', 'Central Hospital', 'dept_001', 'Pathology', 'cat_001', 'Haematology', 'published', '2024-03-04'::date, '2024-03-04'::date
+    expect:
+      format: sql
+      rows: |
+          select '2024-03-01'::text as "Date", 'Central Hospital'::text as "Facility", 'Pathology'::text as "Department", 'Haematology'::text as "Test category", 1::bigint as "Total new requests", 0::bigint as "Total requests with a status of results pending", 0::bigint as "Total requests published"
+          union all
+          select '2024-03-02', 'Central Hospital', 'Pathology', 'Haematology', 0::bigint, 1::bigint, 0::bigint
+          union all
+          select '2024-03-03', 'Central Hospital', 'Pathology', 'Haematology', 0::bigint, 1::bigint, 0::bigint
+          union all
+          select '2024-03-04', 'Central Hospital', 'Pathology', 'Haematology', 0::bigint, 0::bigint, 1::bigint
+
+  - name: test_lab_requests_summary_open_status
+    model: lab-requests-summary
+    description: >
+      AC-002 (see specs/reports/lab-requests-summary.md). lr_1 has been results pending since before the range, so it counts as results pending on every date and new on none. lr_2, in another category, is requested on 2 Mar and still awaiting reception, so its category has a row on 2 Mar only. lr_3 was published before the range and counts on no date.
+    overrides:
+      vars:
+        date_format: YYYY-MM-DD
+        fromDate: '2024-03-01'
+        toDate: '2024-03-04'
+        facilityId: ''
+        departmentId: ''
+        labTestCategoryId: ''
+    given:
+      - input: ref('int__lab_requests_history')
+        format: sql
+        rows: |
+          select 'lr_1'::text as request_id, '2024-02-20'::date as requested_date, null::text as encounter_id, 'fac_001'::text as facility_id, 'Central Hospital'::text as facility, 'dept_001'::text as department_id, 'Pathology'::text as department, 'cat_001'::text as lab_test_category_id, 'Haematology'::text as lab_test_category, 'reception_pending'::text as status, '2024-02-20'::date as status_start_date, '2024-02-24'::date as status_end_date
+          union all
+          select 'lr_1', '2024-02-20'::date, null::text, 'fac_001', 'Central Hospital', 'dept_001', 'Pathology', 'cat_001', 'Haematology', 'results_pending', '2024-02-25'::date, '2099-12-31'::date
+          union all
+          select 'lr_2', '2024-03-02'::date, null::text, 'fac_001', 'Central Hospital', 'dept_001', 'Pathology', 'cat_002', 'Biochemistry', 'reception_pending', '2024-03-02'::date, '2099-12-31'::date
+          union all
+          select 'lr_3', '2024-02-08'::date, null::text, 'fac_001', 'Central Hospital', 'dept_001', 'Pathology', 'cat_001', 'Haematology', 'results_pending', '2024-02-08'::date, '2024-02-09'::date
+          union all
+          select 'lr_3', '2024-02-08'::date, null::text, 'fac_001', 'Central Hospital', 'dept_001', 'Pathology', 'cat_001', 'Haematology', 'published', '2024-02-10'::date, '2024-02-10'::date
+    expect:
+      format: sql
+      rows: |
+          select '2024-03-01'::text as "Date", 'Central Hospital'::text as "Facility", 'Pathology'::text as "Department", 'Haematology'::text as "Test category", 0::bigint as "Total new requests", 1::bigint as "Total requests with a status of results pending", 0::bigint as "Total requests published"
+          union all
+          select '2024-03-02', 'Central Hospital', 'Pathology', 'Haematology', 0::bigint, 1::bigint, 0::bigint
+          union all
+          select '2024-03-03', 'Central Hospital', 'Pathology', 'Haematology', 0::bigint, 1::bigint, 0::bigint
+          union all
+          select '2024-03-04', 'Central Hospital', 'Pathology', 'Haematology', 0::bigint, 1::bigint, 0::bigint
+          union all
+          select '2024-03-02', 'Central Hospital', 'Pathology', 'Biochemistry', 1::bigint, 0::bigint, 0::bigint
+
+  - name: test_lab_requests_summary_filters
+    model: lab-requests-summary
+    description: >
+      AC-005 (see specs/reports/lab-requests-summary.md). The report is run for facility fac_001 and category cat_001. lr_1 matches both and counts. lr_2 is in another category and lr_3 at another facility, so neither counts.
+    overrides:
+      vars:
+        date_format: YYYY-MM-DD
+        fromDate: '2024-03-01'
+        toDate: '2024-03-02'
+        facilityId: 'fac_001'
+        departmentId: ''
+        labTestCategoryId: 'cat_001'
+    given:
+      - input: ref('int__lab_requests_history')
+        format: sql
+        rows: |
+          select 'lr_1'::text as request_id, '2024-03-01'::date as requested_date, null::text as encounter_id, 'fac_001'::text as facility_id, 'Central Hospital'::text as facility, 'dept_001'::text as department_id, 'Pathology'::text as department, 'cat_001'::text as lab_test_category_id, 'Haematology'::text as lab_test_category, 'results_pending'::text as status, '2024-03-01'::date as status_start_date, '2024-03-01'::date as status_end_date
+          union all
+          select 'lr_2', '2024-03-01'::date, null::text, 'fac_001', 'Central Hospital', 'dept_001', 'Pathology', 'cat_002', 'Biochemistry', 'results_pending', '2024-03-01'::date, '2024-03-01'::date
+          union all
+          select 'lr_3', '2024-03-01'::date, null::text, 'fac_002', 'District Clinic', 'dept_002', 'Laboratory', 'cat_001', 'Haematology', 'results_pending', '2024-03-01'::date, '2024-03-01'::date
+    expect:
+      format: sql
+      rows: |
+          select '2024-03-01'::text as "Date", 'Central Hospital'::text as "Facility", 'Pathology'::text as "Department", 'Haematology'::text as "Test category", 1::bigint as "Total new requests", 1::bigint as "Total requests with a status of results pending", 0::bigint as "Total requests published"
