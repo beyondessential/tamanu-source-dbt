@@ -62,6 +62,7 @@ AC-001.
 | `location_group_name` | varchar(255) | That location group's name (BL-009) |
 | `sex` | varchar(255) | `clinical__person.gender_source_value` |
 | `age_years` | integer | Age in whole years at the encounter start, unbanded -- a measure, not a dimension |
+| `patient_location_id` | varchar(255) | The patient's home village (BL-010). NULL where the patient's record carries none |
 
 ## Data tables
 
@@ -79,6 +80,7 @@ so this model carries no `data_table_*` meta.
 - **BL-007 (visit concept):** `visit_concept_id` and `visit_concept_name` are the encounter's OMOP Visit concept and its name, as `clinical__visit_occurrence` carries them.
 - **BL-008 (clinician designation):** `clinician_designation` is the names of the supervising clinician's designations (`user_designations`, resolved through `reference_data` of type `designation` by the shared `user_designation_names()` macro), alphabetical and joined with `', '`, `'Not recorded'` where the clinician has none or there is no clinician. Designations are collapsed to one row per user before the join, so a clinician with several cannot fan an encounter out. Tamanu keeps no designation history, so these are the clinician's current designations, not those held at the encounter. Kept apart from `clinician` so a consumer filters by name unchanged and combines the two for display.
 - **BL-009 (location group):** `location_group_id` and `location_group_name` are the location group (area) of the encounter's location, the location `facility_id` comes from (BL-003). Where the location has no group, or the group does not resolve, the id is NULL and the name `'Not recorded'`.
+- **BL-010 (patient home village):** `patient_location_id` is the patient's own home village, `clinical__person.location_id`, where the patient lives and not where the encounter happened, so a consumer can count encounters by the patient's village or district. It is an id into `ref__location`, and NULL where the patient's record carries no village.
 
 ## Acceptance criteria
 
@@ -91,20 +93,21 @@ so this model carries no `data_table_*` meta.
 | AC-005 | Each encounter is one row with the facility, type, department and clinician on its record; a survey-response encounter is counted; an unrecorded department and clinician read `'Not recorded'`; an encounter whose location does not resolve is excluded | BL-001, BL-003 -- BL-005 | unit test `ac_005_metric__encounter_attribution` |
 | AC-006 | Every encounter in `clinical__visit_occurrence` has a row, so an encounter dropped for want of a location or patient is surfaced | BL-001, BL-003 | `dbt_utils.equal_rowcount` against `clinical__visit_occurrence` (`warn`) |
 | AC-007 | A clinician with two designations reads both, alphabetical and comma-separated, on one row; a clinician with none, and an encounter with no clinician, read `'Not recorded'`; a location with no group reads a NULL id and `'Not recorded'` | BL-008, BL-009 | unit test `ac_007_metric__encounter_designation_location_group` |
+| AC-008 | `patient_location_id` is the patient's home village, not the encounter's location, and NULL where the patient has none | BL-010 | unit test `ac_005_metric__encounter_attribution` |
 
 ## Registry entry
 
 Registered in `documentations/metrics/encounter.yml` as `encounter`, `kind: metric`,
 `unit: count`, `subject_grain: encounter`, with disaggregations `facility_id`, `encounter_type`,
 `visit_concept_id`, `visit_concept_name`, `department`, `clinician`, `clinician_designation`,
-`location_group_id`, `location_group_name` and `sex`.
+`location_group_id`, `location_group_name`, `sex` and `patient_location_id`.
 
 ## Dependencies
 
 | Model | Why |
 |---|---|
 | `clinical__visit_occurrence` | The population and the encounter's location, type, department and clinician (BL-001 -- BL-005) |
-| `clinical__person` | Sex and birth date |
+| `clinical__person` | Sex, birth date and home village (BL-010) |
 | `locations` | Facility resolution (BL-003) |
 | `departments` | Department name resolution (BL-004) |
 | `ref__provider` | Clinician name resolution (BL-005) |
