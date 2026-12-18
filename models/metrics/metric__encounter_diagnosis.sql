@@ -16,8 +16,14 @@ visit_occurrence as (
     select * from {{ ref('clinical__visit_occurrence') }}
 ),
 
+-- BL-012: the patient's village is read from their patient record, not from
+-- clinical__person.location_id, which a deployment can set to another level (MAUI-7190)
 person as (
-    select * from {{ ref('clinical__person') }}
+    select
+        per.*,
+        pat.village_id
+    from {{ ref('clinical__person') }} per
+    left join {{ ref('patients') }} pat on pat.id = per.person_id
 ),
 
 locations as (
@@ -62,7 +68,7 @@ diagnoses as (
         -- diagnoses (such as surveillance syndromes) is mapped on
         cco.diagnosis_id,
         -- BL-012: the patient's home village, for a card filtered by area of residence
-        pr.location_id as patient_location_id,
+        pr.village_id as patient_location_id,
         -- BL-013: the location group (clinic or area) of the encounter's location -- the
         -- location facility_id comes from. NULL id and 'Not recorded' where the location has
         -- no group or the group does not resolve, as metric__encounter BL-009.
