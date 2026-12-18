@@ -116,8 +116,8 @@ which can repeat across code systems. Grouping stays the consumer's (BL-006).
 {% enddocs %}
 
 {% docs metric__encounter_diagnosis__patient_location_id %}
-The patient's home village (Tamanu village id), from their person record. NULL where none is
-recorded. Lets a consumer count diagnoses by where patients live as well as by the facility
+The patient's home village (Tamanu village id), the village_id on their patient record. NULL
+where none is recorded. Lets a consumer count diagnoses by where patients live as well as by the facility
 that recorded them.
 {% enddocs %}
 
