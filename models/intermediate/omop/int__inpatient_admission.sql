@@ -107,6 +107,31 @@ discharge_segments as (
     order by visit_occurrence_id asc, visit_detail_start_datetime desc, visit_detail_id desc
 ),
 
+-- BL-030: the inpatient segment the patient was in at the end of the admission day -- the
+-- latest 9201 segment that started on the calendar date the admission started. A patient
+-- admitted to one ward and moved to another the same day reads the second ward here, and a
+-- move on a later day does not change it. One row per encounter through `distinct on`, for
+-- the same planner reason as discharge_segments.
+admission_day_end_segments as (
+    select distinct on (visit_occurrence_id)
+        visit_occurrence_id,
+        care_site_id
+    from (
+        select
+            visit_occurrence_id,
+            care_site_id,
+            visit_detail_start_datetime,
+            visit_detail_id,
+            min(visit_detail_start_datetime) over (
+                partition by visit_occurrence_id
+            ) as admission_start__datetime
+        from visit_detail
+        where visit_detail_concept_id = 9201 -- OMOP 'Inpatient Visit'
+    ) inpatient_segments
+    where visit_detail_start_datetime::date = admission_start__datetime::date
+    order by visit_occurrence_id asc, visit_detail_start_datetime desc, visit_detail_id desc
+),
+
 -- BL-003: one row per admission, attributed to that admission segment. An encounter with no
 -- segment at concept 9201 at all -- a pure ED or outpatient encounter -- has no row here.
 admissions as (
@@ -134,6 +159,12 @@ admissions as (
         -- BL-028: the same group as the raw Tamanu id, for a consumer keyed on id rather than
         -- a name that can be renamed. NULL (not coalesced) where the location is in no group.
         loc.location_group_id as admission_location_group_id,
+        -- BL-030: the group of the ward the patient was in at the end of the admission day,
+        -- resolved to its name. 'Not recorded' where that location is in no group.
+        coalesce(day_end_lg.name, 'Not recorded') as admission_day_end_location_group_name,
+        -- BL-031: the same group as the raw id. NULL (not coalesced) where the location is in
+        -- no group.
+        day_end_loc.location_group_id as admission_day_end_location_group_id,
         -- BL-027: the discharge segment's location group, resolved to its name. NULL while
         -- the encounter is open -- there is no discharge yet -- and 'Not recorded' for a
         -- closed one whose location is in no group.
@@ -194,6 +225,14 @@ admissions as (
         on dis_loc.id = dis_seg.care_site_id
     left join location_groups dis_lg
         on dis_lg.id = dis_loc.location_group_id
+    -- BL-030: left joins -- the admission segment itself always qualifies, but an unresolved
+    -- location or a location in no group must not drop the admission.
+    left join admission_day_end_segments day_end_seg
+        on day_end_seg.visit_occurrence_id = adm.visit_occurrence_id
+    left join locations day_end_loc
+        on day_end_loc.id = day_end_seg.care_site_id
+    left join location_groups day_end_lg
+        on day_end_lg.id = day_end_loc.location_group_id
     -- BL-012: the referral source lives on the encounter, not on clinical__visit_occurrence.
     join encounters enc
         on enc.id = adm.visit_occurrence_id
@@ -241,6 +280,8 @@ select
     admission_ward_id,
     admission_location_group_name,
     admission_location_group_id,
+    admission_day_end_location_group_name,
+    admission_day_end_location_group_id,
     discharge_location_group_name,
     discharge_location_group_id,
     sex,

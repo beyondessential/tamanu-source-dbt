@@ -234,6 +234,10 @@ where trim(t.d) not in (
         -- and the same groups by raw Tamanu id, for consumers keyed on id (MAUI-7177)
         'admission_location_group_id',
         'discharge_location_group_id',
+        -- and the group of the ward the patient was in at the end of the admission day, by
+        -- name and id (MAUI-7122)
+        'admission_day_end_location_group_name',
+        'admission_day_end_location_group_id',
         -- inpatient_separation's discharge location group: the ward/area the patient was
         -- discharged from, by name (MAUI-7122)
         'discharge_location_group_name',

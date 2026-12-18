@@ -8,7 +8,7 @@
 | **Type** | dbt model (canonical definition) |
 | **Layer** | `metrics` (D5 wide format, per-subject grain) |
 | **Materialisation** | env-aware — `table` on `analytics*`, `view` everywhere else (BL-008) |
-| **Status** | `approved` (BL-001–BL-029 implemented and reviewed; registry status `approved`) |
+| **Status** | `approved` (BL-001–BL-031 implemented and reviewed; registry status `approved`) |
 | **Owner** | Maui team |
 | **Repo** | `tamanu-source-dbt` |
 | **Linear** | MAUI-7069 (separations and AIHW length of stay) |
@@ -107,6 +107,8 @@ D5 wide format, plus the disaggregation/measure columns below. Every column is o
 | `patient_days` | integer | AIHW patient days (BL-021). Populated on every `inpatient_separation` row; NULL on `inpatient_admission` |
 | `admission_location_group_name` | text | The location group (ward/area) of the admission segment's location, resolved to a name (BL-026). Always populated (AC-026) |
 | `admission_location_group_id` | text | The Tamanu id of that location group (BL-028). NULL where the location is in no group; not coalesced (AC-028) |
+| `admission_day_end_location_group_name` | text | The location group the patient was in at the end of the admission day, resolved to a name (BL-030). Always populated (AC-030) |
+| `admission_day_end_location_group_id` | text | The Tamanu id of that location group (BL-031). NULL where the location is in no group; not coalesced (AC-031) |
 | `is_same_day` | boolean | Admitted and separated on the same date (BL-022). Populated on every `inpatient_separation` row; NULL on `inpatient_admission` |
 | `discharge_location_group_name` | text | The location group (ward/area) the patient was discharged from, resolved to a name (BL-027). Populated on every `inpatient_separation` row; NULL on `inpatient_admission` |
 | `discharge_location_group_id` | text | The Tamanu id of that location group (BL-029). NULL on every `inpatient_admission` row and where the location is in no group; not coalesced (AC-029) |
@@ -273,6 +275,23 @@ D5 wide format, plus the disaggregation/measure columns below. Every column is o
   selects it, carried as the raw id (MAUI-7177). Emitted on `inpatient_separation` rows only and
   NULL on `inpatient_admission`, the same split as BL-027. Not coalesced -- NULL on a separation
   row whose location is in no group, where the name reads `'Not recorded'` (AC-029).
+- **BL-030 (admission day end location group):** `admission_day_end_location_group_name` is the
+  name of the location group of the location of the encounter's **latest** inpatient segment
+  (concept 9201) whose `visit_detail_start_datetime` falls on the calendar date of the admission
+  segment's start (BL-003), `visit_detail_id` breaking a tie -- the ward the patient was in at
+  the end of the day they were admitted. Resolved through `bases/locations` and
+  `bases/location_groups` as BL-026 is. It equals `admission_location_group_name` unless the
+  patient changed ward on the admission day; a move on a later day does not change it. A
+  consumer counting admissions by ward on this column credits each admission to the ward the
+  patient ended the first day in, where BL-026 credits the ward first admitted to, so a short
+  stop in an admitting ward on the way to another is counted against the second. Carried on
+  both metric_ids, like every BL-024 column. Left joined and coalesced to `'Not recorded'`,
+  never NULL (AC-030). It does not count arrivals on later days, which are
+  `metric__inpatient_transfer` rows (MAUI-7122).
+- **BL-031 (admission day end location group id):** `admission_day_end_location_group_id` is
+  `locations.location_group_id` of the segment BL-030 selects, carried as the raw id. Same grain
+  as the name. Not coalesced -- NULL where the location is in no group, where the name reads
+  `'Not recorded'` (AC-031).
  from AIHW
 
 | ID | AIHW rule | Here |
@@ -314,12 +333,14 @@ D5 wide format, plus the disaggregation/measure columns below. Every column is o
 | AC-027 | `discharge_location_group_name` is populated on every `inpatient_separation` row and NULL on every `inpatient_admission` row; it is the latest segment's location's group, not the admission segment's, `'Not recorded'` for a location in no group, and NULL for an open encounter | BL-027 | singular test `data_test__metric__inpatient_admission` (`failed_ac`) + unit tests `ac_009_int__inpatient_admission_derivations` and `ac_016_metric__inpatient_admission_projection` |
 | AC-028 | `admission_location_group_id` is NULL exactly when `admission_location_group_name` is `'Not recorded'`; otherwise it is the id of the admission segment's location's group | BL-028 | singular test `data_test__metric__inpatient_admission` (`failed_ac`) + unit test `ac_009_int__inpatient_admission_derivations` |
 | AC-029 | `discharge_location_group_id` is NULL on every `inpatient_admission` row; on an `inpatient_separation` row it is NULL exactly when `discharge_location_group_name` is `'Not recorded'`, else the id of the latest segment's location's group | BL-029 | singular test `data_test__metric__inpatient_admission` (`failed_ac`) + unit tests `ac_009_int__inpatient_admission_derivations` and `ac_016_metric__inpatient_admission_projection` |
+| AC-030 | `admission_day_end_location_group_name` is `not_null`; it is the group of the latest inpatient segment that started on the admission date, so a same-day move reads the later ward and a later-day move does not, and `'Not recorded'` for a location in no group | BL-030 | `not_null` + unit test `ac_009_int__inpatient_admission_derivations` |
+| AC-031 | `admission_day_end_location_group_id` is NULL exactly when `admission_day_end_location_group_name` is `'Not recorded'`; otherwise it is the id of that group | BL-031 | singular test `data_test__metric__inpatient_admission` (`failed_ac`) + unit tests `ac_009_int__inpatient_admission_derivations` and `ac_016_metric__inpatient_admission_projection` |
 
 ## Registry entry
 
 Two rows in `documentations/metrics/inpatient.yml`, both `kind: metric`, `unit: count`,
 `subject_grain: visit`, `status: approved`, `spec_path` pointing here, with
-`disaggregations: facility_id,sex,admission_ward_id,admission_source,is_admitted_via_emergency,principal_diagnosis__icd10_chapter,discharge_disposition,is_readmission_within_30_days,is_readmission_within_14_days,clinician,clinician_designation,admission_location_group_name,admission_location_group_id`:
+`disaggregations: facility_id,sex,admission_ward_id,admission_source,is_admitted_via_emergency,principal_diagnosis__icd10_chapter,discharge_disposition,is_readmission_within_30_days,is_readmission_within_14_days,clinician,clinician_designation,admission_location_group_name,admission_location_group_id,admission_day_end_location_group_name,admission_day_end_location_group_id`:
 
 - `inpatient_admission` — as registered.
 - `inpatient_separation` — `definition_source: AIHW`, `definition_source_code: '270045'`, its

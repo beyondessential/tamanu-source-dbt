@@ -128,6 +128,17 @@ ac_029 as (
     from separation_rows
     where (discharge_location_group_id is null)
         != (discharge_location_group_name = 'Not recorded')
+),
+
+-- AC-031: admission_day_end_location_group_id is NULL exactly when
+-- admission_day_end_location_group_name reads 'Not recorded' (BL-031).
+ac_031 as (
+    select
+        subject_id,
+        'AC-031 (admission_day_end_location_group_id and _name disagree on whether a group is recorded)' as failed_ac
+    from inpatient_admission
+    where (admission_day_end_location_group_id is null)
+        != (admission_day_end_location_group_name = 'Not recorded')
 )
 
 select
@@ -159,3 +170,8 @@ select
     subject_id,
     failed_ac
 from ac_029
+union all
+select
+    subject_id,
+    failed_ac
+from ac_031
