@@ -226,3 +226,15 @@ models:
         description: "{{ doc('metric__inpatient_admission__discharge_location_group_id') }}"
         # BL-029: NULL on inpatient_admission and where the location is in no group --
         # covered by the singular test's AC-029, not a column-grain generic test.
+      - name: admission_day_end_location_group_name
+        data_type: text
+        description: "{{ doc('metric__inpatient_admission__admission_day_end_location_group_name') }}"
+        data_tests:
+          # BL-030: coalesced to 'Not recorded' for the same reason as admission_source.
+          - not_null:
+              name: ac_030_metric__inpatient_admission_admission_day_end_location_group_name_not_null
+      - name: admission_day_end_location_group_id
+        data_type: text
+        description: "{{ doc('metric__inpatient_admission__admission_day_end_location_group_id') }}"
+        # BL-031: NULL where the location is in no group, so no not_null test; the id agreeing
+        # with the name is asserted by the singular test's AC-031.

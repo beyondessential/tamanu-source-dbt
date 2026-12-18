@@ -280,3 +280,24 @@ Populated on inpatient_separation rows only. NULL on every inpatient_admission r
 separation row whose discharge location is in no group -- the id is not coalesced, unlike the
 name, which reads 'Not recorded' there.
 {% enddocs %}
+
+{% docs metric__inpatient_admission__admission_day_end_location_group_name %}
+The name of the location group (ward or area) the patient was in at the end of the admission day
+(BL-030): the group of the latest inpatient segment that started on the date the admission
+started. On both inpatient_admission and inpatient_separation rows.
+
+It equals admission_location_group_name unless the patient changed ward on the admission day. Use
+it to count an admission against the ward the patient ended the first day in, where
+admission_location_group_name counts it against the ward the patient was first admitted to.
+
+Never NULL -- 'Not recorded' where the location is in no group.
+{% enddocs %}
+
+{% docs metric__inpatient_admission__admission_day_end_location_group_id %}
+The Tamanu id of the location group the patient was in at the end of the admission day (BL-031),
+the raw id behind admission_day_end_location_group_name, on both inpatient_admission and
+inpatient_separation rows.
+
+NULL where the location is in no group -- the id is not coalesced, unlike the name, which reads
+'Not recorded'.
+{% enddocs %}
