@@ -12,8 +12,8 @@ with filtered_changes as (
         {%- if is_incremental() %}
         and record_id in ({{ changed_since_last_run('patient_program_registration_conditions') }})
         {%- endif %}
-    -- noqa: enable=LT01,LT02
 )
+-- noqa: enable=LT01,LT02
 
 select
     fc.changelog_id,
