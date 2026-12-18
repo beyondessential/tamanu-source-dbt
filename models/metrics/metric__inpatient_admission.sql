@@ -1,7 +1,7 @@
 -- metric__inpatient_admission -- D5 metric view for the inpatient admission and separation
 -- indicators registered in documentations/metrics/*.yml: inpatient_admission,
 -- inpatient_separation.
--- Spec: specs/dbt-model/metric__inpatient_admission.md (BL-001..BL-029).
+-- Spec: specs/dbt-model/metric__inpatient_admission.md (BL-001..BL-031).
 --
 -- Per-admission (subject) grain: one row per hospital admission or separation, value_numeric
 -- 1, so a consumer aggregates at whatever grain it needs -- any subset of the
@@ -62,7 +62,11 @@ common as (
         -- BL-027: emitted on inpatient_separation rows only
         discharge_location_group_name,
         -- BL-029: emitted on inpatient_separation rows only
-        discharge_location_group_id
+        discharge_location_group_id,
+        -- BL-030
+        admission_day_end_location_group_name,
+        -- BL-031
+        admission_day_end_location_group_id
     from inpatient_admission
 )
 
@@ -112,7 +116,11 @@ select
     -- BL-027: a discharge attribute, so NULL on the admission row
     null::text as discharge_location_group_name,
     -- BL-029: likewise NULL on the admission row
-    null::text as discharge_location_group_id
+    null::text as discharge_location_group_id,
+    -- BL-030
+    admission_day_end_location_group_name,
+    -- BL-031
+    admission_day_end_location_group_id
 from common
 
 union all
@@ -160,6 +168,10 @@ select
     -- discharge counts against the ward the patient left
     discharge_location_group_name,
     -- BL-029: the same group as the raw id
-    discharge_location_group_id
+    discharge_location_group_id,
+    -- BL-030
+    admission_day_end_location_group_name,
+    -- BL-031
+    admission_day_end_location_group_id
 from common
 where visit_end__datetime is not null
