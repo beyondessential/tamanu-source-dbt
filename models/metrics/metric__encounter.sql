@@ -13,7 +13,7 @@
 -- encounters with no history or no department, which are counted here.
 --
 -- The registry carries the definition and this model is its implementation.
--- See specs/dbt-model/metric__encounter.md for BL-001..BL-009.
+-- See specs/dbt-model/metric__encounter.md for BL-001..BL-010.
 
 with visit_occurrence as (
     select * from {{ ref('clinical__visit_occurrence') }}
@@ -74,7 +74,9 @@ encounters as (
         coalesce(lg.name, 'Not recorded') as location_group_name,
         pr.gender_source_value as sex,
         -- age in whole years at the encounter start, and the NULL rule lives in the macro
-        {{ age_years('vo.visit_start_date', 'pr') }} as age_years
+        {{ age_years('vo.visit_start_date', 'pr') }} as age_years,
+        -- BL-010: the patient's home village, not where the encounter happened
+        pr.location_id as patient_location_id
     from visit_occurrence vo
     -- BL-003: inner join -- an encounter whose location does not resolve is excluded rather
     -- than attributed to a NULL facility
@@ -115,5 +117,7 @@ select
     location_group_id,
     location_group_name,
     sex,
-    age_years
+    age_years,
+    -- BL-010: an id, so NULL where the patient's record carries no village
+    patient_location_id
 from encounters

@@ -71,6 +71,7 @@ D5 wide format, plus seven disaggregation columns and two measure attributes.
 | `value_boolean` | boolean | NULL -- this metric's value is the count in `value_numeric` |
 | `facility_id` | varchar(255) | Intake segment's facility (BL-006) |
 | `location_id` | varchar(255) | Intake segment's location, one level finer than facility (BL-006). `not_null` (AC-010) |
+| `patient_location_id` | varchar(255) | The patient's home village (BL-017). NULL where the patient's record carries none |
 | `sex` | varchar(255) | `clinical__person.gender_source_value` |
 | `age_years` | integer | Age in whole years at the visit, unbanded (BL-004). A measure, not a dimension |
 | `clinician_id` | varchar(255) | Intake segment's clinician, as the Tamanu user id (BL-008). Nullable |
@@ -314,6 +315,12 @@ This model therefore carries no `data_table_*` meta.
 - **BL-016 (start hour):** `visit_start__hour` is the hour (0 to 23) of the intake segment's
   `visit_detail_start_datetime`, when the patient was taken in rather than a later handover.
   It is local wall-clock time as Tamanu records it, with no time zone conversion, and unlabelled.
+
+- **BL-017 (patient home village):** `patient_location_id` is the patient's own home village,
+  `clinical__person.location_id`, where the patient lives and not where the visit happened, so a
+  consumer can count visits by the patient's village or district. It is an id into
+  `ref__location`, and NULL where the patient's record carries no village.
+
 ## Acceptance criteria
 
 | ID | Criterion | Implements | Test type |
@@ -336,6 +343,7 @@ This model therefore carries no `data_table_*` meta.
 | AC-016 | `clinician_designation` and `admission_clinician_designation` are `not_null`; a clinician with two designations reads both, alphabetical and comma-separated, on one row; none, no clinician and no admission read `'Not recorded'` | BL-014 | `not_null` (`ac_018_…`) + unit test `ac_014_metric__outpatient_visit_derivations` |
 | AC-017 | `location_group_name` is `not_null`; it is the intake location's group, and `'Not recorded'` for a location in no group | BL-015 | `not_null` (`ac_017_metric__outpatient_visit_location_group_name_not_null`) + unit test `ac_014_metric__outpatient_visit_derivations` |
 | AC-018 | `visit_start__hour` is `not_null` and between 0 and 23; it is the intake segment's hour, not a later handover's | BL-016 | `not_null` + `dbt_expectations.expect_column_values_to_be_between` (`ac_018_…`) + unit test `ac_014_metric__outpatient_visit_derivations` |
+| AC-019 | `patient_location_id` is the patient's home village, not the visit's location, and NULL where the patient has none | BL-017 | unit test `ac_014_metric__outpatient_visit_derivations` |
 
 ## Registry entry
 
@@ -355,7 +363,7 @@ which keeps the registry and the model from drifting.
 |---|---|---|
 | `clinical__visit_detail` | `clinical/` | Intake segment: inclusion, visit date, location, encounter id (BL-003, BL-006) |
 | `clinical__visit_occurrence` | `clinical/` | Encounter end date (BL-002) |
-| `clinical__person` | `clinical/` | Sex and birth date (BL-004) |
+| `clinical__person` | `clinical/` | Sex, birth date and home village (BL-004, BL-017) |
 | `locations` | `bases/` | Facility and location id of the intake segment's location (BL-006) |
 | `ref__provider` | `ref/` | Attending and admitting clinician display names (BL-008, BL-010) |
 | `discharges` | `bases/` | Discharge note, for the system-discharge flag (BL-012) |
