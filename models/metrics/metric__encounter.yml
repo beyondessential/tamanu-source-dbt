@@ -186,3 +186,10 @@ models:
         description: >-
           Age in whole years at the encounter start. Not banded -- the consumer's data table bands
           it. NULL where the patient's birth date is not recorded.
+      - name: patient_location_id
+        data_type: character varying(255)
+        description: >-
+          The patient's own home village (the village_id on the patient's record, an id into
+          ref__location) -- where the patient lives, not where the encounter happened. NULL when the
+          patient's record carries no village.
+        # BL-010: deliberately no not_null test -- a patient with no village is a real state.
