@@ -58,6 +58,7 @@ data table over this view.
 | `appointment_status` | varchar(255) | Tamanu status as recorded (BL-007). Never NULL (AC-009) |
 | `appointment_type` | varchar(255) | Appointment type, resolved to a name (BL-008). Never NULL (AC-010) |
 | `location_group_name` | varchar(255) | The location group (clinic/area) the appointment is booked in, resolved to a name (BL-006). Never NULL (AC-011) |
+| `patient_location_id` | varchar(255) | The patient's home village (BL-012). NULL where the patient's record carries none |
 
 ## Data tables
 
@@ -97,6 +98,12 @@ The Tupaia data tables over this view are configured in `tupaia-data-product`, a
   `pii: false`, `classification: internal`, the reasoning `metric__outpatient_visit` uses.
 - **BL-011 (materialisation is env-aware):** `table` when `target.name` starts with
   `analytics`, `view` otherwise, set on the `metrics:` block in `dbt_project.yml`.
+- **BL-012 (patient home village):** `patient_location_id` is the `village_id` on the
+  patient's record, where the patient lives and not where the appointment is booked, so a consumer
+  can count by the patient's village or district. The derivation
+  `metric__outpatient_visit` BL-018 uses. An id into `ref__location`, NULL where the
+  patient's record carries no village. A village is not a patient identifier, so BL-010
+  still holds.
 
 ## Acceptance criteria
 
@@ -114,12 +121,13 @@ The Tupaia data tables over this view are configured in `tupaia-data-product`, a
 | AC-010 | `appointment_type` is `not_null` | BL-008 | `not_null` |
 | AC-011 | `location_group_name` is `not_null` | BL-006 | `not_null` |
 | AC-012 | The projection resolves as specified: every status is kept, including `No-show` and `Cancelled`; the period is truncated to the minute and `period_end` stays NULL where none is recorded; the facility and clinic come from the location group; an unresolved appointment type reads `'Not recorded'`; an appointment whose location group or patient does not resolve is excluded; `age_years` is taken on the appointment date; no patient identifier is emitted | BL-002–BL-010 | unit test `ac_012_metric__appointment_projection` |
+| AC-013 | `patient_location_id` is the patient's home village, not the appointment's location, and NULL where the patient has none | BL-012 | unit test `ac_012_metric__appointment_projection` |
 
 ## Registry entry
 
 One row in `documentations/metrics/outpatient.yml`: `outpatient_appointment`, `kind: metric`,
 `unit: count`, `subject_grain: appointment`, `status: draft`, `spec_path` pointing here, with
-`disaggregations: facility_id,sex,appointment_status,appointment_type,location_group_name`.
+`disaggregations: facility_id,patient_location_id,sex,appointment_status,appointment_type,location_group_name`.
 `age_years` is absent: it is a measure (BL-009). `appointment_status` and `appointment_type` are
 in the allowlist in `assert__metric_definitions__disaggregations`.
 
@@ -131,6 +139,7 @@ in the allowlist in `assert__metric_definitions__disaggregations`.
 | `location_groups` | `bases/` | Facility and clinic name of the appointment's location group (BL-005, BL-006) |
 | `reference_data` | `bases/` | Appointment type name (BL-008) |
 | `clinical__person` | `clinical/` | Inclusion, sex and birth date (BL-009) |
+| `patients` | `bases/` | Home village (BL-012) |
 | `metric_definitions` | root | Registry; `metric_id` FK target (AC-003) |
 
 ## Consumers
