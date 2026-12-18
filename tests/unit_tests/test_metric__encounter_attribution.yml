@@ -4,7 +4,8 @@ unit_tests:
     description: >
       BL-001, BL-003 -- BL-005. e1 arrived through the emergency department and was admitted, so
       its record now reads admission, the ward at fac2, Medical and Dr Ben -- one row with those
-      values. e2 is a clinic encounter with no clinician recorded, read as 'Not recorded'. e3 is
+      values. e2 is a clinic encounter with no clinician recorded, read as 'Not recorded'. BL-010: every
+      row carries the patient's home village, vil_1. e3 is
       a survey-response encounter with no department, counted with department 'Not recorded'.
       e4's location does not resolve, so it is excluded.
     given:
@@ -23,6 +24,11 @@ unit_tests:
         format: sql
         rows: |
           select 'p1' as person_id, 'female' as gender_source_value, 1980 as year_of_birth, 1 as month_of_birth, 20 as day_of_birth
+
+      - input: ref('patients')
+        format: sql
+        rows: |
+          select 'p1' as id, 'vil_1' as village_id
 
       - input: ref('locations')
         format: sql
@@ -63,11 +69,11 @@ unit_tests:
     expect:
       format: sql
       rows: |
-        select 'encounter' as metric_id, null::text as variant_id, 'e1' as subject_id, '2026-01-10'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac2' as facility_id, 'admission' as encounter_type, 9201 as visit_concept_id, 'Inpatient Visit' as visit_concept_name, 'Medical' as department, 'Dr Ben' as clinician, 'Not recorded' as clinician_designation, null::text as location_group_id, 'Not recorded' as location_group_name, 'female' as sex, 45 as age_years
+        select 'encounter' as metric_id, null::text as variant_id, 'e1' as subject_id, '2026-01-10'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac2' as facility_id, 'admission' as encounter_type, 9201 as visit_concept_id, 'Inpatient Visit' as visit_concept_name, 'Medical' as department, 'Dr Ben' as clinician, 'Not recorded' as clinician_designation, null::text as location_group_id, 'Not recorded' as location_group_name, 'female' as sex, 45 as age_years, 'vil_1' as patient_location_id
         union all
-        select 'encounter', null::text, 'e2', '2026-01-11'::date, null::date, 'day', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'General OPD', 'Not recorded', 'Not recorded', null::text, 'Not recorded', 'female', 45
+        select 'encounter', null::text, 'e2', '2026-01-11'::date, null::date, 'day', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'General OPD', 'Not recorded', 'Not recorded', null::text, 'Not recorded', 'female', 45, 'vil_1'
         union all
-        select 'encounter', null::text, 'e3', '2026-01-12'::date, null::date, 'day', 1::numeric, null::boolean, 'fac1', 'surveyResponse', 0, 'No matching concept', 'Not recorded', 'Dr Ana', 'Not recorded', null::text, 'Not recorded', 'female', 45
+        select 'encounter', null::text, 'e3', '2026-01-12'::date, null::date, 'day', 1::numeric, null::boolean, 'fac1', 'surveyResponse', 0, 'No matching concept', 'Not recorded', 'Dr Ana', 'Not recorded', null::text, 'Not recorded', 'female', 45, 'vil_1'
 
   - name: ac_007_metric__encounter_designation_location_group
     model: metric__encounter
@@ -92,6 +98,11 @@ unit_tests:
         format: sql
         rows: |
           select 'p1' as person_id, 'female' as gender_source_value, 1980 as year_of_birth, 1 as month_of_birth, 20 as day_of_birth
+
+      - input: ref('patients')
+        format: sql
+        rows: |
+          select 'p1' as id, null::text as village_id
 
       - input: ref('locations')
         format: sql
@@ -140,8 +151,8 @@ unit_tests:
     expect:
       format: sql
       rows: |
-        select 'encounter' as metric_id, null::text as variant_id, 'e1' as subject_id, '2026-01-10'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac2' as facility_id, 'admission' as encounter_type, 9201 as visit_concept_id, 'Inpatient Visit' as visit_concept_name, 'Medical' as department, 'Dr Ana' as clinician, 'Dentist, Medical Officer' as clinician_designation, 'lg_med' as location_group_id, 'Medical Wards' as location_group_name, 'female' as sex, 45 as age_years
+        select 'encounter' as metric_id, null::text as variant_id, 'e1' as subject_id, '2026-01-10'::date as period_start, null::date as period_end, 'day' as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac2' as facility_id, 'admission' as encounter_type, 9201 as visit_concept_id, 'Inpatient Visit' as visit_concept_name, 'Medical' as department, 'Dr Ana' as clinician, 'Dentist, Medical Officer' as clinician_designation, 'lg_med' as location_group_id, 'Medical Wards' as location_group_name, 'female' as sex, 45 as age_years, null::text as patient_location_id
         union all
-        select 'encounter', null::text, 'e2', '2026-01-11'::date, null::date, 'day', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'General OPD', 'Dr Ben', 'Not recorded', null::text, 'Not recorded', 'female', 45
+        select 'encounter', null::text, 'e2', '2026-01-11'::date, null::date, 'day', 1::numeric, null::boolean, 'fac1', 'clinic', 9202, 'Outpatient Visit', 'General OPD', 'Dr Ben', 'Not recorded', null::text, 'Not recorded', 'female', 45, null::text
         union all
-        select 'encounter', null::text, 'e3', '2026-01-12'::date, null::date, 'day', 1::numeric, null::boolean, 'fac2', 'admission', 9201, 'Inpatient Visit', 'Medical', 'Not recorded', 'Not recorded', 'lg_med', 'Medical Wards', 'female', 45
+        select 'encounter', null::text, 'e3', '2026-01-12'::date, null::date, 'day', 1::numeric, null::boolean, 'fac2', 'admission', 9201, 'Inpatient Visit', 'Medical', 'Not recorded', 'Not recorded', 'lg_med', 'Medical Wards', 'female', 45, null::text

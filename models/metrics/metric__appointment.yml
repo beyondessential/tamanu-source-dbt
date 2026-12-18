@@ -127,3 +127,10 @@ models:
           # BL-006: same reasoning as appointment_status.
           - not_null:
               name: ac_011_metric__appointment_location_group_name_not_null
+      - name: patient_location_id
+        data_type: character varying(255)
+        description: >-
+          The patient's own home village (the village_id on the patient's record, an id into
+          ref__location) -- where the patient lives, not where the appointment is booked. NULL when the
+          patient's record carries no village.
+        # BL-012: deliberately no not_null test -- a patient with no village is a real state.
