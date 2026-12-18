@@ -211,5 +211,9 @@ where trim(d) not in (
         -- the EHR use metrics' disaggregations
         'survey_type',
         'referral_status',
-        'program_registry_id'
+        'program_registry_id',
+        -- outpatient_appointment's Tamanu status as recorded (e.g. No-show) and its appointment
+        -- type, resolved to a name (MAUI-7131)
+        'appointment_status',
+        'appointment_type'
     )
