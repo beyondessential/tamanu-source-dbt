@@ -32,6 +32,11 @@ unit_tests:
         rows: |
           select 'per_1' as person_id, 'female' as gender_source_value, 1990 as year_of_birth, 1 as month_of_birth, 15 as day_of_birth, null::text as location_id
 
+      - input: ref('patients')
+        format: sql
+        rows: |
+          select 'per_1' as id, null::text as village_id
+
       - input: ref('locations')
         format: sql
         rows: |
