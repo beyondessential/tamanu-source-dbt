@@ -42,6 +42,7 @@ metrics:
   - location_group_id
   - location_group_name
   - sex
+  - patient_location_id
   variant_of: null
   owner: bes-maui
   status: draft
