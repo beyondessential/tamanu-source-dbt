@@ -124,7 +124,8 @@ merged_periods as (
 
 -- BL-010: per group and date, the change in pending requests (from the first date of the
 -- range at the earliest), the display IDs requested and the display IDs completed, with a
--- zero row for every date of the range so the running totals reach dates with no event
+-- zero row for every date the group's pending periods span so the running totals reach
+-- dates with no event
 daily_events as (
     select
         facility,
@@ -208,15 +209,21 @@ daily_events as (
         0 as requested,
         0 as completed
     from (
-        select distinct
+        select
             facility,
             facility_id,
             department,
             department_id,
-            imaging_type
-        from requests
+            imaging_type,
+            min(greatest(pending_from, from_date)) as first_date,
+            max(least(coalesce(pending_until, to_date), to_date)) as last_date
+        from merged_periods
+        group by facility, facility_id, department, department_id, imaging_type
     ) g
-    cross join reporting_dates rd
+    -- a group's counts are zero outside the dates its pending periods span
+    join reporting_dates rd
+        on rd.date >= g.first_date
+        and rd.date <= g.last_date
 ),
 
 daily_counts as (
