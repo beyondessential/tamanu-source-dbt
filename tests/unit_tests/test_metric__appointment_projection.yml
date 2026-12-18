@@ -9,7 +9,8 @@ unit_tests:
       whose location group does not resolve is excluded. BL-008: an appointment type that no
       longer resolves reads 'Not recorded'. BL-009: age_years is whole years on the appointment
       date -- per_1 turns 40 the day after ap_1, so 39 -- and an appointment whose patient
-      bases/patients excludes is excluded. BL-010: no patient id is emitted.
+      bases/patients excludes is excluded. BL-010: no patient id is emitted. BL-012: patient_location_id is the patient's home village,
+      NULL for per_2, who has none.
 
     given:
       # ap_1 Confirmed at General AM, start with seconds that truncate away
@@ -37,6 +38,13 @@ unit_tests:
           union all
           select 'per_2', 'female', 2000, 1, 1
 
+      - input: ref('patients')
+        format: sql
+        rows: |
+          select 'per_1' as id, 'vil_1' as village_id
+          union all
+          select 'per_2', null::text
+
       - input: ref('location_groups')
         format: sql
         rows: |
@@ -52,8 +60,8 @@ unit_tests:
     expect:
       format: sql
       rows: |
-        select 'outpatient_appointment' as metric_id, null::text as variant_id, 'ap_1'::varchar as subject_id, '2024-05-15 09:00'::timestamp as period_start, '2024-05-15 09:30'::timestamp as period_end, 'minute'::text as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac_1' as facility_id, 'male' as sex, 39 as age_years, 'Confirmed' as appointment_status, 'General' as appointment_type, 'Outpatients - General AM' as location_group_name
+        select 'outpatient_appointment' as metric_id, null::text as variant_id, 'ap_1'::varchar as subject_id, '2024-05-15 09:00'::timestamp as period_start, '2024-05-15 09:30'::timestamp as period_end, 'minute'::text as period_granularity, 1::numeric as value_numeric, null::boolean as value_boolean, 'fac_1' as facility_id, 'male' as sex, 39 as age_years, 'Confirmed' as appointment_status, 'General' as appointment_type, 'Outpatients - General AM' as location_group_name, 'vil_1' as patient_location_id
         union all
-        select 'outpatient_appointment', null::text, 'ap_2'::varchar, '2024-05-16 14:15'::timestamp, null::timestamp, 'minute'::text, 1::numeric, null::boolean, 'fac_2', 'female', 24, 'No-show', 'General', 'Outpatients - MCU/Visa'
+        select 'outpatient_appointment', null::text, 'ap_2'::varchar, '2024-05-16 14:15'::timestamp, null::timestamp, 'minute'::text, 1::numeric, null::boolean, 'fac_2', 'female', 24, 'No-show', 'General', 'Outpatients - MCU/Visa', null::text
         union all
-        select 'outpatient_appointment', null::text, 'ap_3'::varchar, '2024-05-17 10:00'::timestamp, '2024-05-17 10:20'::timestamp, 'minute'::text, 1::numeric, null::boolean, 'fac_1', 'female', 24, 'Cancelled', 'Not recorded', 'Outpatients - General AM'
+        select 'outpatient_appointment', null::text, 'ap_3'::varchar, '2024-05-17 10:00'::timestamp, '2024-05-17 10:20'::timestamp, 'minute'::text, 1::numeric, null::boolean, 'fac_1', 'female', 24, 'Cancelled', 'Not recorded', 'Outpatients - General AM', null::text
