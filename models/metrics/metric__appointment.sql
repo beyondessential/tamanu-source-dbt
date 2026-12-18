@@ -12,8 +12,13 @@ with appointments as (
     select * from {{ ref('outpatient_appointments') }}
 ),
 
+-- the patient's village is read from their patient record
 person as (
-    select * from {{ ref('clinical__person') }}
+    select
+        per.*,
+        pat.village_id
+    from {{ ref('clinical__person') }} per
+    left join {{ ref('patients') }} pat on pat.id = per.person_id
 ),
 
 location_groups as (
@@ -42,7 +47,9 @@ outpatient_appointments as (
         coalesce(appointment_type.name, 'Not recorded') as appointment_type,
         -- BL-009
         pr.gender_source_value as sex,
-        {{ age_years('a.start_datetime::date', 'pr') }} as age_years
+        {{ age_years('a.start_datetime::date', 'pr') }} as age_years,
+        -- BL-012: the patient's home village, not where the appointment is booked
+        pr.village_id as patient_location_id
     from appointments a
     -- BL-009: inner -- an appointment whose patient bases/patients excludes (deleted or
     -- merged) is dropped rather than counted with blank demographics. The patient id is used
@@ -77,5 +84,7 @@ select
     age_years,
     appointment_status,
     appointment_type,
-    location_group_name
+    location_group_name,
+    -- BL-012: an id, so NULL where the patient's record carries no village
+    patient_location_id
 from outpatient_appointments
