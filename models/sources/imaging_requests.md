@@ -50,6 +50,7 @@ Type of imaging.
 
 One of:
 - `angiogram`
+- `cArm`
 - `colonoscopy`
 - `ctScan`
 - `ecg`
@@ -58,12 +59,15 @@ One of:
 - `fluroscopy`
 - `holterMonitor`
 - `mammogram`
+- `mammogramDiag`
+- `mammogramScreen`
 - `orthopantomography`
 - `mri`
 - `stressTest`
 - `ultrasound`
 - `vascularStudy`
 - `xRay`
+- `xRayPortable`
 {% enddocs %}
 
 {% docs imaging_requests__requested_date_legacy %}

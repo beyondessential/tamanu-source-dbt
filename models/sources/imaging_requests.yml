@@ -103,6 +103,7 @@ sources:
                   arguments:
                     values:
                       - angiogram
+                      - cArm
                       - colonoscopy
                       - ctScan
                       - ecg
@@ -111,12 +112,15 @@ sources:
                       - fluroscopy
                       - holterMonitor
                       - mammogram
+                      - mammogramDiag
+                      - mammogramScreen
                       - orthopantomography
                       - mri
                       - stressTest
                       - ultrasound
                       - vascularStudy
                       - xRay
+                      - xRayPortable
           - name: requested_date_legacy
             data_type: timestamp with time zone
             description: "{{ doc('imaging_requests__requested_date_legacy') }}"
