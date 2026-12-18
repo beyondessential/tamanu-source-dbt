@@ -188,9 +188,10 @@ diagnosis are left to that layer. This model therefore carries no `data_table_*`
   `clinical__condition_occurrence` carries it. A deployment maps diagnoses to its own grouping
   on the id, since a code can repeat across code systems; the grouping itself stays the
   consumer's (BL-006).
-- **BL-012 (home village):** `patient_location_id` is the patient's home village, from
-  `clinical__person.location_id`, so a consumer can count diagnoses by area of residence. It
-  is NULL where the patient has no village; the consumer labels that gap.
+- **BL-012 (home village):** `patient_location_id` is the `village_id` on the patient's record
+  (the derivation `metric__outpatient_visit` BL-018 uses), not `clinical__person.location_id`,
+  which a deployment can set to another level. A consumer counts diagnoses by area of residence
+  with it. It is NULL where the patient's record carries no village; the consumer labels that gap.
 - **BL-013 (location group):** `location_group_id` and `location_group_name` are the location
   group (clinic or area) of the encounter's location, resolved as `metric__encounter` does. A
   location in no group, or whose group does not resolve, keeps the diagnosis with a NULL id and `'Not recorded'`.
@@ -213,6 +214,7 @@ diagnosis are left to that layer. This model therefore carries no `data_table_*`
 | AC-012 | `diagnosis__icd10_chapter` and `diagnosis__icd10_block` are `not_null`, group an ICD-10 code to its chapter and block, and read `'Not recorded'` with no code and `'Unclassified'` for a code outside ICD-10 | BL-006 | `not_null` + unit test `ac_012_metric__encounter_diagnosis_icd10` |
 | AC-013 | `diagnosis_id` is `not_null` | BL-011 | `not_null` |
 | AC-014 | `location_group_name` is `not_null`; it is the encounter location's group, and a NULL id with `'Not recorded'` for a location in no group or whose group does not resolve | BL-013 | `not_null` + unit test `ac_014_metric__encounter_diagnosis_location_group` |
+| AC-015 | `patient_location_id` is the village on the patient's record, even where `clinical__person.location_id` holds another level | BL-012 | unit test `ac_015_metric__encounter_diagnosis_home_village` |
 
 ## Registry entry
 
@@ -231,6 +233,7 @@ which keeps the registry and the model from drifting.
 | `clinical__condition_occurrence` | `clinical/` | The diagnosis itself: inclusion, date, code, name, certainty, primary flag (BL-003, BL-006, BL-007) |
 | `clinical__visit_occurrence` | `clinical/` | The encounter behind the diagnosis: location and encounter type (BL-005) |
 | `clinical__person` | `clinical/` | Sex and birth date (BL-008) |
+| `patients` | `bases/` | The patient's home village (BL-012) |
 | `locations` | `bases/` | Facility id of the encounter's location (BL-005) |
 | `metric_definitions` | root | Registry; `metric_id` FK target (AC-003) |
 
