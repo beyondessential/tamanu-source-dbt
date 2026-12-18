@@ -165,6 +165,7 @@ metrics:
   subject_grain: appointment
   disaggregations:
   - facility_id
+  - patient_location_id
   - sex
   - appointment_status
   - appointment_type
