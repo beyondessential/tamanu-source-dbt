@@ -21,7 +21,7 @@ range. It shows a laboratory's workload and backlog day by day.
 | **Linear issue** | [MAUI-7334](https://linear.app/bes/issue/MAUI-7334) |
 | **Repo** | `tamanu-source-dbt` |
 | **Created** | 2026-12-17 |
-| **Last updated** | 2026-12-18 |
+| **Last updated** | 2026-12-19 |
 
 ## Grain
 
@@ -57,6 +57,9 @@ Parameters: `fromDate`, `toDate`, `facilityId`, `departmentId`, `labTestCategory
 - **BL-008:** `facilityId`, `departmentId` and `labTestCategoryId` each restrict the requests to that value when set.
 - **BL-009:** The counts are computed from each group's counts of status starts and ends per date, with running totals over the dates, and no status is paired with every date it is in force.
 - **BL-010:** Rows are ordered by date, facility, department and lab test category.
+- **BL-011:** Status logs set at the same time are taken in the order of the lab workflow (sample not collected, reception pending, results pending, interim results, to be verified, verified, published, rejected, invalidated, then any other status), then by log id.
+- **BL-012:** Consecutive logs of the same status form one status period, set when the first of them was set.
+- **BL-013:** A request that returns to a status keeps each period of it, a later period starts no earlier than the day after the previous period of that status ends, and a period left with no dates is dropped.
 
 ## Acceptance criteria
 
@@ -67,6 +70,7 @@ Parameters: `fromDate`, `toDate`, `facilityId`, `departmentId`, `labTestCategory
 | AC-003 | The report returns the same rows as a query that pairs each status with every date it is in force, over one-day, two-week and three-month windows | BL-001 to BL-009 | Row comparison (`except all`, both directions) on a deployment replica, recorded on the PR |
 | AC-004 | No plan node produces a row per status per date | BL-009 | `EXPLAIN (ANALYZE)` on a deployment replica, recorded on the PR |
 | AC-005 | With a facility and a lab test category set, only requests at that facility and in that category are counted | BL-008 | Unit test `test_lab_requests_summary_filters` |
+| AC-006 | Logs set at the same time follow the workflow order, a status logged twice in a row is one period from its first log, a return to a status keeps its own period and starts no earlier than the day after the previous one ends, and a request with no logs takes its own status | BL-002, BL-003, BL-004, BL-011, BL-012, BL-013 | Unit test `test_int__lab_requests_history_periods` |
 
 ## Lineage
 
@@ -79,4 +83,3 @@ lab_requests, lab_request_logs ──► int__lab_requests_history ──► lab
 | ID | Question | Owner | Due |
 |---|---|---|---|
 | OQ-001 | Dates here are the stored datetimes cast to dates, without the viewer's timezone the other reports apply. Should the report convert them, as a separate change after the BL-009 rewrite? | Maui team | after the BL-009 rewrite |
-| OQ-002 | `int__lab_requests_history` keeps one row per request and status, so a request that returns to a status it held before keeps only one of those periods, and which one is not defined. Should the history keep each period? | Maui team | after the BL-009 rewrite |
