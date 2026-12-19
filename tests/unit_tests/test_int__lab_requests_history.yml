@@ -1,0 +1,93 @@
+version: 2
+
+unit_tests:
+  - name: test_int__lab_requests_history_periods
+    model: int__lab_requests_history
+    description: >
+      AC-006 (see specs/reports/lab-requests-summary.md). One request per case.
+        r1  reception pending and results pending logged at the same time, with the results
+            pending log's id sorting first -> reception pending first, in workflow order (BL-011)
+        r2  results pending logged twice in a row -> one period from the first log (BL-012)
+        r3  published, then back to results pending on another day, then published again -> each
+            period kept
+        r4  back to results pending on the day it was published -> the return starts the next
+            day, so the request is in force once per status on any date (BL-013)
+        r5  published twice on one day -> the second leaves no dates and is dropped (BL-013)
+        r6  no logs -> one period from the request's own status, in force until today
+        r7  cancelled -> excluded
+    given:
+      - input: ref('lab_requests')
+        format: sql
+        rows: |
+          select 'r1'::text as id, '2024-03-01 08:00:00'::timestamp as requested_datetime, 'e1'::text as encounter_id, null::text as department_id, 'cat1'::text as lab_test_category_id, 'published'::text as status, '2024-03-04 10:00:00'::timestamp as updated_datetime
+          union all select 'r2', '2024-03-01 08:00:00'::timestamp, 'e1', null, 'cat1', 'published', '2024-03-07 08:00:00'::timestamp
+          union all select 'r3', '2024-03-01 08:00:00'::timestamp, 'e1', null, 'cat1', 'published', '2024-03-08 08:00:00'::timestamp
+          union all select 'r4', '2024-03-01 08:00:00'::timestamp, 'e1', null, 'cat1', 'published', '2024-03-04 08:00:00'::timestamp
+          union all select 'r5', '2024-03-01 08:00:00'::timestamp, 'e1', null, 'cat1', 'published', '2024-03-02 11:00:00'::timestamp
+          union all select 'r6', '2024-03-02 08:00:00'::timestamp, 'e1', null, 'cat1', 'results_pending', '2024-03-02 09:00:00'::timestamp
+          union all select 'r7', '2024-03-01 08:00:00'::timestamp, 'e1', null, 'cat1', 'cancelled', '2024-03-02 08:00:00'::timestamp
+
+      - input: ref('lab_request_logs')
+        format: sql
+        rows: |
+          select 'l1z'::text as id, 'r1'::text as lab_request_id, 'reception_pending'::text as status, '2024-03-01 09:00:00'::timestamp as updated_datetime
+          union all select 'l1a', 'r1', 'results_pending', '2024-03-01 09:00:00'::timestamp
+          union all select 'l1c', 'r1', 'published', '2024-03-04 10:00:00'::timestamp
+          union all select 'l2a', 'r2', 'reception_pending', '2024-03-01 08:00:00'::timestamp
+          union all select 'l2b', 'r2', 'results_pending', '2024-03-02 08:00:00'::timestamp
+          union all select 'l2c', 'r2', 'results_pending', '2024-03-05 08:00:00'::timestamp
+          union all select 'l2d', 'r2', 'published', '2024-03-07 08:00:00'::timestamp
+          union all select 'l3a', 'r3', 'results_pending', '2024-03-01 08:00:00'::timestamp
+          union all select 'l3b', 'r3', 'published', '2024-03-03 09:00:00'::timestamp
+          union all select 'l3c', 'r3', 'results_pending', '2024-03-05 09:00:00'::timestamp
+          union all select 'l3d', 'r3', 'published', '2024-03-08 08:00:00'::timestamp
+          union all select 'l4a', 'r4', 'results_pending', '2024-03-01 09:00:00'::timestamp
+          union all select 'l4b', 'r4', 'published', '2024-03-01 10:00:00'::timestamp
+          union all select 'l4c', 'r4', 'results_pending', '2024-03-01 11:00:00'::timestamp
+          union all select 'l4d', 'r4', 'published', '2024-03-04 08:00:00'::timestamp
+          union all select 'l5a', 'r5', 'results_pending', '2024-03-01 09:00:00'::timestamp
+          union all select 'l5b', 'r5', 'published', '2024-03-02 09:00:00'::timestamp
+          union all select 'l5c', 'r5', 'results_pending', '2024-03-02 10:00:00'::timestamp
+          union all select 'l5d', 'r5', 'published', '2024-03-02 11:00:00'::timestamp
+          union all select 'l7a', 'r7', 'results_pending', '2024-03-01 09:00:00'::timestamp
+
+      - input: ref('encounters')
+        format: sql
+        rows: |
+          select 'e1'::text as id, 'd1'::text as department_id
+
+      - input: ref('departments')
+        format: sql
+        rows: |
+          select 'd1'::text as id, 'Pathology'::text as name, 'f1'::text as facility_id
+
+      - input: ref('facilities')
+        format: sql
+        rows: |
+          select 'f1'::text as id, 'Central Hospital'::text as name
+
+      - input: ref('reference_data')
+        format: sql
+        rows: |
+          select 'cat1'::text as id, 'Haematology'::text as name
+    expect:
+      format: sql
+      rows: |
+          select 'r1'::text as request_id, '2024-03-01'::date as requested_date, 'e1'::text as encounter_id, 'f1'::text as facility_id, 'Central Hospital'::text as facility, 'd1'::text as department_id, 'Pathology'::text as department, 'cat1'::text as lab_test_category_id, 'Haematology'::text as lab_test_category, 'reception_pending'::text as status, '2024-03-01'::date as status_start_date, '2024-03-01'::date as status_end_date
+          union all select 'r1', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'results_pending', '2024-03-01'::date, '2024-03-03'::date
+          union all select 'r1', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'published', '2024-03-04'::date, '2024-03-04'::date
+          union all select 'r2', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'reception_pending', '2024-03-01'::date, '2024-03-01'::date
+          union all select 'r2', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'results_pending', '2024-03-02'::date, '2024-03-06'::date
+          union all select 'r2', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'published', '2024-03-07'::date, '2024-03-07'::date
+          union all select 'r3', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'results_pending', '2024-03-01'::date, '2024-03-02'::date
+          union all select 'r3', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'published', '2024-03-03'::date, '2024-03-03'::date
+          union all select 'r3', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'results_pending', '2024-03-05'::date, '2024-03-07'::date
+          union all select 'r3', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'published', '2024-03-08'::date, '2024-03-08'::date
+          union all select 'r4', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'results_pending', '2024-03-01'::date, '2024-03-01'::date
+          union all select 'r4', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'published', '2024-03-01'::date, '2024-03-01'::date
+          union all select 'r4', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'results_pending', '2024-03-02'::date, '2024-03-03'::date
+          union all select 'r4', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'published', '2024-03-04'::date, '2024-03-04'::date
+          union all select 'r5', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'results_pending', '2024-03-01'::date, '2024-03-01'::date
+          union all select 'r5', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'published', '2024-03-02'::date, '2024-03-02'::date
+          union all select 'r5', '2024-03-01'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'results_pending', '2024-03-02'::date, '2024-03-02'::date
+          union all select 'r6', '2024-03-02'::date, 'e1', 'f1', 'Central Hospital', 'd1', 'Pathology', 'cat1', 'Haematology', 'results_pending', '2024-03-02'::date, current_date
